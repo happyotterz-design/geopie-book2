@@ -177,3 +177,4 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 .btn.up{min-height:60px;padding:12px 28px;border:0;background:#c70d6d;color:#fff;font-size:1.25rem;font-weight:800}.up:hover{filter:brightness(1.12)}
 @media(max-width:900px){nav a.up small{display:none}}@media(max-width:640px){nav a.up{margin:4px 0 8px 8px;box-shadow:-10px 0 10px -2px var(--ink)}.btn.up{width:100%;justify-content:center;padding:12px}}
 .hero .notice .form.key{border:3px solid #c70d6d;background:var(--panel);padding:10px 20px;font-size:1.3rem;font-weight:800;color:var(--pin)}
+.hero .notice~.whos{margin-bottom:24px}
