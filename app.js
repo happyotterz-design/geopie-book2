@@ -2,7 +2,7 @@ const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let D, items, byId, FB, MAPS, TEXT, people, chapters;
+let D, items, byId, FB, MAPS, PAGES = {}, people, chapters;
 
 const RULES = [
   ['공통 및 문체', [
@@ -35,9 +35,16 @@ function status(m) {
   return {c: 'wait', t: d ? `${n}개 중 ${d}개 반영` : `고칠 곳 ${n}개`, n, d};
 }
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
-/* 원고 번호: 모든 화면에서 '장인형 1'처럼 씁니다. */
+/* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
+   ref는 '1권 Ⅰ-3', full은 '3. 제목 (지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 사람별 화면과 원고 화면에만 씁니다. */
+const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'];
+const part = c => ROMAN[chapters.filter(x => x.book === c.book).indexOf(c)];
+const short = m => `${part(chapters.find(c => c.name === m.chapter))}-${m.k}`;
+const ref = m => `${m.book}권 ${short(m)}`;
+const full = m => `${m.k}. ${esc(m.title)}${place(m)} <span class="by">${esc(m.author)}</span>`;
+const place = m => m.place ? ` <span class="place">(${esc(m.place)})</span>` : '';
 const tag = m => `${m.author} ${m.num}`;
-const row = m => `<li><a class="row" href="#m-${m.id}"><span class="n">${esc(tag(m))}</span><b class="t">${esc(m.title)}</b><span class="d small soft">${day(last(m))}</span>${st(m)}</a></li>`;
+const row = m => `<li><a class="row" href="#m-${m.id}"><b class="t">${full(m)}</b><span class="d small soft">${day(last(m))}</span>${st(m)}</a></li>`;
 const person = n => 'person-' + (people.indexOf(n) + 1);
 const nameList = cur => `<ul class="names">${people.map(n => `<li><a href="#${person(n)}"${n === cur ? ' aria-current="page"' : ''}>${esc(n)} <span>${items.filter(m => m.author === n).length}편</span></a></li>`).join('')}</ul>`;
 
@@ -60,7 +67,7 @@ function places(kr) {
 /* half: e북 펼침면에서 왼쪽(0)과 오른쪽(1)으로 나눈 세계지도. 동경 155도에서 자릅니다. */
 function mapSvg(kr, ps, plain, half) {
   const pins = ps.map((p, i) => { const r = kr ? 10 + Math.min(p.ms.length, 4) : half !== undefined ? 2 : plain ? 1.7 : 2.2 + Math.min(p.ms.length, 4) * .25;
-    return `<g class="pin ${p.a || plain ? '' : 'e'}" data-i="${i}" data-ms="${p.ms.map(m => m.id).join(' ')}" data-names="${esc(p.names.join(', '))}"${p.home ? ' data-home="1"' : ''} tabindex="0" role="button" aria-label="${esc(p.names.join(', '))}, ${esc(p.ms.map(tag).join(', '))}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" stroke-width="${kr ? 2.5 : .6}"/>${plain ? '' : `<text x="${p.x.toFixed(1)}" y="${(p.y + (kr ? 5 : 1)).toFixed(1)}" font-size="${kr ? 14 : 2.8}">${p.ms.length}</text>`}</g>`; }).join('');
+    return `<g class="pin ${p.a || plain ? '' : 'e'}" data-i="${i}" data-ms="${p.ms.map(m => m.id).join(' ')}" data-names="${esc(p.names.join(', '))}"${p.home ? ' data-home="1"' : ''} tabindex="0" role="button" aria-label="${esc(p.names.join(', '))}, ${esc(p.ms.map(m => `${ref(m)} ${m.author}`).join(', '))}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" stroke-width="${kr ? 2.5 : .6}"/>${plain ? '' : `<text x="${p.x.toFixed(1)}" y="${(p.y + (kr ? 5 : 1)).toFixed(1)}" font-size="${kr ? 14 : 2.8}">${p.ms.length}</text>`}</g>`; }).join('');
   if (kr) { const isl = [[130.87, 37.5, '울릉도'], [131.87, 37.24, '독도']].map(([a, b, n]) => `<circle class="landp" cx="${kx(a)}" cy="${ky(b)}" r="3"/><text x="${kx(a)}" y="${ky(b) + 20}" font-size="13" text-anchor="middle" fill="currentColor">${n}</text>`).join('');
     return `<svg viewBox="80 10 550 575" role="group" aria-label="원고가 다루는 곳을 표시한 한국지도">${MAPS.korea.map(k => `<path class="landp" d="${k.d}"/>`).join('')}${isl}${pins}</svg>`; }
   return `<svg viewBox="${half ? 335 : 155} ${plain ? 14 : 8} ${half === undefined ? 360 : 180} ${plain ? 122 : 134}" role="group" aria-label="원고가 다루는 곳을 표시한 세계지도"><path class="landp" d="${MAPS.world}"/><path class="landp" transform="translate(360 0)" d="${MAPS.world}"/>${pins}</svg>`;
@@ -75,11 +82,11 @@ function home() {
   <div class="rules">${RULES.map(([h, r]) => `<section><h3>${h}</h3><dl>${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`).join('')}</div></section>`;
 }
 function chaptersView() {
-  return `<section class="wrap"><h1>챕터별 원고</h1><p>책에 실릴 순서대로입니다. 챕터 구성은 아직 확정 전입니다.</p>
+  return `<section class="wrap"><h1>챕터별 원고</h1><p>책에 실릴 순서대로입니다. 챕터마다 한국, 세계 순서로 놓고 그 안에서 쉬운 내용을 앞에 두었습니다. 챕터 구성은 아직 확정 전입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="제목, 이름, 핵심 내용으로 찾기" aria-label="원고 찾기"></div>
   <p id="none" hidden>찾는 원고가 없습니다. 다른 낱말로 찾아 보세요.</p>
   ${chapters.map((c, i) => { const l = items.filter(m => m.chapter === c.name);
-    return `${i === 0 || chapters[i - 1].book !== c.book ? `<h2 class="chap" id="b${c.book}">${c.book}권 ${c.book === 1 ? '자연·환경편' : '사회·문화편'}</h2>` : ''}<section class="chap" data-chap><h3>${esc(c.name)} <span class="soft small">${l.length}편</span></h3><p class="soft">${esc(c.about)}</p><ul class="ms">${l.map(m => row(m)).join('')}</ul></section>`; }).join('')}</section>`;
+    return `${i === 0 || chapters[i - 1].book !== c.book ? `<h2 class="chap" id="b${c.book}">${c.book}권 ${c.book === 1 ? '자연·환경편' : '사회·문화편'}</h2>` : ''}<section class="chap" data-chap><h3>${part(c)}. ${esc(c.name)} <span class="soft small">${l.length}편</span></h3><p class="soft">${esc(c.about)}</p><ul class="ms">${l.map(m => row(m)).join('')}</ul></section>`; }).join('')}</section>`;
 }
 function peopleView() { return `<section class="wrap"><h1>사람별 원고</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}</section>`; }
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
@@ -98,44 +105,38 @@ function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
   return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1><p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 고쳤습니다.` : ''}</p>
-  ${l.map(m => `<article class="card"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${m.book}권 ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `<details><summary>수정 요청 ${FB[m.id].items.length}개 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
+  ${l.map(m => `<article class="card"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `<details><summary>수정 요청 ${FB[m.id].items.length}개 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
 
 /* e북 */
-const bookPages = b => ['cover', 'toc', 'world', 'korea', ...items.filter(m => m.book === b).map(m => m.id), 'index'];
+const bookPages = b => ['cover', 'toc', 'korea', 'world', ...items.filter(m => m.book === b).map(m => m.id), 'index'];
 const pageHref = (b, p) => byId[p] ? '#m-' + p : p === 'cover' ? '#book' + b : `#book${b}-${p}`;
 const bold = (t, bs) => { let h = esc(t); for (const b of bs || []) if (b.length > 1 && b.length < t.length * .8) h = h.replace(esc(b), x => `<strong>${x}</strong>`); return h; };
-function bodyHtml(m) {
-  const ps = TEXT && TEXT[m.id] && TEXT[m.id].flatMap(([l, t, b], i) => i > 2 ? t.split('\n').map(x => [l, x, b]) : [[l, t, b]]).filter(p => p[1].trim());
-  const shot = `<div class="shot">사진이 들어갈 자리입니다</div>`;
-  if (!ps) return shot + `<p class="soft">본문은 아직 옮기지 않았습니다. 핵심 내용은 ${esc(m.topics.join(', '))}입니다.</p>`;
-  const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title);
-  let out = '', open = false, sec = 'head', capDone = false, prevQ = false, heads = [];
-  const flush = () => { if (heads.length) out += `<h3 style="margin-top:18px">${heads.map(esc).join(' · ')}</h3>`; heads = []; };
-  const close = () => { flush(); if (open) out += '</div>'; open = false; };
-  ps.forEach(([lv, raw, bs], i) => {
-    const t = raw.trim().replace(/^[-•]\s*(?=\S)/, ''), h = t.match(/^[\[<【]\s*(.+?)\s*[\]>】]$/);
-    if (i < 3 && nt(t).includes(T.slice(0, 8))) return;
-    if (h && /질문|답변|설명|본문|색인|지역|위치|참고/.test(h[1]) && h[1].length < 18) { close(); sec = /답변/.test(h[1]) ? 'ans' : /질문/.test(h[1]) ? 'ask' : 'text'; out += `<h2>${esc(h[1])}</h2>`; prevQ = false; return; }
-    if (h && sec === 'text') { close(); out += `<div class="box"><h3>${esc(h[1])}</h3>`; open = true; return; }
-    if (/^▲/.test(t)) { out += (sec === 'head' && !capDone ? shot : '') + `<p class="cap">${esc(t)}</p>`; capDone = true; return; }
-    if (/^\(?\s*출처/.test(t)) { out += `<p class="cap soft">${esc(t)}</p>`; return; }
-    if (sec === 'ask' || sec === 'ans') { const isQ = /[?？]\)?$/.test(t), a = /^[:：]/.test(t) || (sec === 'ans' && prevQ && !isQ && !/^(See|Think|Wonder|[A-Z]\s?\()/.test(t));
-      prevQ = isQ && !a;
-      if (!a && !isQ && t.length < 40) { heads.push(t); return; }
-      flush();
-      out += a ? `<p class="a">${esc(t.replace(/^[:：]\s*/, ''))}</p>` : `<p class="${sec === 'ans' ? 'q' : ''}">${esc(t)}</p>`; return; }
-    out += `<p>${bold(t, bs)}</p>`;
-  });
-  close();
-  return (capDone ? '' : shot) + out;
+/* 원고 쪽: data/pages/<id>.json의 블록을 그립니다. 형식은 tools/hwp.py와 tools/pages.py에 있습니다. */
+const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '색인용 용어 설명'};
+const plainText = b => (b.p || []).map(t => t[0]).join('');
+const link = t => esc(t).replace(/https?:\/\/[^\s<>)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+function blocks(m, l) {
+  return l.map(b => {
+    const cap = b.cap ? `<figcaption>${blocks(m, b.cap)}</figcaption>` : '';
+    if (b.p) {
+      const t = b.p.map(([t, bold, c]) => { const h = link(t).replace(/\n/g, '<br>'); return bold || c ? `<${bold ? 'strong' : 'span'}${c ? ` style="--c:${c}" class="ink"` : ''}>${h}</${bold ? 'strong' : 'span'}>` : h; }).join('');
+      return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${b.a ? ` class="${b.a === 'c' ? 'mid' : 'end'}"` : ''}>${t}</p>`;
+    }
+    if (b.img) return `<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${cap}</figure>`;
+    if (!b.tbl) return '';
+    if (b.tbl.length === 1 && b.tbl[0].length === 1) return `<div class="box"${b.tbl[0][0].bg ? ` data-bg style="--bgc:${b.tbl[0][0].bg}"` : ''}>${blocks(m, b.tbl[0][0].b)}</div>${cap}`;
+    const cols = Math.max(...b.tbl.map(r => r.reduce((n, c) => n + (c.c || 1), 0)));
+    return `<figure class="tbl" style="width:${b.w > 60 ? 100 : b.w}%"><div><table class="${cols > 3 ? 'many' : ''}">${b.tbl.map(r => `<tr>${r.map(c => `<td${c.c ? ` colspan="${c.c}"` : ''}${c.r ? ` rowspan="${c.r}"` : ''}${c.bg ? ' data-bg' : ''} style="width:${c.w}%${c.bg ? `;--bgc:${c.bg}` : ''}">${blocks(m, c.b)}</td>`).join('')}</tr>`).join('')}</table></div>${cap}</figure>`;
+  }).join('');
 }
-/* 원고 첫머리에 적힌 제목이 있으면 그대로 씁니다. */
-function ownTitle(m) {
-  const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 8);
-  const p = (TEXT && TEXT[m.id] || []).slice(0, 3).find(p => nt(p[1]).includes(T) && p[1].length < 90 && !p[1].includes('▲'));
-  return p ? p[1].replace(/^\s*[\[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim() : m.title;
+/* 사진 쪽 첫머리에 적힌 제목이 있으면 그 제목을 쓰고, 두 번 나오지 않게 뺍니다. */
+function sheets(m, ps) {
+  const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 6), first = ps[0].b;
+  const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
+  const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
+  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${m.k}. ${esc(title)}${place(m)} <span class="by">${esc(m.author)}</span></h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
 }
 function indexData(only) {
   const g = new Map();
@@ -146,25 +147,25 @@ function indexData(only) {
   const out = {}; [...g.values()].sort((a, b) => a.w.localeCompare(b.w, 'ko')).forEach(e => (out[key(e.w)] ??= []).push(e));
   return Object.entries(out).sort(([a], [b]) => (a[0] === 'A') - (b[0] === 'A') || a.localeCompare(b, 'ko'));
 }
-const indexHtml = only => `<div class="idx long">${indexData(only).map(([k, l]) => `<section data-k="${k}"><h2>${k}</h2>${l.map(e => `<div data-w="${esc(e.w + e.d)}"><strong>${esc(e.w)}</strong> ${e.ms.map(m => `<a href="#m-${m.id}">${esc(tag(m))}</a>`).join('')}${e.d ? `<p>${esc(e.d)}</p>` : ''}</div>`).join('')}</section>`).join('')}</div>`;
+const indexHtml = only => `<div class="idx long">${indexData(only).map(([k, l]) => `<section data-k="${k}"><h2>${k}</h2>${l.map(e => `<div data-w="${esc(e.w + e.d)}"><strong>${esc(e.w)}</strong> ${e.ms.map(m => `<a href="#m-${m.id}" title="${esc(m.title)} (${esc(m.author)})">${only ? short(m) : ref(m)}</a>`).join('')}${e.d ? `<p>${esc(e.d)}</p>` : ''}</div>`).join('')}</section>`).join('')}</div>`;
 function bookView(b, p) {
   const pages = bookPages(b), i = Math.max(0, pages.indexOf(p)), m = byId[p], sub = b === 1 ? '자연·환경편' : '사회·문화편';
   const cs = chapters.filter(c => c.book === b);
   const link = (x, t) => `<a href="${pageHref(b, x)}"${x === p ? ' aria-current="page"' : ''}>${t}</a>`;
-  const toc = `<aside class="toc"><div class="tabs"><a href="#book1"${b === 1 ? ' aria-current="page"' : ''}>1권</a><a href="#book2"${b === 2 ? ' aria-current="page"' : ''}>2권</a></div><details><summary>목차 펼치기</summary>${link('cover', '표지')}${link('toc', '목차')}${link('world', '세계지도')}${link('korea', '한국지도')}${cs.map(c => `<h3>${esc(c.name)}</h3>${items.filter(x => x.chapter === c.name).map(x => link(x.id, `<b>${esc(tag(x))}</b> ${esc(x.title)}`)).join('')}`).join('')}<h3>끝부분</h3>${link('index', '색인')}</details></aside>`;
+  const toc = `<aside class="toc"><div class="tabs"><a href="#book1"${b === 1 ? ' aria-current="page"' : ''}>1권</a><a href="#book2"${b === 2 ? ' aria-current="page"' : ''}>2권</a></div><details><summary>목차 펼치기</summary>${link('cover', '표지')}${link('toc', '목차')}${link('korea', '한국지도')}${link('world', '세계지도')}${cs.map(c => `<h3>${part(c)}. ${esc(c.name)}</h3>${items.filter(x => x.chapter === c.name).map(x => link(x.id, full(x))).join('')}`).join('')}<h3>끝부분</h3>${link('index', '색인')}</details></aside>`;
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${esc(tag(m))}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>고칠 곳 ${s.n}개 중 ${s.d}개 반영. 원고와 나란히 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a></p></div>`;
-    page = `<article class="page"><p class="chapname">${esc(m.chapter)}</p><h1>${esc(ownTitle(m))}</h1>${bodyHtml(m)}${!(TEXT && TEXT[m.id]) && m.terms.length ? `<h2>색인용 용어 설명</h2>${m.terms.map(([w, d]) => `<p><strong>${esc(w)}</strong> ${esc(d)}</p>`).join('')}` : ''}${!(TEXT && TEXT[m.id]) && m.regions.length ? `<h2>다루는 지역</h2><p>${esc(m.regions.map(r => r.name).join(', '))}</p>` : ''}<p class="folio">${b}권 · ${esc(tag(m))}</p></article>`;
-  } else if (p === 'toc') page = `<article class="page"><h1>목차</h1>${cs.map(c => `<h2>${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${esc(x.title)}</span><span class="soft small">${esc(tag(x))}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>고칠 곳 ${s.n}개 중 ${s.d}개 반영. 원고와 나란히 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p></div>`;
+    page = PAGES[m.id] ? sheets(m, PAGES[m.id]) : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
+  } else if (p === 'toc') page = `<article class="page"><h1>목차</h1>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${x.k}. ${esc(x.title)}${place(x)}</span><span>${esc(x.author)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'world' || p === 'korea') {
     const all = items; items = all.filter(x => x.book === b); const ps = places(p === 'korea'); items = all;
     if (p === 'world') ps.sort((a, c) => (c.home || 0) - (a.home || 0) || a.names[0].localeCompare(c.names[0], 'ko'));
-    const list = l => `<ul class="spots">${l.map(q => `<li><strong>${esc(q.names.join(', '))}</strong> ${q.home ? `<a href="#book${b}-korea">한국지도에서 보기</a>` : q.ms.map(m => `<a href="#m-${m.id}">${esc(tag(m))}</a>`).join(', ')}</li>`).join('')}</ul>`;
+    const list = l => `<ul class="spots">${l.map(q => `<li><strong>${esc(q.names.join(', '))}</strong> ${q.home ? `<a href="#book${b}-korea">한국지도에서 보기</a>` : q.ms.map(m => `<a href="#m-${m.id}">${short(m)} ${esc(m.author)}</a>`).join(', ')}</li>`).join('')}</ul>`;
     page = p === 'korea' ? `<article class="page"><h1>이 책이 다루는 곳, 한국</h1><div class="sea kr">${mapSvg(true, ps, true)}</div>${list(ps)}</article>`
       : `<div class="spread">${[0, 1].map(h => { const cut = Math.ceil(ps.length / 2); return `<article class="page"><h1>${h ? '&nbsp;' : '이 책이 다루는 곳, 세계'}</h1><div class="sea">${mapSvg(false, ps.filter(q => (q.x >= 335) === !!h), true, h)}</div>${list(h ? ps.slice(cut) : ps.slice(0, cut))}</article>`; }).join('')}</div>`; }
-  else if (p === 'index') page = `<article class="page"><h1>색인</h1><p class="soft">이름과 숫자는 원고 번호입니다. 쪽수는 조판한 뒤에 정해집니다.</p>${indexHtml(b)}</article>`;
+  else if (p === 'index') page = `<article class="page"><h1>색인</h1><p class="soft">로마자는 챕터, 숫자는 챕터 안의 원고 번호입니다. 쪽수는 조판한 뒤에 정해집니다.</p>${indexHtml(b)}</article>`;
   else page = `<article class="page cover"><div><h1>지오피 2</h1><p style="font-size:22px">사진 한 장으로 끝내는 지리수업</p></div><div><h2 style="margin:0">${b}권 ${sub}</h2><p>원고 ${items.filter(x => x.book === b).length}편 · 표지는 임시입니다</p></div></article>`;
   const nav = `<div class="turn"><button class="btn" data-go="${i ? pageHref(b, pages[i - 1]) : ''}"${i ? '' : ' disabled'}>이전</button><span class="small soft" style="align-self:center">${i + 1} / ${pages.length}</span><button class="btn" data-go="${pages[i + 1] ? pageHref(b, pages[i + 1]) : ''}"${pages[i + 1] ? '' : ' disabled'}>다음</button></div>`;
   return `<section class="wrap read">${toc}<div>${nav}${stamp}${page}<div style="height:16px"></div>${nav}</div></section>`;
@@ -180,14 +181,14 @@ function mapView(kr) {
   return `<section class="wrap"><h1>원고가 다루는 곳</h1><div class="tools"><div class="tabs"><a href="#map-world"${kr ? '' : ' aria-current="page"'}>세계</a><a href="#map-korea"${kr ? ' aria-current="page"' : ''}>한국</a></div></div>
   <p class="legend"><span><i class="dot"></i>선생님이 원고에 적은 지역</span><span><i class="dot e"></i>본문을 읽고 찍은 지역(확인 필요)</span><span>숫자는 원고 수입니다. 점을 누르면 원고로 갑니다.</span></p>
   <div class="maps ${kr ? '' : 'w'}"><div class="sea ${kr ? 'kr' : ''}">${mapSvg(kr, pinned)}</div>
-  <ul class="places">${pinned.map((p, i) => `<li data-p="${i}"><strong>${esc(p.names.join(', '))}</strong>${p.home ? `<a href="#map-korea">원고 ${p.ms.length}편을 한국지도에서 보기</a>` : p.ms.map(m => `<a href="#m-${m.id}"><b>${esc(tag(m))}</b> ${esc(m.title)}</a>`).join('')}</li>`).join('')}</ul></div>
+  <ul class="places">${pinned.map((p, i) => `<li data-p="${i}"><strong>${esc(p.names.join(', '))}</strong>${p.home ? `<a href="#map-korea">원고 ${p.ms.length}편을 한국지도에서 보기</a>` : p.ms.map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('')}</li>`).join('')}</ul></div>
   <details style="margin-top:28px"><summary>지역을 정하지 못한 원고 ${no.length}편</summary><p class="soft">원고 맨 아래에 다루는 지역을 적어 주시면 지도에 찍힙니다.</p><ul class="ms">${no.map(m => row(m)).join('')}</ul></details></section>`;
 }
 
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|world|korea|index))?$/);
   if ((m = byId[h.slice(2)]) && h.startsWith('m-') || bk) {
-    if (m && TEXT === undefined) TEXT = await get('text.json').catch(() => null);
+    if (m && !PAGES[m.id]) { PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (location.hash.slice(1) !== h) return; }
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (h.startsWith('person-')) { html = personView(+h.slice(7)); tab = '#people'; }
@@ -205,7 +206,7 @@ async function route() {
 const tip = document.getElementById('tip'); let held = false, touch = false;
 function showTip(pin, keep) {
   const ms = pin.dataset.ms.split(' ').map(i => byId[i]), home = pin.dataset.home, cut = keep ? ms.length : 6;
-  tip.innerHTML = `<strong>${esc(pin.dataset.names)}</strong>` + (home && keep ? `<a href="#map-korea">한국지도에서 원고 ${ms.length}편 보기</a>` : ms.slice(0, cut).map(m => `<a href="#m-${m.id}"><b>${esc(tag(m))}</b> ${esc(m.title)}</a>`).join('') + (ms.length > cut ? `<span>그 밖에 ${ms.length - cut}편</span>` : ''));
+  tip.innerHTML = `<strong>${esc(pin.dataset.names)}</strong>` + (home && keep ? `<a href="#map-korea">한국지도에서 원고 ${ms.length}편 보기</a>` : ms.slice(0, cut).map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('') + (ms.length > cut ? `<span>그 밖에 ${ms.length - cut}편</span>` : ''));
   tip.hidden = false; held = keep; tip.classList.toggle('held', keep);
   const r = pin.getBoundingClientRect(), t = tip.getBoundingClientRect();
   tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px';
@@ -230,7 +231,7 @@ view.addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase(); let n = 0;
   view.querySelectorAll('.ms li, .idx div').forEach(x => {
     const id = x.querySelector('a.row')?.hash.slice(3), m = byId[id];
-    const s = (m ? [m.title, tag(m), m.chapter, ...m.topics, ...m.regions.map(r => r.name)].join(' ') : x.dataset.w).toLowerCase();
+    const s = (m ? [m.title, m.place, tag(m), ref(m), m.chapter, ...m.topics, ...m.regions.map(r => r.name)].join(' ') : x.dataset.w).toLowerCase();
     x.hidden = !!q && !s.includes(q); n += !x.hidden;
   });
   view.querySelectorAll('[data-chap],.idx section').forEach(s => s.hidden = !s.querySelector('li:not([hidden]),div:not([hidden])'));
@@ -244,6 +245,7 @@ addEventListener('keydown', e => {
 });
 Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json')]).then(([d, f, m]) => {
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
+  chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));
   byId = Object.fromEntries(items.map(x => [x.id, x]));
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
   document.getElementById('foot').textContent = `패들렛 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;

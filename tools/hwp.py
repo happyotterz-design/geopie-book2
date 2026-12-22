@@ -6,7 +6,7 @@
 
 블록 형식
   {"p": [[글, 굵게, 색], ...], "a": "c"}          문단 (a: l 왼쪽, c 가운데, r 오른쪽)
-  {"img": "BIN0001", "w": 0.8, "crop": [...]}     사진 (w: 본문 폭에 대한 비율)
+  {"img": "BIN0001", "w": 0.8, "crop": [...]}     사진 (w: 본문 폭 42520에 대한 비율)
   {"tbl": [[{"b": [블록], "c": 2, "r": 1}]], "w": 1, "cap": [블록], "bg": ...}  표
 """
 import gzip, pathlib, re, struct
@@ -75,7 +75,7 @@ class Hwp:
         cs = next((k.data for k in n.kids if k.tag == 68), b"")
         runs = [(u32(cs, i), u32(cs, i + 4)) for i in range(0, len(cs) - 7, 8)]
         ctrls = [k for k in n.kids if k.tag == 71]
-        out, cur, ci, ri = [], [], 0, 0
+        out, after, cur, ci, ri = [], [], [], 0, 0
         def flush():
             nonlocal cur
             if "".join(c[0] for c in cur).strip():
@@ -100,15 +100,15 @@ class Hwp:
                     if c == 9: cur.append([" ", b, col])
                     if c in (2, 3, 11, 12, 14, 15, 16, 17, 18, 21, 22, 23) and ci < len(ctrls):
                         got = s.ctrl(ctrls[ci]); ci += 1
-                        if got: flush(); out += got
+                        (after if "".join(c[0] for c in cur).strip() else out).extend(got)
                     j += 7
             elif 0xD800 <= c < 0xDC00 and j + 1 < L:
                 cur.append([struct.pack("<2H", c, ch[j + 1]).decode("utf-16le", "ignore"), b, col]); j += 1
             else: cur.append([chr(c), b, col])
             j += 1
         flush()
-        for k in ctrls[ci:]: out += s.ctrl(k)
-        return out
+        for k in ctrls[ci:]: after += s.ctrl(k)
+        return out + after
 
     def ctrl(s, n):
         cid = n.data[:4][::-1]
@@ -124,6 +124,8 @@ class Hwp:
                 if out: out[-1]["cap"] = cap
                 else: out = cap
             return out
+        if cid in (b"fn  ", b"en  "):
+            return s.lists(n, lambda k: True)
         return []
 
     def lists(s, n, ok):
@@ -141,14 +143,14 @@ class Hwp:
             if k.tag == 85 and len(k.data) >= 73:
                 i = u16(k.data, 71)
                 if 0 < i <= len(s.bins) and s.bins[i - 1]:
-                    o = {"img": s.bins[i - 1], "w": round(min(1, w), 3)}
+                    o = {"img": s.bins[i - 1], "w": round(w, 3)}
                     cr = [i32(k.data, 44 + 4 * q) for q in range(4)]
                     o["crop"] = cr
                     if len(k.data) >= 91: o["dim"] = [u32(k.data, 82), u32(k.data, 86)]
                     out.append(o)
             elif k.tag == 76: out += s.shape(k, w)
             elif k.tag == 84: out.append({"ole": 1})
-        if tb: out.append({"tbl": [[{"b": tb}]], "w": round(min(1, w), 3), "box": 1})
+        if tb: out.append({"tbl": [[{"b": tb}]], "w": round(w, 3), "box": 1})
         return out
 
     def table(s, n):
@@ -168,7 +170,7 @@ class Hwp:
                 else: cell = None
             elif k.tag == 66:
                 (cell["b"] if cell is not None else cap).extend(s.para(k))
-        t = {"tbl": [[c for c in sorted(rows[r], key=lambda c: c["x"])] for r in sorted(rows)], "w": round(min(1, u32(n.data, 16) / TEXT_W), 3) if len(n.data) > 20 else 1}
+        t = {"tbl": [[c for c in sorted(rows[r], key=lambda c: c["x"])] for r in sorted(rows)], "w": round(u32(n.data, 16) / TEXT_W, 3) if len(n.data) > 20 else 1}
         if cap: t["cap"] = cap
         return [t]
 
@@ -198,7 +200,7 @@ class Hwpx:
         return [b for p in ps if ln(p) == "p" for b in s.para(p)]
 
     def para(s, p):
-        al, out, cur = s.aligns.get(p.get("paraPrIDRef"), ""), [], []
+        al, out, after, cur = s.aligns.get(p.get("paraPrIDRef"), ""), [], [], []
         def flush():
             nonlocal cur
             if "".join(c[0] for c in cur).strip():
@@ -216,14 +218,13 @@ class Hwpx:
                         if cur and cur[-1][1:] == [b, c]: cur[-1][0] += t
                         else: cur.append([t, b, c])
                 else:
-                    g = s.obj(k)
-                    if g: flush(); out += g
+                    (after if "".join(c[0] for c in cur).strip() else out).extend(s.obj(k))
         flush()
-        return out
+        return out + after
 
     def obj(s, k):
         t = ln(k); one = lambda n: next((x for x in k if ln(x) == n), None)
-        sz = one("sz"); w = round(min(1, int(sz.get("width", TEXT_W)) / TEXT_W), 3) if sz is not None else 1
+        sz = one("sz"); w = round(int(sz.get("width", TEXT_W)) / TEXT_W, 3) if sz is not None else 1
         cap = one("caption"); cp = [b for x in cap if ln(x) == "subList" for b in s.paras(x)] if cap is not None else []
         o = []
         if t == "tbl":

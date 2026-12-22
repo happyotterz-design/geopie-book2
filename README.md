@@ -10,15 +10,18 @@
 |---|---|
 | `manuscripts.json` | 원고 목록, 권과 챕터, 업로드 날짜, 다루는 지역, 색인 용어 |
 | `feedback.json` | 원고별 수정 요청과 처리 상태 |
-| `text.json` | e북 본문 (글만) |
+| `pages/` | e북 원고 쪽 (글, 표, 사진 자리). 사진은 `img/`에 있습니다. |
 | `maps.json` | 세계지도와 한국지도 |
 
 분류표나 피드백 엑셀이 바뀌면 다시 만듭니다. (`pip install openpyxl` 필요)
 
-    python3 tools/build.py 분류안.xlsx 피드백폴더 [본문.json]
+    python3 tools/build.py 분류안.xlsx 피드백폴더
 
 - 피드백 엑셀의 ‘처리’ 칸을 채우면 반영 개수가 올라갑니다.
 - 업로드 날짜는 `tools/posts.csv`(패들렛 글 순번, 처음 올린 날, 파일 올린 날), 원고와 글의 연결과 지역은 `tools/links.txt`, 색인 용어는 `tools/terms.txt`에 있습니다.
-- `links.txt`와 `terms.txt`의 첫 칸은 분류표의 연번입니다. 연번이 바뀌면 함께 고쳐야 합니다.
+- `links.txt`와 `terms.txt`의 첫 칸은 패들렛 글 순번입니다. 분류표의 줄은 작성자와 제목으로 찾으므로 연번이 바뀌어도 됩니다.
+- 책 번호(1권 Ⅰ-3)는 분류표의 챕터와 줄 순서에서 저절로 나옵니다. 제목 뒤 지역은 분류표의 ‘지역 표기’ 열입니다.
+- 원고가 바뀌면 `tools/hwp.py` 설명대로 한글 파일의 내용을 풀어 놓고 `python3 tools/pages.py 폴더`를 실행합니다.
+- 피드백 엑셀의 원고 번호(‘장인형 1’)는 `tools/numbers.txt`에 있습니다.
 
-지도 자료: Natural Earth(world-atlas), 통계청 행정구역 경계 2018(southkorea-maps).
+지도 자료: Natural Earth(world-atlas), 통계청 행정구역 경계 2018(southkorea-maps). 군위군은 대구에, 광주와 전남은 전남광주통합특별시(2026. 7. 1.)로 합쳤습니다.

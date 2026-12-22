@@ -1,0 +1,134 @@
+"""한글 파일에서 꺼낸 내용을 e북 쪽(사진, 질문, 예시 답변, 본문, 박스, 색인용 설명)으로 나눕니다.
+
+  python3 tools/pages.py 압축푼폴더
+
+- 입력 폴더 모양은 tools/hwp.py 맨 위 설명을 봅니다. (`pip install pillow` 필요)
+- 결과: data/pages/p107.json, img/p107/BIN0001.webp
+- 마지막 문단 뒤에 이어지는 박스만 박스 쪽으로 보냅니다. 본문 사이에 끼운 박스는 원고 자리에 그대로 둡니다.
+"""
+import json, pathlib, re, shutil, sys
+from PIL import Image
+import hwp
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+MARK = [("qa", r"질문(과|및)예시답변"), ("q", r"질문"), ("a", r"(예시)?답변(-미완성)?"), ("body", r"설명"),
+        ("tail", r"색인용?용어설명|위치|지도표기대상지역|다루(는|고있는)지역.*|참고자료|보조자료|자료출처|출처:")]
+text = lambda b: "".join(t[0] for t in b.get("p", [])).strip()
+one = lambda b: len(b.get("tbl", [])) == 1 and len(b["tbl"][0]) == 1
+
+def mark(b, top):
+    t = text(b)
+    if not t or len(t) > 24 or not (t[0] == "[" or top):
+        return None
+    t = re.sub(r"[\[\]\s]", "", t)
+    return next((k for k, r in MARK if re.fullmatch(r, t)), None)
+
+def split(blocks):
+    """원고의 바깥 틀(1칸 표)을 벗기고 [질문] 같은 머리말에서 쪽을 나눕니다."""
+    pages, state = [], "photo"
+    def put(b):
+        if not pages or pages[-1]["k"] != state:
+            pages.append({"k": state, "b": []})
+        pages[-1]["b"].append(b)
+    for f in blocks:
+        frame = one(f)
+        inner = f["tbl"][0][0]["b"] if frame else [f]
+        if frame and inner:
+            m = mark(inner[0], False)
+            if state == "body" and re.match(r"\[.+\]$", text(inner[0])) and not m and not any(one(b) for b in inner):
+                put(f); continue  # 틀 자체가 박스
+            if not m:
+                state = {"q": "a" if "tbl" in inner[0] else "body", "a": "body", "qa": "body"}.get(state, state)
+        for b in inner + f.get("cap", []) if frame else inner:
+            m = mark(b, not frame)
+            if m:
+                state = m
+                if m == "tail": put({**b, "h": 1})
+            elif "p" not in b or re.search(r"\w", text(b)):
+                put(b)
+    out = []
+    for p in pages:
+        if p["k"] == "body":
+            b, i = p["b"], len(p["b"])
+            source = lambda x: re.match(r"[▲(\[]?\s*출처|▲", text(x))
+            while i and (one(b[i - 1]) or source(b[i - 1])):
+                i -= 1
+            while i < len(b) and not one(b[i]):
+                i += 1
+            if 0 < i < len(b):
+                out += [{"k": "body", "b": b[:i]}, {"k": "box", "b": b[i:]}]; continue
+        out.append(p)
+    # 색인용 설명 뒤에 놓인 박스도 박스 쪽으로
+    if out and out[-1]["k"] == "tail" and any(one(b) for b in out[-1]["b"]):
+        late = [b for b in out[-1]["b"] if one(b)]
+        out[-1]["b"] = [b for b in out[-1]["b"] if not one(b)]
+        if out[-2]["k"] == "box": out[-2]["b"] += late
+        else: out.insert(-1, {"k": "box", "b": late})
+    return out
+
+class Maker:
+    def __init__(s, src, dst):
+        s.src, s.dst, s.names = src, dst, {}
+
+    def img(s, b):
+        f = s.src / (b["img"] + ".webp")
+        if not f.exists():
+            return None
+        crop, dim = b.get("crop"), b.get("dim")
+        key = (b["img"], tuple(crop or ()))
+        if key not in s.names:
+            im = Image.open(f); W, H = im.size
+            box = (0, 0, W, H)
+            if crop and dim and dim[0] and dim[1]:
+                l, t, r, d = crop
+                c = (round(l / dim[0] * W), round(t / dim[1] * H), round(r / dim[0] * W), round(d / dim[1] * H))
+                c = (max(0, c[0]), max(0, c[1]), min(W, c[2]), min(H, c[3]))
+                if c[2] - c[0] > 20 and c[3] - c[1] > 20:
+                    box = c
+            n = sum(k[0] == b["img"] for k in s.names)
+            name = b["img"] + ("-%d" % (n + 1) if n else "") + ".webp"
+            s.dst.mkdir(parents=True, exist_ok=True)
+            cut = max(box[0], box[1], W - box[2], H - box[3]) > 3
+            if cut:
+                im = im.crop(box); im.save(s.dst / name, quality=84, method=6)
+            else:
+                shutil.copyfile(f, s.dst / name)
+            s.names[key] = (name, im.size)
+        return s.names[key]
+
+    def blocks(s, bs, width):
+        out = []
+        for b in bs:
+            b = dict(b)
+            pct = min(100, round(b.pop("w", 1) * hwp.TEXT_W / width * 100))
+            if "img" in b:
+                got = s.img(b)
+                if not got:
+                    print("사진 없음:", s.src.name, b["img"]); continue
+                b = {"img": got[0], "s": got[1], "w": pct, **({"cap": b["cap"]} if "cap" in b else {})}
+            elif "tbl" in b:
+                rows = []
+                for r in b["tbl"]:
+                    rows.append([{**{k: v for k, v in c.items() if k in ("c", "r", "bg")}, "w": c.get("w", 0), "b": s.blocks(c["b"], c.get("w") or width)} for c in r])
+                full = max((sum(c["w"] for c in r) for r in rows), default=0)
+                for r in rows:
+                    for c in r: c["w"] = round(c["w"] / full * 100) if full else 0
+                b = {"tbl": rows, "w": pct, **({"cap": b["cap"]} if "cap" in b else {}), **({"h": 1} if "h" in b else {})}
+            if "cap" in b: b["cap"] = s.blocks(b["cap"], width)
+            out.append(b)
+        return out
+
+if __name__ == "__main__":
+    src = pathlib.Path(sys.argv[1])
+    for d in ("data/pages", "img"):
+        shutil.rmtree(ROOT / d, ignore_errors=True)
+    (ROOT / "data/pages").mkdir(parents=True)
+    n = 0
+    for d in sorted(src.iterdir(), key=lambda p: int(p.name[1:])):
+        mk = Maker(d, ROOT / "img" / d.name)
+        pages = [{"k": p["k"], "b": mk.blocks(p["b"], 47624)} for p in split(hwp.read(d))]
+        (ROOT / "data/pages" / (d.name + ".json")).write_text(json.dumps(pages, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        ks = [p["k"] for p in pages]; n += 1
+        if ks[:4] != ["photo", "q", "a", "body"] or len(set(ks)) != len(ks):
+            print(d.name, ks)
+    print(n, "편")

@@ -1,8 +1,8 @@
 """분류표와 피드백 엑셀을 읽어 사이트 데이터(data/*.json)를 다시 만듭니다.
 
-  python3 tools/build.py 분류안.xlsx 피드백폴더 [본문.json]
+  python3 tools/build.py 분류안.xlsx 피드백폴더
 
-- 원고와 패들렛 글의 연결은 tools/links.txt의 연번을 씁니다. 분류표의 연번이 바뀌면 함께 고칩니다.
+- 원고 순서는 분류표의 줄 순서를 따릅니다. ‘지역 표시’처럼 이름에 ‘지역’이 든 열이 있으면 제목 뒤에 붙입니다.
 - 피드백 엑셀은 '원고별 현황'과 '수정 요청' 시트가 있는 파일이면 몇 개든 함께 읽습니다.
 """
 import sys, json, re, glob, datetime, difflib, pathlib
@@ -26,14 +26,14 @@ def manuscripts(xlsx):
     for ln in (ROOT / "tools/links.txt").read_text().splitlines():
         if not ln or ln[0] == "#":
             continue
-        no, cur, old, src, reg = ln.split("|")
+        cur, old, src, reg = ln.split("|")
         regs = []
         for r in filter(None, reg.split(";")):
             n, c = r.split("@")
             la, lo = map(float, c.split(","))
             kr = 33 <= la <= 38.7 and 125.8 <= lo <= 129.7
             regs.append({"name": n, "lat": la, "lon": lo, "kr": kr})
-        links[int(no)] = (int(cur), [int(x) for x in old.split(",") if x], src, regs)
+        links[int(cur)] = ([int(x) for x in old.split(",") if x], src, regs)
     terms = {}
     for ln in (ROOT / "tools/terms.txt").read_text().splitlines():
         no, t, d = ln.split("|")
@@ -41,19 +41,28 @@ def manuscripts(xlsx):
     wb = openpyxl.load_workbook(xlsx)
     chapters = [(r[0], r[1], r[3]) for r in wb["요약"].iter_rows(min_row=5, max_row=17, values_only=True) if r[0]]
     book = {c: int(b[0]) for b, c, _ in chapters}
-    out = []
+    # 분류표의 줄은 작성자와 제목으로 찾으므로 연번이 바뀌어도 됩니다.
+    known = {f"p{i}": who for i, (who, _) in num.items()}
+    titles = {m["id"]: m["title"] for m in json.loads((ROOT / "data/manuscripts.json").read_text(encoding="utf-8"))["items"]}
+    out, used = [], set()
+    head = [str(c.value or "") for c in wb["원고 분류"][1]]
+    col = next((i for i, h in enumerate(head) if "지역" in h), None)
     for r in wb["원고 분류"].iter_rows(min_row=2, values_only=True):
         if not r[0]:
             continue
-        cur, old, src, regs = links[r[0]]
-        assert num[cur][0] == r[3], (cur, r[3])
+        ratio = lambda i: difflib.SequenceMatcher(None, norm(titles[i]), norm(r[4])).ratio()
+        pid = max((i for i, who in known.items() if who == r[3] and i not in used), key=ratio)
+        if ratio(pid) < .9:
+            print("제목이 바뀜 (확인):", r[3], titles[pid], "->", r[4])
+        used.add(pid); cur = int(pid[1:])
+        old, src, regs = links[cur]
         ups = set()
         for i in [cur] + old:
             ups.update(posts[i])
         out.append({"id": f"p{cur}", "no": r[0], "num": num[cur][1], "book": book[r[2]], "chapter": r[2], "author": r[3],
-                    "title": r[4], "topics": [t.strip() for t in re.split(r",(?![^(]*\))", r[5] or "") if t.strip()],
+                    "title": r[4], "place": str(r[col] or "").strip("() ") if col is not None else "", "topics": [t.strip() for t in re.split(r",(?![^(]*\))", r[5] or "") if t.strip()],
                     "final": "없음" not in (r[6] or ""), "uploads": sorted(ups),
-                    "regionBy": src, "regions": regs, "terms": terms.get(r[0], [])})
+                    "regionBy": src, "regions": regs, "terms": terms.get(cur, [])})
     return {"asOf": "2026-12-22", "chapters": [{"book": int(b[0]), "name": c, "about": a} for b, c, a in chapters], "items": out}
 
 def feedback(folder, items):
@@ -82,16 +91,12 @@ def feedback(folder, items):
     return out
 
 def dump(name, obj):
-    (ROOT / "data" / name).write_text(json.dumps(obj, ensure_ascii=False, indent=None if name == "text.json" else 1), encoding="utf-8")
+    (ROOT / "data" / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
 
 if __name__ == "__main__":
     ms = manuscripts(sys.argv[1])
     dump("manuscripts.json", ms)
     fb = feedback(sys.argv[2], ms["items"])
     dump("feedback.json", fb)
-    if len(sys.argv) > 3:
-        raw = json.load(open(sys.argv[3], encoding="utf-8"))
-        ids = {m["id"] for m in ms["items"]}
-        dump("text.json", {k: v for k, v in raw.items() if k in ids})
     b = [sum(m["book"] == n for m in ms["items"]) for n in (1, 2)]
     print(len(ms["items"]), "편", b, "/ 피드백", len(fb), "편", sum(len(x["items"]) for x in fb.values()), "건")
