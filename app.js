@@ -50,6 +50,7 @@ function sidoList(ps, line) {
   for (const m of items) for (const r of m.regions) if (r.kr) { const l = g[r.sido] ??= new Map(); if (!l.has(r.spot)) l.set(r.spot, []); l.get(r.spot).push(m); }
   return Object.entries(g).filter(([, l]) => l.size).map(([k, l]) => `<li class="sido"><h3>${k}</h3><ul>${[...l].map(([s, ms]) => line(k === WHOLE ? '' : s || Object.keys(SIDO).find(x => SIDO[x] === k) + ' 전체', ms, ps.findIndex(p => p.names.includes(k === WHOLE ? k : [k, s].filter(Boolean).join(' ')) && ms.every(m => p.ms.includes(m))))).join('')}</ul></li>`).join('');
 }
+const sidoCount = () => [...Object.values(SIDO), WHOLE].map(k => [k, items.filter(m => m.regions.some(r => r.sido === k)).length]).filter(x => x[1]);
 function places(kr) {
   const g = new Map();
   for (const m of items) for (const r of m.regions) if (!kr || r.kr) {
@@ -327,34 +328,42 @@ function bookView(b, p) {
   const nav = `<div class="turn"><button class="btn" data-go="${i ? pageHref(b, pages[i - 1]) : ''}"${i ? '' : ' disabled'}>이전</button><span class="small soft" style="align-self:center">${i + 1} / ${pages.length}</span><button class="btn" data-go="${pages[i + 1] ? pageHref(b, pages[i + 1]) : ''}"${pages[i + 1] ? '' : ' disabled'}>다음</button></div>`;
   return `<section class="wrap read">${toc}<div>${nav}${stamp}${page}<div style="height:16px"></div>${nav}</div></section>`;
 }
-/* 색인은 책마다 따로입니다: #index-1, #index-2 */
+/* 색인 보기: #index-1, #index-2, #index-all(번호 앞에 권을 붙입니다) */
 function indexView(b) {
-  const n = items.filter(m => m.book === b && !m.terms.length).length;
-  return `<section class="wrap"><h1>${b}권 색인</h1><div class="tabs">${[1, 2].map(k => `<a href="#index-${k}"${k === b ? ' aria-current="page"' : ''}>${k}권</a>`).join('')}</div><p>${b}권에 실리는 원고의 낱말만 모았습니다. 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b}권 원고는 ${n}편입니다.</p>
+  const n = items.filter(m => (!b || m.book === b) && !m.terms.length).length, name = b ? b + '권' : '전체';
+  return `<section class="wrap"><h1>${name} 색인</h1><div class="tabs">${[1, 2, 0].map(k => `<a href="#index-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? k + '권' : '전체'}</a>`).join('')}</div><p>${b ? `${b}권에 실리는 원고의 낱말만 모았습니다.` : '두 책의 낱말을 함께 모았습니다. 낱말 옆에 몇 권인지 나옵니다.'} 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b ? name + ' ' : ''}원고는 ${n}편입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData(b).map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml(b)}</section>`;
 }
-/* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청. data/requests.json의 id가 비어 있으면 전체 원고에 해당합니다.
-   date(추가일)가 처음 모은 날보다 뒤면 '새로 추가', lead와 pub은 집필 대표와 출판사가 확인한 날입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
+/* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청(data/requests.json). id가 비면 책 전체에 해당합니다.
+   date(추가일)가 처음 모은 날보다 뒤면 '새로 추가'입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
 let ASKS = [];
+const CHECKS = [['lead', '집필 대표 확인'], ['pub', '출판사 확인']];
 function asksView() {
   const at = new Map(items.map((m, i) => [m.id, i])), l = ASKS.map((x, i) => ({...x, i})).sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || a.i - b.i);
   const from = ASKS.map(x => x.date).filter(Boolean).sort()[0], isNew = x => x.date > from, news = l.filter(isNew).length;
   const check = (t, d) => `<span class="chk${d ? ' ok' : ''}">${t} <b>${d ? `✓${/^\d{4}-/.test(d) ? ' ' + day(d) : ''}` : '확인 전'}</b></span>`;
-  const kinds = [...new Set(l.filter(x => x.id).map(x => x.kind))], n = k => l.filter(x => x.id && (!k || x.kind === k)).length;
-  const body = x => { const m = byId[x.id]; return `<div class="who1">${m ? `<strong>${esc(m.author)}</strong> <span>${ref(m)}</span>` : '<strong>전체 원고</strong>'}</div><div class="what">${m ? `<p class="tt">${esc(m.title)}</p>` : ''}<p>${isNew(x) ? `<b class="fresh">새로 추가 ${day(x.date)}</b>` : ''}<b class="kind">${esc(x.kind)}</b>${x.where ? `<span class="soft">${esc(x.where)}</span>` : ''}</p><p>${esc(x.text).replace(/\n/g, '<br>')}</p></div><div class="chks">${check('집필 대표 확인', x.lead)}${check('출판사 확인', x.pub)}</div>`; };
-  return `<section class="wrap"><h1>요청 사항</h1><p>선생님들이 원고에 적은 요청입니다. 줄을 누르면 그 원고가 열립니다.${kinds.length ? '' : ' 원고별 요청은 정리하고 있습니다.'}</p>${SITE.ask ? `<p><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">요청 사항 추가하기</a></p>` : ''}
-  ${kinds.length ? `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${n()}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>` : ''}
-  <ol class="asks">${l.map(x => `<li data-k="${x.id ? esc(x.kind) : ''}"${isNew(x) ? ' data-new' : ''}>${byId[x.id] ? `<a href="#m-${x.id}${x.fig ? `-fig${x.fig}` : ''}">${body(x)}</a>` : `<div class="all">${body(x)}</div>`}</li>`).join('')}</ol></section>`;
+  const kinds = [...new Set(l.filter(x => byId[x.id]).map(x => x.kind))], n = k => l.filter(x => byId[x.id] && x.kind === k).length;
+  const source = s => s.split('\n').map(u => /^https?:/.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.split('/')[2])}</a>` : esc(u)).join(', ');
+  const line = x => { const m = byId[x.id], to = m ? `#m-${m.id}${x.fig ? `-fig${x.fig}` : ''}` : x.link, head = esc(m ? m.title : x.kind);
+    return `<li class="${m ? '' : 'all'}" data-k="${m ? esc(x.kind) : ''}"${isNew(x) ? ' data-new' : ''}><div class="who1"><strong>${m ? esc(m.author) : '전체 원고'}</strong> <span>${m ? ref(m) : ''}</span></div>
+    <div class="what"><p class="tt">${to ? `<a class="go" href="${esc(to)}">${head}</a>` : head}</p><p>${isNew(x) ? `<b class="fresh">새로 추가 ${day(x.date)}</b>` : ''}${m ? `<b class="kind">${esc(x.kind)}</b>` : ''}<span class="soft">${esc(x.where)}</span></p><p>${esc(x.text).replace(/\n/g, '<br>')}</p>${x.source ? `<p class="soft">출처: ${source(x.source)}</p>` : ''}${x.note ? `<p class="soft">참고: ${esc(x.note)}</p>` : ''}</div>
+    <div class="chks">${CHECKS.map(([k, t]) => check(t, x[k])).join('')}</div></li>`; };
+  return `<section class="wrap"><h1>요청 사항</h1><p>책을 만들 때 필요한 요청을 모았습니다. 제목을 누르면 그 원고가 열립니다.</p><p><strong>아직 확인하지 않은 요청:</strong> ${CHECKS.map(([k, t]) => `${t.replace(' 확인', '')} ${l.filter(x => !x[k]).length}개`).join(', ')}</p>${SITE.ask ? `<p><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">요청 사항 추가하기</a></p>` : ''}
+  <div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${l.length}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>
+  <ol class="asks">${l.map(line).join('')}</ol></section>`;
 }
 view.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return;
   view.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b));
   view.querySelectorAll('.asks li').forEach(x => x.hidden = !!b.dataset.kind && x.dataset.k !== b.dataset.kind && !(b.dataset.kind === '새로 추가' && 'new' in x.dataset)); });
+/* 지도 아래 시·도 이름을 누르면 그 묶음으로 갑니다. */
+view.addEventListener('click', e => { const b = e.target.closest('[data-sido]'); if (b) view.querySelectorAll('.places>.sido')[b.dataset.sido].scrollIntoView({block: 'start'}); });
 let pinned = [];
 function mapView(kr) {
   pinned = places(kr); const no = items.filter(m => !m.regions.length);
   return `<section class="wrap"><h1>원고가 다루는 곳</h1><div class="tools"><div class="tabs"><a href="#map-world"${kr ? '' : ' aria-current="page"'}>세계</a><a href="#map-korea"${kr ? ' aria-current="page"' : ''}>한국</a></div></div>
   <p class="legend"><span><i class="dot"></i>선생님이 원고에 적은 지역</span><span><i class="dot e"></i>본문을 읽고 찍은 지역(확인 필요)</span><span>숫자는 원고 수입니다. 점을 누르면 원고로 갑니다.</span></p>
   <div class="maps ${kr ? '' : 'w'}"><div class="sea ${kr ? 'kr' : ''}">${mapSvg(kr, pinned)}</div>
+${kr ? `<div class="kinds" role="group" aria-label="시·도 바로 가기">${sidoCount().map(([k, n], i) => `<button data-sido="${i}">${k} ${n}</button>`).join('')}</div>` : ''}
   <ul class="places">${kr ? sidoList(pinned, (s, ms, i) => `<li data-p="${i}">${s ? `<strong>${esc(s)}</strong>` : ''}${ms.map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('')}</li>`) : pinned.map((p, i) => `<li data-p="${i}"><strong>${esc(p.names.join(', '))}</strong>${p.home ? `<a href="#map-korea">원고 ${p.ms.length}편을 한국지도에서 보기</a>` : p.ms.map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('')}</li>`).join('')}</ul></div>
   <details style="margin-top:28px"><summary>지역을 정하지 못한 원고 ${no.length}편</summary><p class="soft">원고 맨 아래에 다루는 지역을 적어 주시면 지도에 찍힙니다.</p><ul class="ms">${no.map(m => row(m)).join('')}</ul></details></section>`;
 }
@@ -378,7 +387,7 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (h.startsWith('person-')) { html = personView(+h.slice(7)); tab = '#people'; }
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
-  else if (h.startsWith('index')) { html = indexView(h === 'index-2' ? 2 : 1); tab = '#index-1'; }
+  else if (h.startsWith('index')) { html = indexView(h === 'index-all' ? 0 : h === 'index-2' ? 2 : 1); tab = '#index-1'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
