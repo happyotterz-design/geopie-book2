@@ -68,10 +68,11 @@ def feedback(folder, items):
         for r in wb["원고별 현황"].iter_rows(min_row=5, values_only=True):
             if not r[0] or not isinstance(r[1], (int, float)):
                 continue
-            mine = [x for x in items if x["author"] == r[0]]
-            best = max(mine, key=lambda x: difflib.SequenceMatcher(None, norm(x["title"]), norm(r[2])).ratio(), default=None)
-            if not best or difflib.SequenceMatcher(None, norm(best["title"]), norm(r[2])).ratio() < .6:
-                print("짝을 찾지 못함:", r[0], r[2]); continue
+            best = next((x for x in items if x["author"] == r[0] and x["num"] == int(r[1])), None)
+            if not best:
+                print("짝을 찾지 못함:", r[0], r[1], r[2]); continue
+            if difflib.SequenceMatcher(None, norm(best["title"]), norm(r[2])).ratio() < .5:
+                print("제목이 다름 (확인):", r[0], r[1], r[2], "/", best["title"])
             key[(r[0], int(r[1]))] = best["id"]
             out[best["id"]] = {"date": date, "first": r[8] or "", "items": []}
         for r in wb["수정 요청"].iter_rows(min_row=5, values_only=True):
