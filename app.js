@@ -37,6 +37,8 @@ function status(m) {
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
    ref는 '1권 Ⅰ-3', full은 '3. 제목 (지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 사람별 화면과 원고 화면에만 씁니다. */
+/* 제목은 모두 물음표 하나로 끝냅니다. '무슨 색일까?: 달빛 시리즈'처럼 물음표 뒤에 부제가 있으면 그대로 둡니다. */
+const asked = t => /[?？]\s*[:：]/.test(t) ? t : t.trim().replace(/[?？!！.。\s]*$/, '') + '?';
 const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'];
 const part = c => ROMAN[chapters.filter(x => x.book === c.book).indexOf(c)];
 const short = m => `${part(chapters.find(c => c.name === m.chapter))}-${m.k}`;
@@ -171,7 +173,7 @@ function sheets(m, ps) {
   const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 6), first = ps[0].b;
   const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
   const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
-  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${m.k}. ${esc(title)}${place(m)} <span class="by">${esc(m.author)}</span></h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
+  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${m.k}. ${esc(asked(title))}${place(m)} <span class="by">${esc(m.author)}</span></h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
 }
 function indexData(only) {
   const g = new Map();
@@ -280,6 +282,7 @@ addEventListener('keydown', e => {
 });
 Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json')]).then(([d, f, m]) => {
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
+  items.forEach(m => m.title = asked(m.title));
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));
   byId = Object.fromEntries(items.map(x => [x.id, x]));
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
