@@ -1,8 +1,8 @@
 const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+const get = f => fetch('data/' + f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let SITE = {}, D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
+let SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
 
 const RULES = [
   ['공통 및 문체', [
@@ -78,14 +78,32 @@ function mapSvg(kr, ps, plain, half) {
   return `<svg viewBox="${half ? 335 : 155} ${plain ? 14 : 8} ${half === undefined ? 360 : 180} ${plain ? 122 : 134}" role="group" aria-label="원고가 다루는 곳을 표시한 세계지도"><path class="landp" d="${MAPS.world}"/><path class="landp" transform="translate(360 0)" d="${MAPS.world}"/>${pins}</svg>`;
 }
 
+/* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. */
+function noticeHtml() {
+  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
+  if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
+  const one = x => `<article><h3>${esc(x.t)}${x.d ? ` <time class="soft small">${day(x.d)}</time>` : ''}</h3>${x.b.split(/\n\s*\n/).filter(Boolean).map(p => `<p>${link(p).replace(/\n/g, '<br>')}</p>`).join('')}</article>`;
+  return list.slice(0, 3).map(one).join('') + (list.length > 3 ? `<details><summary>지난 공지 ${list.length - 3}개</summary>${list.slice(3).map(one).join('')}</details>` : '');
+}
+/* 피드백을 받은 사람과, 피드백 뒤에 수정본을 올린 사람 */
+function whoList(pick, line, none) {
+  const l = people.map(n => ({n, ms: items.filter(m => m.author === n && pick(m))})).filter(x => x.ms.length).map(x => ({...x, ...line(x)})).sort((a, b) => b.d.localeCompare(a.d));
+  return l.length ? `<ul class="who">${l.map(x => `<li><a href="#${person(x.n)}">${esc(x.n)}</a><span>${x.t}</span><time>${day(x.d)}</time></li>`).join('')}</ul>` : `<p class="soft">${none}</p>`;
+}
+const total = n => items.filter(m => m.author === n).length;
 function home() {
   const n = b => items.filter(m => m.book === b).length;
-  return `<section class="hero"><div class="wrap"><h1>내 이름을 누르면 내 원고의 피드백이 나옵니다</h1>
+  return `<div class="hero"><section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
+  <div class="rules">${RULES.map(([h, r, c]) => `<details open><summary>${c ? `<b class="code">${c}</b> ` : ''}${h}</summary><dl>${r.map(([a, b, k]) => `<div><dt>${k ? `<b class="code">${k}</b> ` : ''}${a}</dt><dd>${b}</dd></div>`).join('')}</dl></details>`).join('')}</div></div>
+  <div class="notice"><h2>공지사항</h2>${noticeHtml()}</div>
+  <h2 class="ask-name">내 이름을 누르면 내 원고의 피드백이 나옵니다</h2>
   <p>전체 원고 ${items.length}편, 1권 ${n(1)}편과 2권 ${n(2)}편입니다. 1차 수정은 2026년 12월 말까지입니다.</p>${nameList()}
   ${SITE.on ? `<p class="drive"><a class="btn" href="${esc(SITE.drive)}" target="_blank" rel="noopener">최종 원고 구글 드라이브 열기</a> ${esc(SITE.note)}</p>` : ''}
-  ${mapSvg(false, places(false), true)}<p class="small">분홍 점은 원고가 다루는 곳입니다. 점에 마우스를 대면 지역과 원고가 나옵니다. <a href="#map-world">지도에서 원고 찾기</a></p></div></section>
-  <section class="wrap"><h2>반드시 지켜야 할 공통 규칙</h2><p class="soft">마지막 공지 기준입니다. 모든 원고에 똑같이 적용합니다.</p>
-  <div class="rules">${RULES.map(([h, r]) => `<section><h3>${h}</h3><dl>${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`).join('')}</div></section>`;
+  <div class="whos"><section><h2>피드백 받은 사람</h2>${whoList(m => FB[m.id], x => ({d: x.ms.map(m => FB[m.id].date).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다.')}</section>
+  <section><h2>수정본 올린 사람</h2>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 피드백을 받은 뒤 새 파일을 올리면 이름이 나옵니다.')}</section></div></section></div>
+  <section class="hero maps2"><div class="wrap"><h2>원고가 다루는 곳</h2><div class="slide">${mapSvg(false, places(false), true)}</div><div class="slide kr" hidden>${mapSvg(true, places(true), true)}</div>
+  <div class="dots"><button data-map="0" aria-pressed="true">세계</button><button data-map="1" aria-pressed="false">한국</button></div>
+  <p class="small">분홍 점에 마우스를 대면 지역과 원고가 나옵니다. <a href="#map-world">지도에서 원고 찾기</a></p></div></section>`;
 }
 function chaptersView() {
   return `<section class="wrap"><h1>챕터별 원고</h1><p>책에 실릴 순서대로입니다. 챕터마다 한국, 세계 순서로 놓고 그 안에서 쉬운 내용을 앞에 두었습니다. 챕터 구성은 아직 확정 전입니다.</p>
@@ -178,8 +196,8 @@ function fixes(m) {
   return KINDS.map(([k, say, c]) => {
     const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
     l.sort((a, b) => turn(b) - turn(a));
-    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li><h4><i>${++n}</i>${esc(todo(x))}${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${body(x)}</li>`).join('')}</ol></details>`;
-  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${body(x)}</details></li>`).join('')}</ul></section>` : '');
+    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li><h4><i>${++n}</i>${x.code ? `<b class="code">${esc(x.code)}</b> ` : ''}${esc(todo(x))}${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${body(x)}</li>`).join('')}</ol></details>`;
+  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${x.code ? `<b class="code">${esc(x.code)}</b> ` : ''}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${body(x)}</details></li>`).join('')}</ul></section>` : '');
 }
 /* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
 const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length;
@@ -316,6 +334,7 @@ async function route() {
   else html = home();
   hideTip(); view.innerHTML = html;
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (matchMedia('(max-width:640px)').matches) view.querySelectorAll('.rules details').forEach(d => d.open = false);
   const t = view.querySelector('.toc details');
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
@@ -342,6 +361,7 @@ addEventListener('scroll', () => { if (!tip.hidden) hideTip(); }, {passive: true
 view.addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) { location.hash = go.dataset.go; return; }
   const pin = e.target.closest('.pin'); if (pin) return press(pin);
+  const mp = e.target.closest('[data-map]'); if (mp) { hideTip(); view.querySelectorAll('.slide').forEach((x, i) => x.hidden = i !== +mp.dataset.map); view.querySelectorAll('[data-map]').forEach(x => x.setAttribute('aria-pressed', x === mp)); return; }
   const j = e.target.closest('[data-jump]'); if (j) view.querySelector(`[data-k="${j.dataset.jump}"]`)?.scrollIntoView();
 });
 view.addEventListener('input', e => {
@@ -361,8 +381,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') hideTip();
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('site.json').catch(() => ({}))]).then(([d, f, m, site]) => {
-  SITE = site; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">구글 드라이브</a>`);
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('site.json').catch(() => ({})), fetch('notice.md', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => '')]).then(([d, f, m, site, notice]) => {
+  SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">구글 드라이브</a>`);
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   items.forEach(m => m.title = asked(m.title));
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));

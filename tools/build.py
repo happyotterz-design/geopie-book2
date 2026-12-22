@@ -101,7 +101,7 @@ def feedback(folder, items, seen):
             key[(r[0], int(r[1]))] = best["id"]
             out[best["id"]] = {"date": date, "first": r[8] or "", "items": []}
         head = [str(c.value or "").strip() for c in wb["수정 요청"][4]]
-        at = {k: head.index(h) for k, h in (("round", "회차"), ("added", "추가일"), ("done", "반영일")) if h in head}
+        at = {k: head.index(h) for k, h in (("round", "회차"), ("added", "추가일"), ("done", "반영일"), ("code", "코드")) if h in head}
         for r in wb["수정 요청"].iter_rows(min_row=5, values_only=True):
             mid = key.get((r[1], int(r[2]))) if r[0] and r[2] else None
             if mid:
@@ -110,6 +110,8 @@ def feedback(folder, items, seen):
                 n = re.search(r"\d+", str(r[at["round"]] or "")) if "round" in at else None
                 if n and int(n[0]) > 1:
                     it["round"] = int(n[0])
+                if "code" in at and r[at["code"]]:
+                    it["code"] = str(r[at["code"]]).strip()
                 for k in ("added", "done"):
                     if k in at and day(r[at[k]]):
                         it[k] = day(r[at[k]])
@@ -130,6 +132,7 @@ if __name__ == "__main__":
         if not m:
             print("uploads.txt에서 원고를 찾지 못함:", name, n); continue
         m["uploads"] = sorted({*m["uploads"], d})
+        m["again"] = max(m.get("again", ""), d)
         ms["asOf"] = max(ms["asOf"], d)
         if done:
             seen[m["id"]] = max(seen.get(m["id"], ""), d)
