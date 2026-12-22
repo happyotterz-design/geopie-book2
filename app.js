@@ -333,19 +333,22 @@ function indexView(b) {
   return `<section class="wrap"><h1>${b}권 색인</h1><div class="tabs">${[1, 2].map(k => `<a href="#index-${k}"${k === b ? ' aria-current="page"' : ''}>${k}권</a>`).join('')}</div><p>${b}권에 실리는 원고의 낱말만 모았습니다. 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b}권 원고는 ${n}편입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData(b).map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml(b)}</section>`;
 }
-/* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청. data/requests.json의 id가 비어 있으면 전체 원고에 해당합니다. */
+/* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청. data/requests.json의 id가 비어 있으면 전체 원고에 해당합니다.
+   date(추가일)가 처음 모은 날보다 뒤면 '새로 추가', lead와 pub은 집필 대표와 출판사가 확인한 날입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
 let ASKS = [];
 function asksView() {
   const at = new Map(items.map((m, i) => [m.id, i])), l = ASKS.map((x, i) => ({...x, i})).sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || a.i - b.i);
+  const from = ASKS.map(x => x.date).filter(Boolean).sort()[0], isNew = x => x.date > from, news = l.filter(isNew).length;
+  const check = (t, d) => `<span class="chk${d ? ' ok' : ''}">${t} <b>${d ? `✓${/^\d{4}-/.test(d) ? ' ' + day(d) : ''}` : '확인 전'}</b></span>`;
   const kinds = [...new Set(l.filter(x => x.id).map(x => x.kind))], n = k => l.filter(x => x.id && (!k || x.kind === k)).length;
-  const body = x => { const m = byId[x.id]; return `<div class="who1">${m ? `<strong>${esc(m.author)}</strong> <span>${ref(m)}</span>` : '<strong>전체 원고</strong>'}</div><div class="what">${m ? `<p class="tt">${esc(m.title)}</p>` : ''}<p><b class="kind">${esc(x.kind)}</b>${x.where ? `<span class="soft">${esc(x.where)}</span>` : ''}</p><p>${esc(x.text).replace(/\n/g, '<br>')}</p></div>`; };
-  return `<section class="wrap"><h1>요청 사항</h1><p>선생님들이 원고에 적은 요청입니다. 줄을 누르면 그 원고가 열립니다.${kinds.length ? '' : ' 원고별 요청은 정리하고 있습니다.'}</p>
-  ${kinds.length ? `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${n()}</button>${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>` : ''}
-  <ol class="asks">${l.map(x => `<li data-k="${x.id ? esc(x.kind) : ''}">${byId[x.id] ? `<a href="#m-${x.id}${x.fig ? `-fig${x.fig}` : ''}">${body(x)}</a>` : `<div class="all">${body(x)}</div>`}</li>`).join('')}</ol></section>`;
+  const body = x => { const m = byId[x.id]; return `<div class="who1">${m ? `<strong>${esc(m.author)}</strong> <span>${ref(m)}</span>` : '<strong>전체 원고</strong>'}</div><div class="what">${m ? `<p class="tt">${esc(m.title)}</p>` : ''}<p>${isNew(x) ? `<b class="fresh">새로 추가 ${day(x.date)}</b>` : ''}<b class="kind">${esc(x.kind)}</b>${x.where ? `<span class="soft">${esc(x.where)}</span>` : ''}</p><p>${esc(x.text).replace(/\n/g, '<br>')}</p></div><div class="chks">${check('집필 대표 확인', x.lead)}${check('출판사 확인', x.pub)}</div>`; };
+  return `<section class="wrap"><h1>요청 사항</h1><p>선생님들이 원고에 적은 요청입니다. 줄을 누르면 그 원고가 열립니다.${kinds.length ? '' : ' 원고별 요청은 정리하고 있습니다.'}</p>${SITE.ask ? `<p><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">요청 사항 추가하기</a></p>` : ''}
+  ${kinds.length ? `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${n()}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>` : ''}
+  <ol class="asks">${l.map(x => `<li data-k="${x.id ? esc(x.kind) : ''}"${isNew(x) ? ' data-new' : ''}>${byId[x.id] ? `<a href="#m-${x.id}${x.fig ? `-fig${x.fig}` : ''}">${body(x)}</a>` : `<div class="all">${body(x)}</div>`}</li>`).join('')}</ol></section>`;
 }
 view.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return;
   view.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  view.querySelectorAll('.asks li').forEach(x => x.hidden = !!b.dataset.kind && x.dataset.k !== b.dataset.kind); });
+  view.querySelectorAll('.asks li').forEach(x => x.hidden = !!b.dataset.kind && x.dataset.k !== b.dataset.kind && !(b.dataset.kind === '새로 추가' && 'new' in x.dataset)); });
 let pinned = [];
 function mapView(kr) {
   pinned = places(kr); const no = items.filter(m => !m.regions.length);
@@ -356,6 +359,16 @@ function mapView(kr) {
   <details style="margin-top:28px"><summary>지역을 정하지 못한 원고 ${no.length}편</summary><p class="soft">원고 맨 아래에 다루는 지역을 적어 주시면 지도에 찍힙니다.</p><ul class="ms">${no.map(m => row(m)).join('')}</ul></details></section>`;
 }
 
+/* 그림 번호 링크로 왔을 때, 본문에서 그 그림을 가리키는 말과 사진 밑 번호를 함께 칠합니다. */
+function markFig(n) {
+  const w = document.createTreeWalker(view.querySelector('.read'), NodeFilter.SHOW_TEXT), l = [];
+  while (w.nextNode()) if (w.currentNode.parentNode.closest('.sheet p')) l.push(w.currentNode);
+  for (const e of l) {
+    const cap = e.parentNode.closest('figcaption,.capt'), m = e.data.match(new RegExp(cap ? `[(▲ ]*그림\\s*${n}(?!\\d)[.)]?` : `그림\\s*${n}(?!\\d)(\\S*\\s+(보세요|보면|보시면|봅시다)[.,]?)?`));
+    if (!m) continue;
+    const x = e.splitText(m.index), k = document.createElement('mark'); x.splitText(m[0].length); x.replaceWith(k); k.append(x);
+  }
+}
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
   const fig = h.match(/^m-(p\d+)-fig(\d+)$/); // #m-p141-fig2: 그림 2가 있는 자리로
@@ -378,7 +391,7 @@ async function route() {
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
   const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[2]}(?!\\d)`).test(e.textContent));
-  if (at) { const f = at.closest('figure') || at, img = [...view.querySelectorAll('.sheet img')]; img.forEach(i => i.loading = 'eager'); f.classList.add('here'); f.scrollIntoView({block: 'center'}); }
+  if (at) { const f = at.closest('figure') || at, img = [...view.querySelectorAll('.sheet img')]; img.forEach(i => i.loading = 'eager'); f.classList.add('here'); markFig(fig[2]); f.scrollIntoView({block: 'center'}); }
 }
 /* 지도 점: 마우스를 대면 지역명과 원고를 보여 주고, 누르면 원고로 갑니다. 원고가 여럿이거나 손가락으로 누르면 목록을 띄웁니다. */
 const tip = document.getElementById('tip'); let held = false, touch = false;
