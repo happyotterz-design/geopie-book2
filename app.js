@@ -327,10 +327,11 @@ function bookView(b, p) {
   const nav = `<div class="turn"><button class="btn" data-go="${i ? pageHref(b, pages[i - 1]) : ''}"${i ? '' : ' disabled'}>이전</button><span class="small soft" style="align-self:center">${i + 1} / ${pages.length}</span><button class="btn" data-go="${pages[i + 1] ? pageHref(b, pages[i + 1]) : ''}"${pages[i + 1] ? '' : ' disabled'}>다음</button></div>`;
   return `<section class="wrap read">${toc}<div>${nav}${stamp}${page}<div style="height:16px"></div>${nav}</div></section>`;
 }
-function indexView() {
-  const n = items.filter(m => !m.terms.length).length;
-  return `<section class="wrap"><h1>색인</h1><p>설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 원고는 ${n}편입니다.</p>
-  <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData().map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml()}</section>`;
+/* 색인은 책마다 따로입니다: #index-1, #index-2 */
+function indexView(b) {
+  const n = items.filter(m => m.book === b && !m.terms.length).length;
+  return `<section class="wrap"><h1>${b}권 색인</h1><div class="tabs">${[1, 2].map(k => `<a href="#index-${k}"${k === b ? ' aria-current="page"' : ''}>${k}권</a>`).join('')}</div><p>${b}권에 실리는 원고의 낱말만 모았습니다. 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b}권 원고는 ${n}편입니다.</p>
+  <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData(b).map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml(b)}</section>`;
 }
 /* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청. data/requests.json의 id가 비어 있으면 전체 원고에 해당합니다. */
 let ASKS = [];
@@ -364,7 +365,7 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (h.startsWith('person-')) { html = personView(+h.slice(7)); tab = '#people'; }
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
-  else if (h === 'index') { html = indexView(); tab = '#index'; }
+  else if (h.startsWith('index')) { html = indexView(h === 'index-2' ? 2 : 1); tab = '#index-1'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
