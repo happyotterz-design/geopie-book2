@@ -243,7 +243,7 @@ function howPages() {
     if (x.startsWith('|')) { const [h, , ...rows] = x.split('\n').map(cell); return `<table><tr>${h.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td data-h="${h[i]}">${c}</td>`).join('')}</tr>`).join('')}</table>`; }
     const id = x.match(/<!--\s*id:\s*(p\d+)\s*-->/)?.[1]; x = x.replace(/<!--.*?-->/g, '').trim();
     if (byId[id]) return `<p class="from">질문 예시: <a href="#m-${id}">${esc(x.replace(/^질문 예시:\s*/, ''))}</a> <span class="soft">${ref(byId[id])}</span></p>`;
-    return `<p${/^\(출처/.test(x) ? ' class="src"' : ''}>${esc(x)}</p>`;
+    return `<p${/^\(출처/.test(x) ? ' class="src"' : ''}>${esc(x).replace(/^(수업 활용|도움말):/, '<strong>$&</strong>')}</p>`;
   }).join('');
   return HOW.split(/^(?=## )/m).map(s => `<article class="page how">${one(s)}</article>`).join('');
 }
