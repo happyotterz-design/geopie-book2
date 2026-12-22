@@ -384,7 +384,7 @@ function asksView() {
   const list = `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${l.length}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>
   <ol class="asks">${l.map(line).join('')}</ol>`;
   if (!SITE.ask) return `<section class="wrap"><h1>요청 사항</h1>${list}</section>`;
-  return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">구글 시트 새 창으로 열기</a> 아래 표의 빈 줄에 요청을 적고, 확인한 요청은 확인 칸에 체크합니다. 표가 안 보이거나 고쳐지지 않으면 새 창으로 여세요.</p>
+  return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener"><span aria-hidden="true">+</span> 요청 사항 추가하기</a> <span>누르면 구글 시트가 새 창으로 열립니다. <strong>마지막 줄 바로 아래 빈 줄</strong>에 적어 주세요. 아래 표에 바로 적어도 됩니다.</span></p>
   <iframe class="gsheet" src="${esc(SITE.ask)}?rm=minimal" title="요청 사항 구글 시트" allow="clipboard-read; clipboard-write"></iframe>
   <details><summary>원고로 바로 가는 요청 목록 ${l.length}개</summary><p class="soft">시트를 옮겨 적은 목록이라 새로 적은 요청은 다음 확인 때 나옵니다. 제목을 누르면 그 원고가 열립니다.</p>${list}</details></section>`;
 }
