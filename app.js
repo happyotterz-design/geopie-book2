@@ -105,7 +105,8 @@ function noticeHtml() {
   const one = x => `<article><header><h3>${esc(x.t)}</h3>${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</header><div>${noticeBody(x.b)}</div></article>`;
   return list.slice(0, 3).map(one).join('') + (list.length > 3 ? `<details><summary>지난 공지 ${list.length - 3}개</summary>${list.slice(3).map(one).join('')}</details>` : '');
 }
-/* 피드백을 받은 사람과, 피드백 뒤에 수정본을 올린 사람 */
+/* 추가 피드백(2차부터)이 남은 사람과, 피드백 뒤에 수정본을 올린 사람. 추가 피드백을 다 고치면 목록에서 빠집니다. */
+const more = m => (FB[m.id]?.items || []).filter(x => turn(x) > 1 && !fixed(x));
 function whoList(pick, line, none) {
   const l = people.map(n => ({n, ms: items.filter(m => m.author === n && pick(m))})).filter(x => x.ms.length).map(x => ({...x, ...line(x)})).sort((a, b) => b.d.localeCompare(a.d));
   return l.length ? `<ul class="who">${l.map(x => `<li><a href="#${person(x.n)}">${esc(x.n)}</a><span>${x.t}</span><time>${day(x.d)}</time></li>`).join('')}</ul>` : `<p class="soft">${none}</p>`;
@@ -119,7 +120,7 @@ function home() {
   <h2 class="ask-name">내 이름을 누르면 내 원고의 피드백이 나옵니다</h2>
   <p>전체 원고 ${items.length}편, 1권 ${n(1)}편과 2권 ${n(2)}편입니다. 1차 수정은 2026년 12월 말까지입니다.</p>${nameList()}
   ${SITE.on ? `<p class="drive"><a class="btn" href="${esc(SITE.drive)}" target="_blank" rel="noopener">최종 원고 구글 드라이브 열기</a> ${esc(SITE.note)}</p>` : ''}
-  <div class="whos"><section><h2>피드백 받은 사람</h2>${whoList(m => FB[m.id], x => ({d: x.ms.map(m => FB[m.id].date).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다.')}</section>
+  <div class="whos"><section><h2>추가 피드백 있는 사람</h2>${whoList(m => more(m).length, x => ({d: x.ms.flatMap(m => more(m).map(q => q.added || FB[m.id].date)).sort().pop(), t: `고칠 곳 ${x.ms.reduce((n, m) => n + more(m).length, 0)}개`}), '아직 없습니다. 수정본을 확인한 뒤 새로 고칠 곳이 있으면 이름이 나옵니다.')}</section>
   <section><h2>수정본 올린 사람</h2>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 피드백을 받은 뒤 새 파일을 올리면 이름이 나옵니다.')}</section></div></section></div>
   <section class="hero maps2"><div class="wrap"><h2>원고가 다루는 곳</h2>${bookPick()}<div class="slides">${homeMap()}</div>
   <div class="dots"><button data-map="0" aria-pressed="true">세계</button><button data-map="1" aria-pressed="false">한국</button></div>
