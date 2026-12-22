@@ -6,6 +6,7 @@
 
 블록 형식
   {"p": [[글, 굵게, 색], ...], "a": "c"}          문단 (a: l 왼쪽, c 가운데, r 오른쪽)
+                                                  "n": "•" 또는 "1."은 한글의 글머리표, 문단 번호 기능으로 붙은 것
   {"img": "BIN0001", "w": 0.8, "crop": [...]}     사진 (w: 본문 폭 42520에 대한 비율)
   {"tbl": [[{"b": [블록], "c": 2, "r": 1}]], "w": 1, "cap": [블록], "bg": ...}  표
 """
@@ -44,14 +45,41 @@ def rgb(c):
     r, g, b = c & 255, c >> 8 & 255, c >> 16 & 255
     return "" if max(r, g, b) < 90 or c >= 0xFF000000 else "#%02x%02x%02x" % (r, g, b)
 
+def mark(c):
+    """글머리표 글자를 화면에 나오는 글자로"""
+    return {"\uf0a7": "▪", "-": "-", "–": "-"}.get(c, "•")
+
+class Heads:
+    """문단 머리의 글머리표와 자동 번호. 번호는 번호 모양마다 따로 셉니다."""
+    def __init__(s):
+        s.bullets, s.forms, s.count = {}, {}, {}
+    def put(s, blocks, kind, i, level):
+        p = next((b for b in blocks if "p" in b), None)
+        if not kind or not p or re.match(r"\s*([•●·▪-]|\d+[.)])", "".join(x[0] for x in p["p"])): return
+        form = s.forms.get(i, ["^1."]) if kind == 2 else None
+        form = form[min(level, len(form) - 1)] if form else ""
+        if "^" in form:
+            c = s.count[i] = s.count.get(i, [0] * 10)
+            c[level] += 1; c[level + 1:] = [0] * (9 - level)
+            p["n"] = re.sub(r"\^(\d+|[nN])", lambda m: str(c[int(m[1]) - 1] if m[1].isdigit() else c[level]), form)
+        else: p["n"] = mark(form if kind == 2 else s.bullets.get(i, ""))
+
 class Hwp:
     def __init__(s, d):
-        s.chars, s.aligns, s.bins, s.fills = [], [], [], [None]
+        s.chars, s.aligns, s.bins, s.fills, s.heads, s.hd = [], [], [], [None], [], Heads()
         for r in records(gzip.open(d / "DocInfo.gz").read()):
             if r.tag == 21:
                 s.chars.append((bool(u32(r.data, 46) & 2), rgb(u32(r.data, 52))))
             elif r.tag == 25:
                 s.aligns.append({0: "", 1: "", 2: "r", 3: "c"}.get(u32(r.data, 0) >> 2 & 7, ""))
+                a = u32(r.data, 0); s.heads.append((a >> 23 & 3, u16(r.data, 30), a >> 25 & 7))
+            elif r.tag == 23:
+                o, fs = 0, []
+                while len(fs) < 7 and o + 14 <= len(r.data):
+                    k = u16(r.data, o + 12); fs.append(r.data[o + 14:o + 14 + k * 2].decode("utf-16le", "ignore")); o += 14 + k * 2
+                s.hd.forms[len(s.hd.forms) + 1] = fs
+            elif r.tag == 24:
+                s.hd.bullets[len(s.hd.bullets) + 1] = chr(u16(r.data, 12))
             elif r.tag == 18:
                 a = u16(r.data, 0)
                 s.bins.append("BIN%04X" % u16(r.data, 2) if a & 15 in (1, 2) else None)
@@ -99,7 +127,9 @@ class Hwp:
                 else:
                     if c == 9: cur.append([" ", b, col])
                     if c in (2, 3, 11, 12, 14, 15, 16, 17, 18, 21, 22, 23) and ci < len(ctrls):
-                        got = s.ctrl(ctrls[ci]); ci += 1
+                        k = ctrls[ci]; got = s.ctrl(k); ci += 1
+                        if k.data[:4] == b"onta":  # 자동 번호: "그림 1"의 1. 각주 번호는 앞뒤 글자까지
+                            cur.append(["".join(chr(x) for x in (u16(k.data, 12),) if x) + str(u16(k.data, 8)) + "".join(chr(x) for x in (u16(k.data, 14),) if x), b, col])
                         (after if "".join(c[0] for c in cur).strip() else out).extend(got)
                     j += 7
             elif 0xD800 <= c < 0xDC00 and j + 1 < L:
@@ -107,6 +137,8 @@ class Hwp:
             else: cur.append([chr(c), b, col])
             j += 1
         flush()
+        i = u16(n.data, 8)
+        if i < len(s.heads): s.hd.put(out, *s.heads[i])
         for k in ctrls[ci:]: after += s.ctrl(k)
         return out + after
 
@@ -178,7 +210,7 @@ ln = lambda e: e.tag.rsplit("}", 1)[-1]
 class Hwpx:
     def __init__(s, d):
         h = ET.fromstring(gzip.open(d / "header.xml.gz").read())
-        s.chars, s.aligns, s.fills = {}, {}, {}
+        s.chars, s.aligns, s.fills, s.heads, s.hd = {}, {}, {}, {}, Heads()
         for e in h.iter():
             t = ln(e)
             if t == "charPr":
@@ -187,6 +219,10 @@ class Hwpx:
             elif t == "paraPr":
                 a = next((k.get("horizontal") for k in e if ln(k) == "align"), "")
                 s.aligns[e.get("id")] = {"CENTER": "c", "RIGHT": "r"}.get(a, "")
+                k = next((k for k in e if ln(k) == "heading"), None)
+                if k is not None: s.heads[e.get("id")] = ({"NUMBER": 2, "BULLET": 3}.get(k.get("type"), 0), k.get("idRef"), int(k.get("level", 0)))
+            elif t == "bullet": s.hd.bullets[e.get("id")] = e.get("char", "")
+            elif t == "numbering": s.hd.forms[e.get("id")] = [k.text or "" for k in e if ln(k) == "paraHead"]
             elif t == "borderFill":
                 f = next((k.get("faceColor") for k in e.iter() if ln(k) == "winBrush"), None)
                 if f and re.match(r"#[0-9A-Fa-f]{6}$", f) and f.upper() != "#FFFFFF": s.fills[e.get("id")] = f.lower()
@@ -218,8 +254,13 @@ class Hwpx:
                         if cur and cur[-1][1:] == [b, c]: cur[-1][0] += t
                         else: cur.append([t, b, c])
                 else:
+                    for q in k if ln(k) == "ctrl" else ():
+                        if ln(q) == "autoNum":
+                            g = next((x for x in q if ln(x) == "autoNumFormat"), None); g = {} if g is None else g
+                            cur.append([(g.get("prefixChar") or "") + q.get("num", "") + (g.get("suffixChar") or ""), b, c])
                     (after if "".join(c[0] for c in cur).strip() else out).extend(s.obj(k))
         flush()
+        s.hd.put(out, *s.heads.get(p.get("paraPrIDRef"), (0, "", 0)))
         return out + after
 
     def obj(s, k):

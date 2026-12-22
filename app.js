@@ -2,28 +2,7 @@ const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = f => fetch('data/' + f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
-
-const RULES = [
-  ['공통 및 문체', [
-    ['출처', '데이터, 그래프, 사진 등 모든 자료에 (출처: OO)처럼 괄호로 적습니다.'],
-    ['분량', '짝수 쪽 맞추기는 조판할 때 합니다. 지금은 자유롭게 씁니다.'],
-    ['초안 흔적', '‘1페이지는 사진을 넣습니다’ 같은 템플릿 안내문은 반드시 지웁니다.'],
-    ['문체', '모든 문장을 ‘~입니다’로 통일합니다. ‘~임, ~음’으로 끝난 답변도 고칩니다.']]],
-  ['제목과 질문·답변', [
-    ['제목', '반드시 질문 형태로 씁니다.'],
-    ['질문 수', '한 영역당 2~3개입니다. 1개뿐이면 꼭 더합니다.'],
-    ['답변 길이', '1~2줄 이내로 씁니다. 길어지면 본문으로 옮깁니다.'],
-    ['답변 수준', '중학생 눈높이에 맞추고 ‘~입니다’로 끝냅니다.']]],
-  ['사진과 시각 자료', [
-    ['첫 쪽 사진', '사진 밑에 ‘▲ 제목’을 캡션 기능으로 넣고 가운데 정렬합니다.'],
-    ['본문 자료', '사진, 도표, 그래프 밑에 설명하려는 내용이나 제목을 구체적으로 씁니다.'],
-    ['지도 요청', '사거나 만들어야 할 지도는 출처와 요구사항을 빨간색 글씨로 적습니다. 예시 그림과 표시할 부분도 함께 알려 주세요.']]],
-  ['본문 구성', [
-    ['첫 줄', '제목의 질문을 첫 줄에 최대한 넣습니다. 어려우면 다른 질문으로 시작합니다.'],
-    ['볼드', '중요한 단어나 설명이 필요한 단어를 원고당 1개 이상 굵게 표시합니다. 박스에 넣지 않은 단어에만 해당합니다.'],
-    ['색인용 용어 설명', '본문 박스 밑에 [색인용 용어 설명]을 두고 굵게 표시한 단어를 설명합니다.'],
-    ['다루는 지역', '맨 아래에 원고가 다루는 지역을 적습니다. 책 첫머리의 세계지도와 한국지도에 표시합니다.']]]];
+let CODES, SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
 
 const last = m => m.uploads[m.uploads.length - 1];
 /* 처리 칸이 '반영'으로 시작하면 고친 것입니다. 새 파일을 올린 뒤 아직 확인하지 않았으면 'new'입니다. */
@@ -56,6 +35,20 @@ const nameList = cur => `<ul class="names">${people.map(n => `<li><a href="#${pe
 /* 지도: 태평양이 가운데 오도록 서경 30도에서 자릅니다. */
 const wx = lon => (lon < -30 ? lon + 360 : lon) + 180, wy = lat => 85 - lat;
 const kx = lon => (lon - 124.5) * Math.cos(Math.PI / 5) * 100, ky = lat => (38.8 - lat) * 100;
+/* 시·도의 정식 이름. 한국 목록은 이 차례로 묶고, 전국을 다룬 원고는 맨 끝에 둡니다. */
+const SIDO = {서울: '서울특별시', 부산: '부산광역시', 대구: '대구광역시', 인천: '인천광역시', 대전: '대전광역시', 울산: '울산광역시', 세종: '세종특별자치시', 경기: '경기도', 강원: '강원특별자치도', 충북: '충청북도', 충남: '충청남도', 전북: '전북특별자치도', 전남광주: '전남광주통합특별시', 경북: '경상북도', 경남: '경상남도', 제주: '제주특별자치도'};
+const WHOLE = '대한민국 전역';
+function setSido(r) {
+  if (r.name === WHOLE) { r.sido = r.spot = WHOLE; return; }
+  const [a, ...b] = r.name.split(' '), k = a === '광주' ? '전남광주' : Object.keys(SIDO).find(x => a === x || a === SIDO[x]);
+  r.sido = SIDO[k] || a; r.spot = b.join(' ') || (a === '광주' ? a : ''); r.name = [r.sido, r.spot].filter(Boolean).join(' ');
+}
+/* 시·도별 목록: 같은 시·도 안에서는 책에 실리는 차례(권, 챕터, 번호)대로 */
+function sidoList(ps, line) {
+  const g = Object.fromEntries([...Object.values(SIDO), WHOLE].map(k => [k, new Map()]));
+  for (const m of items) for (const r of m.regions) if (r.kr) { const l = g[r.sido] ??= new Map(); if (!l.has(r.spot)) l.set(r.spot, []); l.get(r.spot).push(m); }
+  return Object.entries(g).filter(([, l]) => l.size).map(([k, l]) => `<li class="sido"><h3>${k}</h3><ul>${[...l].map(([s, ms]) => line(k === WHOLE ? '' : s || Object.keys(SIDO).find(x => SIDO[x] === k) + ' 전체', ms, ps.findIndex(p => p.names.includes(k === WHOLE ? k : [k, s].filter(Boolean).join(' ')) && ms.every(m => p.ms.includes(m))))).join('')}</ul></li>`).join('');
+}
 function places(kr) {
   const g = new Map();
   for (const m of items) for (const r of m.regions) if (!kr || r.kr) {
@@ -78,11 +71,15 @@ function mapSvg(kr, ps, plain, half) {
   return `<svg viewBox="${half ? 335 : 155} ${plain ? 14 : 8} ${half === undefined ? 360 : 180} ${plain ? 122 : 134}" role="group" aria-label="원고가 다루는 곳을 표시한 세계지도"><path class="landp" d="${MAPS.world}"/><path class="landp" transform="translate(360 0)" d="${MAPS.world}"/>${pins}</svg>`;
 }
 
+/* 규칙과 공지 글: [글자](#m-p141)은 사이트 안 링크, 줄바꿈은 그대로 */
+const rich = t => link(t).replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>').replace(/\n/g, '<br>');
+/* 그림 번호 규칙의 설명과 예시. 규칙 문장은 codes.json에 있습니다. */
+const CAPTION = '한 군데라도 번호로 가리키면 그 원고의 사진, 그림, 표에 모두 번호를 붙입니다. [번호 예시: 유동한 선생님 원고의 그림 2](#m-p141-fig2)';
 /* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. */
 function noticeHtml() {
   const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
   if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
-  const one = x => `<article><h3>${esc(x.t)}${x.d ? ` <time class="soft small">${day(x.d)}</time>` : ''}</h3>${x.b.split(/\n\s*\n/).filter(Boolean).map(p => `<p>${link(p).replace(/\n/g, '<br>')}</p>`).join('')}</article>`;
+  const one = x => `<article><h3>${esc(x.t)}${x.d ? ` <time class="soft small">${day(x.d)}</time>` : ''}</h3>${x.b.split(/\n\s*\n/).filter(Boolean).map(p => `<p>${rich(p)}</p>`).join('')}</article>`;
   return list.slice(0, 3).map(one).join('') + (list.length > 3 ? `<details><summary>지난 공지 ${list.length - 3}개</summary>${list.slice(3).map(one).join('')}</details>` : '');
 }
 /* 피드백을 받은 사람과, 피드백 뒤에 수정본을 올린 사람 */
@@ -94,7 +91,7 @@ const total = n => items.filter(m => m.author === n).length;
 function home() {
   const n = b => items.filter(m => m.book === b).length;
   return `<div class="hero"><section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
-  <div class="rules">${RULES.map(([h, r, c]) => `<details open><summary>${c ? `<b class="code">${c}</b> ` : ''}${h}</summary><dl>${r.map(([a, b, k]) => `<div><dt>${k ? `<b class="code">${k}</b> ` : ''}${a}</dt><dd>${b}</dd></div>`).join('')}</dl></details>`).join('')}</div></div>
+  <div class="rules">${Object.entries(CODES.areas).map(([k, h]) => `<details open><summary>${k}. ${esc(h)}</summary><dl>${CODES.codes.filter(r => r.code[0] === k).map(r => `<div><dt><b class="code">${r.code}</b> ${esc(r.name)}</dt><dd>${rich(r.rule + (r.code === 'C-2' ? '\n' + CAPTION : ''))}</dd></div>`).join('')}</dl></details>`).join('')}</div><p class="soft">분량은 자유입니다. 짝수 쪽 맞추기는 조판할 때 합니다.</p></div>
   <div class="notice"><h2>공지사항</h2>${noticeHtml()}</div>
   <h2 class="ask-name">내 이름을 누르면 내 원고의 피드백이 나옵니다</h2>
   <p>전체 원고 ${items.length}편, 1권 ${n(1)}편과 2권 ${n(2)}편입니다. 1차 수정은 2026년 12월 말까지입니다.</p>${nameList()}
@@ -124,33 +121,36 @@ function progress(m) {
   return `${line}${s.c === 'new' ? '<p style="margin:0">새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.</p>' : ''}${rounds(f)}${f.first && !f.items.some(fixed) ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
 }
 /* 수정 요청: 항목마다 할 일을 짧은 말로 앞세웁니다. 규칙 이름과 요청 문장에서 고릅니다. */
-const DO = {
-  '제목': x => /질문|평서문|물음|문장/.test(x.why) || /[?？]$/.test(x.fix) ? '제목을 질문으로 바꾸기' : '제목 고치기',
-  '출처': x => /없음|없습/.test(x.now) ? '출처 넣기' : /출처/.test(x.now) && /출처:/.test(x.fix) ? '출처 형식 맞추기' : '출처 고치기',
-  '문체': () => '말투 통일하기',
-  '질문 수': x => /더 넣|늘려|추가|채워/.test(x.fix) ? '질문 더 넣기' : /줄여|합치|합쳐|남겨/.test(x.fix) ? '질문 줄이기' : /삭제|빼|지워/.test(x.fix) ? '겹치는 질문 지우기' : '질문 수 맞추기',
-  '답변 길이': () => '답변 짧게 줄이기',
-  '볼드·색인': x => /없/.test(x.now) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
-  '지역 표기': x => /없음/.test(x.now) ? '다루는 지역 적기' : '지역 표기 고치기',
-  '지역 이름': () => '바뀐 지역 이름으로 고치기',
-  '사실': x => /확인|출처|근거/.test(x.fix) ? '사실 확인하기' : '사실 바로잡기',
-  '수치': x => /확인|출처|근거|자료/.test(x.fix) ? '숫자 확인하기' : '숫자 바로잡기',
-  '용어': x => /통일/.test(x.fix) ? '용어 하나로 통일하기' : '용어 고치기',
-  '시각 자료': x => /제목|▲/.test(x.fix) ? '사진·그림 제목 고치기' : /가운데|캡션/.test(x.fix) ? '캡션 자리 맞추기' : '사진·그림 고치기',
-  '본문': x => /줄여|합쳐|합치|빼|삭제|지워|남겨/.test(x.fix) ? '본문 줄이거나 정리하기' : /넣어|더해|만들어/.test(x.fix) ? '본문에 내용 넣기' : '본문 고치기',
-  '눈높이': x => /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
-  '맞춤법': () => '맞춤법 고치기',
-  '문장부호': () => '문장부호 고치기',
-  '문장': () => '문장 다듬기',
-  '초안 흔적': () => '작업 흔적 지우기',
-  '질문·답변': x => /똑같이|맞춰|맞추|한 문장으로 통일/.test(x.fix) ? '질문과 답변 짝 맞추기' : /답(변)?을? ?(하나 더 )?넣/.test(x.fix) ? '빠진 답변 채우기' : '질문과 답변 고치기',
-  '주제 겹침': () => '겹치는 주제 조정하기',
-  '파일명': x => /최종/.test(x.now) && !/파일은/.test(x.now) ? '게시글에 최종 표시하기' : '파일 이름 맞추기',
-  '제작·구입 요청': () => '제작·구입 요청 정리하기',
-  '열린 질문': () => '열린 질문으로 다듬기',
-  '저작권': () => '저작권 확인하기',
+const say = {
+  graph: x => /제목|▲/.test(x.fix) ? '사진·그림 제목 고치기' : /가운데|캡션/.test(x.fix) ? '캡션 자리 맞추기' : '사진·그림 고치기',
+  body: x => /^\[설명\] 표시/.test(x.now) ? '[설명] 표시 넣기' : /박스가 없음/.test(x.now) ? '용어 박스 만들기' : /줄여|합쳐|합치|빼|삭제|지워|남겨/.test(x.fix) ? '본문·박스 정리하기' : /넣어|더해|만들어/.test(x.fix) ? '내용 넣기' : '본문·박스 고치기',
 };
-const todo = x => x.rule === '본문' && /^\[설명\] 표시/.test(x.now) ? '[설명] 표시 넣기' : DO[x.rule] ? DO[x.rule](x) : x.rule + ' 고치기';
+const DO = {
+  'A-1': x => /없음|없습/.test(x.now) ? '출처 넣기' : /출처/.test(x.now) && /출처:/.test(x.fix) ? '출처 형식 맞추기' : '출처 고치기',
+  'A-2': () => '작업 흔적 지우기',
+  'A-3': () => '‘~입니다’로 통일하기',
+  'A-4': x => /최종/.test(x.now) && !/파일은/.test(x.now) ? '게시글에 최종 표시하기' : '파일 이름 맞추기',
+  'B-1': x => /질문|평서문|물음|문장/.test(x.why) || /[?？]$/.test(x.fix) ? '제목을 질문으로 바꾸기' : '제목 고치기',
+  'B-2': x => /더 넣|늘려|추가|채워/.test(x.fix) ? '질문 더 넣기' : /줄여|합치|합쳐|남겨/.test(x.fix) ? '질문 줄이기' : /삭제|빼|지워/.test(x.fix) ? '겹치는 질문 지우기' : '질문 수 맞추기',
+  'B-3': x => /똑같이|맞춰|맞추|한 문장으로 통일/.test(x.fix) ? '질문과 답변 짝 맞추기' : /답(변)?을? ?(하나 더 )?넣/.test(x.fix) ? '빠진 답변 채우기' : '질문과 답변 고치기',
+  'B-4': () => '답변 짧게 줄이기',
+  'B-5': x => /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
+  'B-6': () => '서로 다른 답 2개 넣기',
+  'C-1': say.graph, 'C-2': say.graph,
+  'C-3': () => '제작·구입 요청 정리하기',
+  'D-1': () => '첫 줄을 질문으로 시작하기',
+  'D-2': () => '소제목 빼기',
+  'D-3': x => /없/.test(x.now) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
+  'D-4': x => /없음/.test(x.now) ? '다루는 지역 적기' : '지역 표기 고치기',
+  'D-5': say.body,
+  'E-1': x => /확인|출처|근거|자료/.test(x.fix) ? '사실·수치 확인하기' : '사실·수치 바로잡기',
+  'E-2': () => '바뀐 지역 이름으로 고치기',
+  'E-3': x => /통일/.test(x.fix) ? '용어 하나로 통일하기' : '맞춤법·표현 고치기',
+  'E-4': () => '저작권 확인하기',
+  'E-5': () => '겹치는 주제 조정하기',
+};
+const todo = x => DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
+const code = c => c ? `<b class="code" title="${esc(CODES.codes.find(r => r.code === c)?.rule.replace(/\[([^\]]+)\]\(.*?\)/g, '$1'))}">${esc(c)}</b> ` : '';
 const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
 /* 지금과 이렇게에서 바뀐 낱말만 표시합니다. 많이 다르면 표시가 오히려 어지러워 그대로 둡니다. */
 function diff(a, b) {
@@ -183,21 +183,21 @@ function fixSummary(m) {
   const left = f.items.filter(x => !fixed(x)), done = f.items.length - left.length;
   return `<dl class="sum">${KINDS.map(([k, , c]) => {
     const l = left.filter(x => x.kind === k), g = new Map(); if (!l.length) return '';
-    for (const x of l) g.set(todo(x), (g.get(todo(x)) || 0) + 1);
-    return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${esc(t)}${n > 1 ? ` <b>${n}</b>` : ''}</span>`).join('')}</dd></div>`;
+    for (const x of l) { const t = code(x.code) + esc(todo(x)); g.set(t, (g.get(t) || 0) + 1); }
+    return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${t}${n > 1 ? ` <b class="n">${n}개</b>` : ''}</span>`).join('')}</dd></div>`;
   }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}</dl>`;
 }
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
   const top = lastTurn(f), left = f.items.filter(x => !fixed(x)), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
-  const body = x => { const [a, b] = pair(x.now, x.fix, x.rule === '제목');
+  const body = x => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
     return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
   let n = 0;
   return KINDS.map(([k, say, c]) => {
     const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
     l.sort((a, b) => turn(b) - turn(a));
-    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li><h4><i>${++n}</i>${x.code ? `<b class="code">${esc(x.code)}</b> ` : ''}${esc(todo(x))}${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${body(x)}</li>`).join('')}</ol></details>`;
-  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${x.code ? `<b class="code">${esc(x.code)}</b> ` : ''}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${body(x)}</details></li>`).join('')}</ul></section>` : '');
+    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li><h4><i>${++n}</i>${code(x.code)}${esc(todo(x))}${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${body(x)}</li>`).join('')}</ol></details>`;
+  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${code(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${body(x)}</details></li>`).join('')}</ul></section>` : '');
 }
 /* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
 const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length;
@@ -210,8 +210,23 @@ function personView(k) {
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
 
+/* 질문 방법: how.md의 제목(#, ##), 표, 문단을 책 쪽으로 그립니다. 예시 원고는 <!-- id: p164 -->로 잇습니다. */
+let HOW = '';
+function howPages() {
+  const cell = r => r.replace(/^\||\|$/g, '').split('|').map(c => esc(c.trim()));
+  const one = s => s.trim().split(/\n\s*\n/).map(x => {
+    if (/^#+ /.test(x)) return x.startsWith('## ') ? `<h2>${esc(x.slice(3))}</h2>` : `<h1>${esc(x.slice(2))}</h1>`;
+    if (x.startsWith('|')) { const [h, , ...rows] = x.split('\n').map(cell); return `<table><tr>${h.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td data-h="${h[i]}">${c}</td>`).join('')}</tr>`).join('')}</table>`; }
+    const id = x.match(/<!--\s*id:\s*(p\d+)\s*-->/)?.[1]; x = x.replace(/<!--.*?-->/g, '').trim();
+    if (byId[id]) return `<p class="from">질문 예시: <a href="#m-${id}">${esc(x.replace(/^질문 예시:\s*/, ''))}</a> <span class="soft">${ref(byId[id])}</span></p>`;
+    return `<p${/^\(출처/.test(x) ? ' class="src"' : ''}>${esc(x)}</p>`;
+  }).join('');
+  return HOW.split(/^(?=## )/m).map(s => `<article class="page how">${one(s)}</article>`).join('');
+}
+const howView = () => `<section class="wrap hows">${howPages()}</section>`;
+
 /* e북 */
-const bookPages = b => ['cover', 'toc', 'korea', 'world', ...items.filter(m => m.book === b).map(m => m.id), 'index'];
+const bookPages = b => ['cover', 'toc', 'how', 'korea', 'world', ...items.filter(m => m.book === b).map(m => m.id), 'index'];
 const pageHref = (b, p) => byId[p] ? '#m-' + p : p === 'cover' ? '#book' + b : `#book${b}-${p}`;
 const bold = (t, bs) => { let h = esc(t); for (const b of bs || []) if (b.length > 1 && b.length < t.length * .8) h = h.replace(esc(b), x => `<strong>${x}</strong>`); return h; };
 /* 원고 쪽: data/pages/<id>.json의 블록을 그립니다. 형식은 tools/hwp.py와 tools/pages.py에 있습니다. */
@@ -223,19 +238,23 @@ const DOT = /^\s*[•●·▪\-–]\s*/;
 function askKind(b, after) {
   const t = plainText(b).trim(), q = t.split(/\n\s*[:：]/)[0];
   if (/^[:：;]/.test(t)) return 'ans';
+  if (/^\d/.test(b.n)) return '';
   if (b.a === 'c' || /^([<※]|\d+[.)]|[①-⑳]|Q\d*[.)])/.test(t)) return '';
   if (DOT.test(t) || /[?？]/.test(q) || /(까|보자|봅시다|보세요|하시오)\.?$/.test(q)) return 'ask';
   return after ? 'ans' : '';
 }
+/* 사진 밑에 따로 적은 제목과 출처도 캡션 모양(가운데, 작은 글씨)으로 맞춥니다. */
+const SOURCE = /^[\s\-–*※]*[(\[<]?\s*(자료|사진|그림|이미지)?\s*출처\s*[:：]/, FIG = /^\s*[(\[<]?\s*(그림|사진|표|지도)\s*\d+/;
+const isCap = (b, prev) => { const t = b?.p ? plainText(b) : ''; return !!t && t.length < 200 && (/^\s*▲/.test(t) || !!prev && (prev.img || prev.tbl || isCap(prev, {img: 1})) && (SOURCE.test(t) || FIG.test(t) && t.length < 120)); };
 function blocks(m, l, ask) {
   let seen = false;
-  return l.map(b => {
+  return l.map((b, at) => {
     const cap = b.cap ? `<figcaption>${blocks(m, b.cap)}</figcaption>` : '';
     if (b.p) {
-      const k = ask ? askKind(b, seen) : '', cl = [b.a === 'c' ? 'mid' : b.a ? 'end' : '', k].filter(Boolean).join(' ');
+      const k = ask ? askKind(b, seen) : '', cl = [isCap(b, l[at - 1]) ? 'capt' : b.a === 'c' ? 'mid' : b.a ? 'end' : '', k, b.n && !k ? 'li' : ''].filter(Boolean).join(' ');
       seen ||= k === 'ask';
       const t = b.p.map(([t, bold, c], i) => { if (k === 'ask' && !i) t = t.replace(DOT, ''); const h = link(t).replace(/\n/g, '<br>'); return bold || c ? `<${bold ? 'strong' : 'span'}${c ? ` style="--c:${c}" class="ink"` : ''}>${h}</${bold ? 'strong' : 'span'}>` : h; }).join('');
-      return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${cl ? ` class="${cl}"` : ''}>${t}</p>`;
+      return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${cl ? ` class="${cl}"` : ''}>${b.n && !k ? `<i>${esc(b.n)}</i>` : ''}${t}</p>`;
     }
     if (b.img) return `<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${cap}</figure>`;
     if (!b.tbl) return '';
@@ -288,18 +307,19 @@ function bookView(b, p) {
   const pages = bookPages(b), i = Math.max(0, pages.indexOf(p)), m = byId[p], sub = b === 1 ? '자연·환경편' : '사회·문화편';
   const cs = chapters.filter(c => c.book === b);
   const link = (x, t) => `<a href="${pageHref(b, x)}"${x === p ? ' aria-current="page"' : ''}>${t}</a>`;
-  const toc = `<aside class="toc"><div class="tabs"><a href="#book1"${b === 1 ? ' aria-current="page"' : ''}>1권</a><a href="#book2"${b === 2 ? ' aria-current="page"' : ''}>2권</a></div><details><summary>목차 펼치기</summary>${link('cover', '표지')}${link('toc', '목차')}${link('korea', '한국지도')}${link('world', '세계지도')}${cs.map(c => `<h3>${part(c)}. ${esc(c.name)}</h3>${items.filter(x => x.chapter === c.name).map(x => link(x.id, full(x))).join('')}`).join('')}<h3>끝부분</h3>${link('index', '색인')}</details></aside>`;
+  const toc = `<aside class="toc"><div class="tabs"><a href="#book1"${b === 1 ? ' aria-current="page"' : ''}>1권</a><a href="#book2"${b === 2 ? ' aria-current="page"' : ''}>2권</a></div><details><summary>목차 펼치기</summary>${link('cover', '표지')}${link('toc', '목차')}${link('how', '질문 방법')}${link('korea', '한국지도')}${link('world', '세계지도')}${cs.map(c => `<h3>${part(c)}. ${esc(c.name)}</h3>${items.filter(x => x.chapter === c.name).map(x => link(x.id, full(x))).join('')}`).join('')}<h3>끝부분</h3>${link('index', '색인')}</details></aside>`;
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
     stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? sheets(m, PAGES[m.id]) : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
-  } else if (p === 'toc') page = `<article class="page"><h1>목차</h1>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${x.k}. ${esc(x.title)}${place(x)}</span><span>${esc(x.author)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
+  } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${x.k}. ${esc(x.title)}${place(x)}</span><span>${esc(x.author)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
+  else if (p === 'how') page = howPages();
   else if (p === 'world' || p === 'korea') {
-    const all = items; items = all.filter(x => x.book === b); const ps = places(p === 'korea'); items = all;
+    const all = items; items = all.filter(x => x.book === b); const ps = places(p === 'korea'), local = p === 'korea' && sidoList(ps, (s, ms) => `<li>${s ? `${esc(s)} ` : ''}${ms.map(m => `<a href="#m-${m.id}">${short(m)} ${esc(m.author)}</a>`).join(', ')}</li>`); items = all;
     if (p === 'world') ps.sort((a, c) => (c.home || 0) - (a.home || 0) || a.names[0].localeCompare(c.names[0], 'ko'));
     const list = l => `<ul class="spots">${l.map(q => `<li><strong>${esc(q.names.join(', '))}</strong> ${q.home ? `<a href="#book${b}-korea">한국지도에서 보기</a>` : q.ms.map(m => `<a href="#m-${m.id}">${short(m)} ${esc(m.author)}</a>`).join(', ')}</li>`).join('')}</ul>`;
-    page = p === 'korea' ? `<article class="page"><h1>이 책이 다루는 곳, 한국</h1><div class="sea kr">${mapSvg(true, ps, true)}</div>${list(ps)}</article>`
+    page = p === 'korea' ? `<article class="page"><h1>이 책이 다루는 곳, 한국</h1><div class="sea kr">${mapSvg(true, ps, true)}</div><ul class="spots">${local}</ul></article>`
       : `<div class="spread">${[0, 1].map(h => { const cut = Math.ceil(ps.length / 2); return `<article class="page"><h1>${h ? '&nbsp;' : '이 책이 다루는 곳, 세계'}</h1><div class="sea">${mapSvg(false, ps.filter(q => (q.x >= 335) === !!h), true, h)}</div>${list(h ? ps.slice(cut) : ps.slice(0, cut))}</article>`; }).join('')}</div>`; }
   else if (p === 'index') page = `<article class="page"><h1>색인</h1><p class="soft">로마자는 챕터, 숫자는 챕터 안의 원고 번호입니다. 쪽수는 조판한 뒤에 정해집니다.</p>${indexHtml(b)}</article>`;
   else page = `<article class="page cover"><div><h1>지오피 2</h1><p style="font-size:22px">사진 한 장으로 끝내는 지리수업</p></div><div><h2 style="margin:0">${b}권 ${sub}</h2><p>원고 ${items.filter(x => x.book === b).length}편 · 표지는 임시입니다</p></div></article>`;
@@ -317,19 +337,21 @@ function mapView(kr) {
   return `<section class="wrap"><h1>원고가 다루는 곳</h1><div class="tools"><div class="tabs"><a href="#map-world"${kr ? '' : ' aria-current="page"'}>세계</a><a href="#map-korea"${kr ? ' aria-current="page"' : ''}>한국</a></div></div>
   <p class="legend"><span><i class="dot"></i>선생님이 원고에 적은 지역</span><span><i class="dot e"></i>본문을 읽고 찍은 지역(확인 필요)</span><span>숫자는 원고 수입니다. 점을 누르면 원고로 갑니다.</span></p>
   <div class="maps ${kr ? '' : 'w'}"><div class="sea ${kr ? 'kr' : ''}">${mapSvg(kr, pinned)}</div>
-  <ul class="places">${pinned.map((p, i) => `<li data-p="${i}"><strong>${esc(p.names.join(', '))}</strong>${p.home ? `<a href="#map-korea">원고 ${p.ms.length}편을 한국지도에서 보기</a>` : p.ms.map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('')}</li>`).join('')}</ul></div>
+  <ul class="places">${kr ? sidoList(pinned, (s, ms, i) => `<li data-p="${i}">${s ? `<strong>${esc(s)}</strong>` : ''}${ms.map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('')}</li>`) : pinned.map((p, i) => `<li data-p="${i}"><strong>${esc(p.names.join(', '))}</strong>${p.home ? `<a href="#map-korea">원고 ${p.ms.length}편을 한국지도에서 보기</a>` : p.ms.map(m => `<a href="#m-${m.id}"><b>${ref(m)}</b> ${esc(m.title)} <span class="by">${esc(m.author)}</span></a>`).join('')}</li>`).join('')}</ul></div>
   <details style="margin-top:28px"><summary>지역을 정하지 못한 원고 ${no.length}편</summary><p class="soft">원고 맨 아래에 다루는 지역을 적어 주시면 지도에 찍힙니다.</p><ul class="ms">${no.map(m => row(m)).join('')}</ul></details></section>`;
 }
 
 async function route() {
-  const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|world|korea|index))?$/);
-  if ((m = byId[h.slice(2)]) && h.startsWith('m-') || bk) {
+  const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
+  const fig = h.match(/^m-(p\d+)-fig(\d+)$/); // #m-p141-fig2: 그림 2가 있는 자리로
+  if ((m = byId[fig ? fig[1] : h.slice(2)]) && h.startsWith('m-') || bk) {
     if (m && !PAGES[m.id]) { PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (PAGES[m.id]) TERMS[m.id] = boldTerms(m, PAGES[m.id]); if (location.hash.slice(1) !== h) return; }
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (h.startsWith('person-')) { html = personView(+h.slice(7)); tab = '#people'; }
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
   else if (h === 'index') { html = indexView(); tab = '#index'; }
+  else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
   else html = home();
   hideTip(); view.innerHTML = html;
@@ -338,6 +360,8 @@ async function route() {
   const t = view.querySelector('.toc details');
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
+  const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[2]}(?!\\d)`).test(e.textContent));
+  if (at) { const f = at.closest('figure') || at, img = [...view.querySelectorAll('.sheet img')]; img.forEach(i => i.loading = 'eager'); f.classList.add('here'); f.scrollIntoView({block: 'center'}); }
 }
 /* 지도 점: 마우스를 대면 지역명과 원고를 보여 주고, 누르면 원고로 갑니다. 원고가 여럿이거나 손가락으로 누르면 목록을 띄웁니다. */
 const tip = document.getElementById('tip'); let held = false, touch = false;
@@ -349,7 +373,7 @@ function showTip(pin, keep) {
   tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px';
   tip.style.top = (r.top - t.height - 8 > 60 ? r.top - t.height - 8 : Math.max(60, Math.min(innerHeight - t.height - 8, r.bottom + 8))) + 'px';
   view.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
-  pin.classList.add('on'); view.querySelector(`[data-p="${pin.dataset.i}"]`)?.classList.add('on');
+  pin.classList.add('on'); view.querySelectorAll(`[data-p="${pin.dataset.i}"]`).forEach(e => e.classList.add('on'));
 }
 function hideTip() { tip.hidden = true; held = false; view.querySelectorAll('.on').forEach(e => e.classList.remove('on')); }
 function press(pin) { const ms = pin.dataset.ms.split(' '); if (ms.length === 1 && !touch) location.hash = 'm-' + ms[0]; else showTip(pin, true); }
@@ -381,13 +405,21 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') hideTip();
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('site.json').catch(() => ({})), fetch('notice.md', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => '')]).then(([d, f, m, site, notice]) => {
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), ...['notice.md', 'data/how.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, notice, how]) => {
+  HOW = how;
+  CODES = c;
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">구글 드라이브</a>`);
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
-  items.forEach(m => m.title = asked(m.title));
+  items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));
   byId = Object.fromEntries(items.map(x => [x.id, x]));
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
   document.getElementById('foot').textContent = `패들렛 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;
   addEventListener('hashchange', route); route();
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
+/* 글씨 크기: 고른 크기를 이 기기에 기억합니다. */
+const sizes = document.getElementById('size');
+function setSize(v) { document.documentElement.dataset.size = v; sizes.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === v)); }
+sizes.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSize(b.value); try { localStorage.setItem('size', b.value); } catch {} });
+let kept; try { kept = localStorage.getItem('size'); } catch {}
+setSize(['s', 'm', 'l', 'xl'].includes(kept) ? kept : 'm');
