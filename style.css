@@ -99,12 +99,14 @@ details{border-top:1px solid var(--line);margin-top:12px}summary{padding:12px 0;
 .by{font-weight:600;color:var(--brown);white-space:nowrap}h1 .by{font-size:.6em}.toc a[aria-current] .by{color:inherit}
 /* 원고 쪽 */
 .sheet{min-height:0}.sheet+.sheet{margin-top:18px}.sheet h2{margin:0 0 18px;text-align:center}.sheet h1{margin-bottom:22px}.sheet .folio{margin:28px 0 0}
-.sheet .mid{text-align:center}.sheet .end{text-align:right}.ink{color:light-dark(var(--c),color-mix(in oklab,var(--c) 45%,#fff))}
+.sheet p.mid{text-align:center}.sheet p.end{text-align:right}.ink{color:light-dark(var(--c),color-mix(in oklab,var(--c) 45%,#fff))}
 .sheet figure{margin:18px auto;max-width:100%}.sheet img{display:block;width:100%;height:auto}
 .sheet figcaption{font-size:15.5px;line-height:1.6;margin-top:8px;text-align:center}.sheet figcaption p{margin:0}
 .box{border:1.5px solid var(--ink);padding:16px 20px 6px;margin:22px 0}.box .box{margin:12px 0}
 .tbl>div{overflow-x:auto}.sheet table{border-collapse:collapse;width:100%;line-height:1.65}.sheet td{border:1px solid var(--ink);padding:9px 11px;vertical-align:middle}
 .pg-q td,.pg-a td,.pg-qa td{vertical-align:top}.sheet td p{margin:0 0 .5em}.sheet td>:last-child{margin-bottom:0}.sheet td figure{margin:4px auto}
 [data-bg]{background:light-dark(var(--bgc),color-mix(in oklab,var(--bgc) 22%,var(--paper)))}
+.pg-body p,.pg-box p{text-align:justify;word-break:normal}.pg-body td p,.pg-box td p,.sheet figcaption p{text-align:inherit;word-break:keep-all}
+.sheet .ask,.sheet .ans{padding-left:.95em}.sheet .ask{position:relative}.sheet .ask::before{content:"•";position:absolute;left:0;font-weight:800;color:var(--brown)}
 @media(max-width:640px){.sheet{padding:20px 14px}.sheet figure:not(.tbl){width:100%!important}.sheet .tbl{width:100%!important}.sheet table{font-size:16px}.sheet td{padding:7px 8px}.sheet table.many{min-width:520px}.box{padding:12px 12px 4px}}
 @media print{.sheet{break-after:page}}

@@ -2,7 +2,7 @@ const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let D, items, byId, FB, MAPS, PAGES = {}, people, chapters;
+let D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
 
 const RULES = [
   ['공통 및 문체', [
@@ -117,26 +117,61 @@ const bold = (t, bs) => { let h = esc(t); for (const b of bs || []) if (b.length
 const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '색인용 용어 설명'};
 const plainText = b => (b.p || []).map(t => t[0]).join('');
 const link = t => esc(t).replace(/https?:\/\/[^\s<>)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-function blocks(m, l) {
+/* 질문 표의 문단: 질문이면 'ask'(앞에 점), 답이면 'ans'(질문 글에 맞춰 들여쓰기). 번호가 붙은 질문은 그대로 둡니다. */
+const DOT = /^\s*[•●·▪\-–]\s*/;
+function askKind(b, after) {
+  const t = plainText(b).trim(), q = t.split(/\n\s*[:：]/)[0];
+  if (/^[:：;]/.test(t)) return 'ans';
+  if (b.a === 'c' || /^([<※]|\d+[.)]|[①-⑳]|Q\d*[.)])/.test(t)) return '';
+  if (DOT.test(t) || /[?？]/.test(q) || /(까|보자|봅시다|보세요|하시오)\.?$/.test(q)) return 'ask';
+  return after ? 'ans' : '';
+}
+function blocks(m, l, ask) {
+  let seen = false;
   return l.map(b => {
     const cap = b.cap ? `<figcaption>${blocks(m, b.cap)}</figcaption>` : '';
     if (b.p) {
-      const t = b.p.map(([t, bold, c]) => { const h = link(t).replace(/\n/g, '<br>'); return bold || c ? `<${bold ? 'strong' : 'span'}${c ? ` style="--c:${c}" class="ink"` : ''}>${h}</${bold ? 'strong' : 'span'}>` : h; }).join('');
-      return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${b.a ? ` class="${b.a === 'c' ? 'mid' : 'end'}"` : ''}>${t}</p>`;
+      const k = ask ? askKind(b, seen) : '', cl = [b.a === 'c' ? 'mid' : b.a ? 'end' : '', k].filter(Boolean).join(' ');
+      seen ||= k === 'ask';
+      const t = b.p.map(([t, bold, c], i) => { if (k === 'ask' && !i) t = t.replace(DOT, ''); const h = link(t).replace(/\n/g, '<br>'); return bold || c ? `<${bold ? 'strong' : 'span'}${c ? ` style="--c:${c}" class="ink"` : ''}>${h}</${bold ? 'strong' : 'span'}>` : h; }).join('');
+      return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${cl ? ` class="${cl}"` : ''}>${t}</p>`;
     }
     if (b.img) return `<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${cap}</figure>`;
     if (!b.tbl) return '';
-    if (b.tbl.length === 1 && b.tbl[0].length === 1) return `<div class="box"${b.tbl[0][0].bg ? ` data-bg style="--bgc:${b.tbl[0][0].bg}"` : ''}>${blocks(m, b.tbl[0][0].b)}</div>${cap}`;
+    if (b.tbl.length === 1 && b.tbl[0].length === 1) return `<div class="box"${b.tbl[0][0].bg ? ` data-bg style="--bgc:${b.tbl[0][0].bg}"` : ''}>${blocks(m, b.tbl[0][0].b, ask)}</div>${cap}`;
     const cols = Math.max(...b.tbl.map(r => r.reduce((n, c) => n + (c.c || 1), 0)));
-    return `<figure class="tbl" style="width:${b.w > 60 ? 100 : b.w}%"><div><table class="${cols > 3 ? 'many' : ''}">${b.tbl.map(r => `<tr>${r.map(c => `<td${c.c ? ` colspan="${c.c}"` : ''}${c.r ? ` rowspan="${c.r}"` : ''}${c.bg ? ' data-bg' : ''} style="width:${c.w}%${c.bg ? `;--bgc:${c.bg}` : ''}">${blocks(m, c.b)}</td>`).join('')}</tr>`).join('')}</table></div>${cap}</figure>`;
+    return `<figure class="tbl" style="width:${b.w > 60 ? 100 : b.w}%"><div><table class="${cols > 3 ? 'many' : ''}">${b.tbl.map(r => `<tr>${r.map(c => `<td${c.c ? ` colspan="${c.c}"` : ''}${c.r ? ` rowspan="${c.r}"` : ''}${c.bg ? ' data-bg' : ''} style="width:${c.w}%${c.bg ? `;--bgc:${c.bg}` : ''}">${blocks(m, c.b, ask && !c.bg)}</td>`).join('')}</tr>`).join('')}</table></div>${cap}</figure>`;
   }).join('');
 }
+/* 색인용 용어를 본문에서 굵게 합니다. 선생님이 이미 굵게 쓴 용어는 그대로 두고,
+   사이트가 대신 굵게 한 용어(site)와 본문에 없는 용어(none)는 원고 위에 따로 알려 줍니다. */
+function boldTerms(m, ps) {
+  const body = ps.filter(p => p.k === 'body').flatMap(p => p.b).filter(b => b.p), out = {site: [], none: []};
+  for (const [w] of m.terms) {
+    const key = w.replace(/[(（].*?[)）]/g, '').replace(/\s/g, '');
+    const re = new RegExp([...key].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'), 'g');
+    let first = null, own = false;
+    for (const b of body) {
+      const on = b.p.flatMap(([t, x]) => Array(t.length).fill(x));
+      for (const f of plainText(b).matchAll(re)) { const e = f.index + f[0].length; const whole = !/^[가-힣]/.test(plainText(b).slice(e)) || /^(은|는|이|가|을|를|의|에|과|와|도|로|으로|인|라|처럼|까지|부터|보다|만)(?![가-힣]{3})/.test(plainText(b).slice(e)); if (!first || whole && !first[3]) first = [b, f.index, e, whole]; own ||= on.slice(f.index, e).every(Boolean); }
+    }
+    if (own) continue;
+    if (!first) { out.none.push(w); continue; }
+    const [b, from, to] = first; let at = 0;
+    b.p = b.p.flatMap(([t, x, c]) => { const i = Math.min(Math.max(from - at, 0), t.length), j = Math.min(Math.max(to - at, 0), t.length); at += t.length; return [[t.slice(0, i), x, c], [t.slice(i, j), true, c], [t.slice(j), x, c]].filter(q => q[0]); });
+    out.site.push(w);
+  }
+  return out;
+}
+const termNote = m => { const {site, none} = TERMS[m.id] || {site: [], none: []};
+  return (site.length ? `<p class="small" style="margin:6px 0 0"><strong>색인용 용어 볼드:</strong> ${esc(site.join(', '))}. 원고 파일에는 아직 굵게 되어 있지 않아 이 화면에서만 굵게 보입니다.</p>` : '')
+    + (none.length ? `<p class="small" style="margin:6px 0 0"><strong>본문에 없는 색인용 용어:</strong> ${esc(none.join(', '))}</p>` : ''); };
 /* 사진 쪽 첫머리에 적힌 제목이 있으면 그 제목을 쓰고, 두 번 나오지 않게 뺍니다. */
 function sheets(m, ps) {
   const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 6), first = ps[0].b;
   const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
   const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
-  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${m.k}. ${esc(title)}${place(m)} <span class="by">${esc(m.author)}</span></h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
+  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${m.k}. ${esc(title)}${place(m)} <span class="by">${esc(m.author)}</span></h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
 }
 function indexData(only) {
   const g = new Map();
@@ -156,7 +191,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>고칠 곳 ${s.n}개 중 ${s.d}개 반영. 원고와 나란히 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p></div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>고칠 곳 ${s.n}개 중 ${s.d}개 반영. 원고와 나란히 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? sheets(m, PAGES[m.id]) : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${x.k}. ${esc(x.title)}${place(x)}</span><span>${esc(x.author)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'world' || p === 'korea') {
@@ -188,7 +223,7 @@ function mapView(kr) {
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|world|korea|index))?$/);
   if ((m = byId[h.slice(2)]) && h.startsWith('m-') || bk) {
-    if (m && !PAGES[m.id]) { PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (location.hash.slice(1) !== h) return; }
+    if (m && !PAGES[m.id]) { PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (PAGES[m.id]) TERMS[m.id] = boldTerms(m, PAGES[m.id]); if (location.hash.slice(1) !== h) return; }
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (h.startsWith('person-')) { html = personView(+h.slice(7)); tab = '#people'; }
