@@ -172,3 +172,7 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 @media(max-width:640px){.ask-add .btn{width:100%}}
 /* 책 목차는 제목 (지역) 이름을 한 줄에, 넘치면 제목 글자에 맞춰 들여씁니다 */
 .contents a>span{display:block;padding-left:1.1em;text-indent:-1.1em}.contents .tt,.contents .sub{display:inline;margin:0}.contents li:not(:has(.tt)) a>span{padding:0;text-indent:0}
+/* 수정 원고 업로드 (구글 드라이브): 메뉴 탭과 단추를 같은 색으로 도드라지게 */
+.up small{font-size:.8em;font-weight:500;margin-left:6px}nav a.up{position:sticky;right:0;margin:7px 0 7px 10px;padding:0 14px;display:flex;align-items:center;min-height:42px;background:#c70d6d;color:#fff;font-weight:800;border-radius:4px}
+.btn.up{min-height:60px;padding:12px 28px;border:0;background:#c70d6d;color:#fff;font-size:1.25rem;font-weight:800}.up:hover{filter:brightness(1.12)}
+@media(max-width:900px){nav a.up small{display:none}}@media(max-width:640px){nav a.up{margin:4px 0 8px 8px;box-shadow:-10px 0 10px -2px var(--ink)}.btn.up{width:100%;justify-content:center;padding:12px}}
