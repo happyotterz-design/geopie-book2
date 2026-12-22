@@ -474,16 +474,22 @@ function drawMarks(m) {
 /* 표시를 누르면 뜨는 설명 칸. 이전/다음은 원고에 나오는 차례입니다. */
 const card = document.getElementById('fbcard'), narrow = matchMedia('(max-width:860px)');
 const askAt = i => view.querySelector(`.fblost [data-r="${i}"],.sheets .fbtag[data-r="${i}"]`);
-function openCard(m, i) {
+/* spot: 누른 자리(화면 좌표). 한 요청이 여러 곳에 표시되므로 이름표가 아니라 누른 자리에 맞춰 화면 안에 띄웁니다. */
+function openCard(m, i, spot) {
   const x = FB[m.id].items[i], by = askAt(i), all = [...view.querySelectorAll('.fblost [data-r],.sheets .fbtag')].map(e => +e.dataset.r), at = all.indexOf(i), step = (d, t) => `<button type="button" class="btn" data-step="${all[at + d] ?? ''}"${all[at + d] === undefined ? ' disabled' : ''}>${t}</button>`;
+  const spots = view.querySelectorAll(`.sheets .fb.a[data-r=" ${i} "]`).length;
   closeCard(); card.className = kindOf(x);
-  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}</p>${askBody(x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
+  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}${spots > 1 ? ` · 원고에 표시된 곳 ${spots}군데` : ''}</p>${askBody(x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
-  if (narrow.matches) { card.style.left = card.style.top = ''; return; }
-  const r = by.getBoundingClientRect(), h = card.offsetHeight, below = r.bottom + 10 + h < innerHeight || r.top - h - 10 < 120;
-  card.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - card.offsetWidth - 8, r.left)) + scrollX + 'px';
-  card.style.top = scrollY + (below ? r.bottom + 10 : r.top - h - 10) + 'px';
+  const r = spot || by.getBoundingClientRect(), h = card.offsetHeight, w = card.offsetWidth, top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 4;
+  if (narrow.matches) { card.style.left = card.style.top = ''; const over = r.bottom + 16 - (innerHeight - h); if (over > 0) scrollBy(0, Math.min(over, r.top - top - 8)); return; }
+  /* 누른 글 아래, 자리가 없으면 위에 둡니다. 둘 다 좁으면 글이 가려지지 않게 화면을 조금 올립니다. */
+  const above = r.top - top >= h + 14 && innerHeight - r.bottom < h + 18, move = above ? 0 : Math.max(0, Math.min(r.bottom + h + 18 - innerHeight, r.top - top - 8));
+  if (move) scrollBy(0, move);
+  const y = above ? r.top - h - 10 : r.bottom + 10 - move;
+  card.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2)) + scrollX + 'px';
+  card.style.top = scrollY + Math.max(8, y) + 'px';
 }
 function closeCard() { card.hidden = true; view.querySelectorAll('.hot').forEach(e => e.classList.remove('hot')); }
 function goMark(m, i) {
@@ -498,7 +504,10 @@ view.addEventListener('click', e => {
   if (e.target.closest('[data-marks]')) return setMarks(!showFb);
   const a = e.target.closest('a'); if (a) { if (a.hash === location.hash && /-r\d+$/.test(a.hash)) { e.preventDefault(); route(); } return; }
   const r = e.target.closest('.fblost [data-r],.sheets [data-r]');
-  if (r && showFb) openCard(byId[view.querySelector('.sheets').dataset.m], +r.dataset.r.trim().split(' ')[0]); else closeCard();
+  if (!r || !showFb) return closeCard();
+  /* 여러 줄에 걸친 글이면 누른 그 줄, 사진이나 박스면 누른 점을 기준으로 합니다. */
+  const line = r.matches('.fb,.fbtag,button') && [...r.getClientRects()].find(q => e.clientY >= q.top - 2 && e.clientY <= q.bottom + 2);
+  openCard(byId[view.querySelector('.sheets').dataset.m], +r.dataset.r.trim().split(' ')[0], line || (e.clientY ? new DOMRect(e.clientX, e.clientY - 12, 0, 24) : r.getBoundingClientRect()));
 });
 function bookView(b, p) {
   const pages = bookPages(b), i = Math.max(0, pages.indexOf(p)), m = byId[p], sub = b === 1 ? '자연·환경편' : '사회·문화편';
