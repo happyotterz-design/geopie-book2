@@ -36,13 +36,10 @@ footer{background:var(--ink);color:var(--bg);padding-block:20px;font-size:0.969r
 .rules dl{margin:0}.rules dl div{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.6}.rules dl div:last-child{border:0}
 .rules dt{font-weight:800}.rules dd{margin:2px 0 0}
 .code{display:inline-block;padding:0 6px;border-radius:3px;background:var(--brown);color:var(--bg);font-weight:700;font-size:.86em;line-height:1.55;font-variant-numeric:tabular-nums;white-space:nowrap}
-.notice{margin-bottom:16px;padding:18px 26px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.notice h2{font-size:1.312rem}.notice h3{font-size:1.062rem}.hero .notice p{max-width:none;margin:4px 0 0}
-.hero .ask-name{margin-top:34px;font-size:clamp(1.333rem,3vw,1.778rem)}
+.notice{margin-bottom:16px;padding:18px 26px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.notice h1{margin:0;font-size:1.312rem}.notice h3{font-size:1.062rem}.hero .notice p{max-width:none;margin:4px 0 0}
 .whos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}@media(max-width:640px){.whos{grid-template-columns:minmax(0,1fr)}.notice{padding:16px}}
 .whos section{padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.whos h2{font-size:1.25rem}
 .who{list-style:none;margin:8px 0 0;padding:0}.who li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px;padding:7px 0;border-top:1px solid var(--line)}.who a{font-weight:700}.who time{color:var(--soft)}
-.maps2{border-top:1px solid var(--line)}.slide.kr svg{width:min(100%,75vh,612px);height:auto;margin-inline:auto}
-.dots{display:flex;justify-content:center;gap:10px;margin-top:10px}.dots button{border:0;background:none;padding:10px 14px;min-height:46px;cursor:pointer;font-weight:600}.dots button::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid var(--ink);border-radius:50%;vertical-align:-1px}.dots [aria-pressed=true]{font-weight:800}.dots [aria-pressed=true]::before{background:var(--pin);border-color:var(--pin)}
 /* 목록 */
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 input[type=search]{flex:1 1 240px;min-height:46px;padding:8px 14px;font-size:1rem;background:var(--panel);border:1px solid var(--soft);border-radius:4px}
@@ -195,3 +192,9 @@ figure>.fbtag,.box>.fbtag{margin:0 4px 8px 0}td>.fbtag{display:table;margin:6px 
 .clean .fblost,.clean .fbtag{display:none}.clean .sheet mark.fb{all:unset}.clean .fbbox{outline:0;cursor:auto}
 .see{margin:10px 0 0;font-weight:600}.fix h4>a{color:inherit;text-underline-offset:4px}.sum dd a{font-weight:600;color:inherit;text-decoration-color:var(--line);text-underline-offset:4px}.sum dd a:hover{text-decoration-color:currentColor}.card,.fix>li{scroll-margin-top:76px}.fix>li.back{background:light-dark(#fff3c4,#3d3414);box-shadow:0 0 0 10px light-dark(#fff3c4,#3d3414)}
 @media(max-width:640px){.card,.fix>li{scroll-margin-top:126px}.fbbar .who{display:none}}@media print{.fbbar,.fblost,.fbtag,#fbcard{display:none}.sheet mark.fb{all:unset}.fbbox{outline:0}}
+/* 메인의 사용법 */
+.guide{margin-top:20px;padding:22px 26px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.guide h2{margin:0;font-size:clamp(1.389rem,3vw,1.75rem)}.hero .guide p{max-width:none;margin:4px 0 0}
+.guide ol{list-style:none;counter-reset:g;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 44px}.guide ol li{counter-increment:g;position:relative;padding:14px 0 16px 52px;border-top:1px solid var(--line)}.guide ol li::before{content:counter(g);position:absolute;left:0;top:14px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800}
+.guide h3{margin:4px 0 0;font-size:1.15rem}.guide .btn{margin-top:10px;min-height:52px;padding:10px 26px;background:var(--ink);color:var(--bg);font-size:1.1rem;font-weight:800}.guide ol+h3{margin-top:12px;padding-top:16px;border-top:1px solid var(--line)}.guide ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 26px}.guide ul a{font-weight:700}
+.hero .torules{margin:0;padding:14px 0 6px;border-top:1px solid var(--line);font-weight:600}.rulelink{text-decoration:none}.rulelink:hover .code{background:var(--k,var(--brown));color:var(--bg)}.sum dd .rulelink .code{color:var(--k)}.rules .back{background:light-dark(#fff3c4,#3d3414);box-shadow:0 0 0 8px light-dark(#fff3c4,#3d3414)}
+@media(max-width:860px){.guide{padding:18px 16px}.guide ol{grid-template-columns:minmax(0,1fr)}}@media(max-width:1360px){nav a{padding-inline:9px}nav a.up small{display:none}}

@@ -55,7 +55,6 @@ const sidoCount = () => [...Object.values(SIDO), WHOLE].map(k => [k, items.filte
 let mapBook = 0;
 const inBook = f => { const all = items; items = all.filter(m => !mapBook || m.book === mapBook); try { return f(); } finally { items = all; } };
 const bookPick = () => `<div class="tabs" role="group" aria-label="책 고르기">${['전체', '책 1', '책 2'].map((t, i) => `<button data-mapbook="${i}" aria-pressed="${i === mapBook}">${t}</button>`).join('')}</div>`;
-const homeMap = (kr = 0) => inBook(() => `<div class="slide"${kr ? ' hidden' : ''}>${mapSvg(false, places(false), true)}</div><div class="slide kr"${kr ? '' : ' hidden'}>${mapSvg(true, places(true), true)}</div>`);
 function places(kr) {
   const g = new Map();
   for (const m of items) for (const r of m.regions) if (!kr || r.kr) {
@@ -114,19 +113,24 @@ function whoList(pick, line, none) {
   return l.length ? `<ul class="who">${l.map(x => `<li><a href="#${person(x.n)}">${esc(x.n)}</a><span>${x.t}</span><time>${day(x.d)}</time></li>`).join('')}</ul>` : `<p class="soft">${none}</p>`;
 }
 const total = n => items.filter(m => m.author === n).length;
+const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
+  <p>피드백에 붙은 B-6 같은 글자는 이 규칙의 번호입니다.</p>
+  <div class="rules">${Object.entries(CODES.areas).map(([k, h]) => `<details open><summary>${k}. ${esc(h)}</summary><dl>${CODES.codes.filter(r => r.code[0] === k).map(r => `<div id="rule-${r.code}"><dt><b class="code">${r.code}</b> ${esc(r.name)}</dt><dd>${rich(r.rule + (r.code === 'C-2' ? '\n' + CAPTION : ''))}</dd></div>`).join('')}</dl></details>`).join('')}</div><p class="soft">분량은 자유입니다. 짝수 쪽 맞추기는 조판할 때 합니다.</p></div></section>`;
+/* 메인의 사용법. 순서대로 따라 하면 되고, 각 단계에서 바로 그 탭으로 갑니다. */
+const GUIDE = () => [
+  ['내 피드백 보기', '사람별 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
+  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.'],
+  ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
+  ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
+  ['결과 확인하기', '매일 오전 8시와 오후 8시 무렵 확인합니다. 고친 것은 ‘고친 내용’으로 내려가고, e북도 새 원고로 바뀝니다.'],
+  ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 적어 주세요.']];
 function home() {
-  const n = b => items.filter(m => m.book === b).length;
-  return `<div class="hero"><section class="wrap"><div class="notice"><h2>공지사항</h2>${noticeHtml()}</div>
+  return `<div class="hero"><section class="wrap"><div class="notice"><h1>공지사항</h1>${noticeHtml()}<p class="torules"><a href="#rules">반드시 지켜야 할 공통 규칙 보기</a></p></div>
   ${SITE.on ? `<p class="drive"><a class="btn up" href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드 <small>구글 드라이브</small></a> ${esc(SITE.note)}</p>` : ''}
   <div class="whos"><section><h2>추가 피드백 있는 사람</h2>${whoList(m => more(m).length, x => ({d: x.ms.flatMap(m => more(m).map(q => q.added || FB[m.id].date)).sort().pop(), t: `고칠 곳 ${x.ms.reduce((n, m) => n + more(m).length, 0)}개`}), '아직 없습니다. 수정본을 확인한 뒤 새로 고칠 곳이 있으면 이름이 나옵니다.')}</section>
   <section><h2>수정본 올린 사람</h2>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 피드백을 받은 뒤 새 파일을 올리면 이름이 나옵니다.')}</section></div>
-  <div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
-  <div class="rules">${Object.entries(CODES.areas).map(([k, h]) => `<details open><summary>${k}. ${esc(h)}</summary><dl>${CODES.codes.filter(r => r.code[0] === k).map(r => `<div><dt><b class="code">${r.code}</b> ${esc(r.name)}</dt><dd>${rich(r.rule + (r.code === 'C-2' ? '\n' + CAPTION : ''))}</dd></div>`).join('')}</dl></details>`).join('')}</div><p class="soft">분량은 자유입니다. 짝수 쪽 맞추기는 조판할 때 합니다.</p></div>
-  <h2 class="ask-name">내 이름을 누르면 내 원고의 피드백이 나옵니다</h2>
-  <p>전체 원고 ${items.length}편, 1권 ${n(1)}편과 2권 ${n(2)}편입니다. 1차 수정은 2026년 12월 말까지입니다.</p>${nameList()}</section></div>
-  <section class="hero maps2"><div class="wrap"><h2>원고가 다루는 곳</h2>${bookPick()}<div class="slides">${homeMap()}</div>
-  <div class="dots"><button data-map="0" aria-pressed="true">세계</button><button data-map="1" aria-pressed="false">한국</button></div>
-  <p class="small">분홍 점에 마우스를 대면 지역과 원고가 나옵니다. <a href="#map-world">지도에서 원고 찾기</a></p></div></section>`;
+  <div class="guide"><h2>원고실 사용법</h2><p>1차 수정은 2026년 12월 말까지입니다.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
+  <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div></section></div>`;
 }
 function chaptersView() {
   return `<section class="wrap"><h1>챕터별 원고</h1><p>책에 실릴 순서대로입니다. 챕터마다 한국, 세계 순서로 놓고 그 안에서 쉬운 내용을 앞에 두었습니다. 챕터 구성은 아직 확정 전입니다.</p>
@@ -177,6 +181,7 @@ const DO = {
 };
 const todo = x => DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
 const code = c => c ? `<b class="code" title="${esc(CODES.codes.find(r => r.code === c)?.rule.replace(/\[([^\]]+)\]\(.*?\)/g, '$1'))}">${esc(c)}</b> ` : '';
+const codeLink = c => c ? `<a class="rulelink" href="#rules-${esc(c)}">${code(c).trim()}</a> ` : '';
 const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
 /* 지금과 이렇게에서 바뀐 낱말만 표시합니다. 많이 다르면 표시가 오히려 어지러워 그대로 둡니다. */
 function diff(a, b) {
@@ -209,8 +214,8 @@ function fixSummary(m) {
   const left = f.items.filter(x => !fixed(x)), done = f.items.length - left.length;
   return `<dl class="sum">${KINDS.map(([k, , c]) => {
     const l = left.filter(x => x.kind === k), g = new Map(); if (!l.length) return '';
-    for (const x of l) { const t = code(x.code) + esc(todo(x)); g.set(t, [...(g.get(t) || []), x]); }
-    return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<a href="${askLink(m, n[0])}">${t}${n.length > 1 ? ` <b class="n">${n.length}개</b>` : ''}</a>`).join('')}</dd></div>`;
+    for (const x of l) { const t = x.code + '|' + todo(x); g.set(t, [...(g.get(t) || []), x]); }
+    return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${codeLink(n[0].code)}<a href="${askLink(m, n[0])}">${esc(todo(n[0]))}${n.length > 1 ? ` <b class="n">${n.length}개</b>` : ''}</a></span>`).join('')}</dd></div>`;
   }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}</dl>`;
 }
 const askBody = x => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
@@ -222,8 +227,8 @@ function fixes(m) {
   return KINDS.map(([k, say, c]) => {
     const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
     l.sort((a, b) => turn(b) - turn(a));
-    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><h4><i>${++n}</i><a href="${askLink(m, x)}">${code(x.code)}${esc(todo(x))}</a>${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a></p></li>`).join('')}</ol></details>`;
-  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${code(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
+    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><h4><i>${++n}</i>${codeLink(x.code)}<a href="${askLink(m, x)}">${esc(todo(x))}</a>${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a></p></li>`).join('')}</ol></details>`;
+  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
 }
 /* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
 const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length;
@@ -231,7 +236,7 @@ const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
-  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${SITE.on && SITE.folders?.[n] ? `<p><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a></p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 고쳤습니다.` : ''}</p>
+  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 고쳤습니다.` : ''}</p>
   ${l.map(m => `<article class="card" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `${fixSummary(m)}<details><summary>수정 요청 자세히 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
@@ -472,7 +477,7 @@ const askAt = i => view.querySelector(`.fblost [data-r="${i}"],.sheets .fbtag[da
 function openCard(m, i) {
   const x = FB[m.id].items[i], by = askAt(i), all = [...view.querySelectorAll('.fblost [data-r],.sheets .fbtag')].map(e => +e.dataset.r), at = all.indexOf(i), step = (d, t) => `<button type="button" class="btn" data-step="${all[at + d] ?? ''}"${all[at + d] === undefined ? ' disabled' : ''}>${t}</button>`;
   closeCard(); card.className = kindOf(x);
-  card.innerHTML = `<div class="top"><h3>${code(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}</p>${askBody(x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
+  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}</p>${askBody(x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
   if (narrow.matches) { card.style.left = card.style.top = ''; return; }
@@ -583,6 +588,7 @@ async function route() {
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
+  else if (/^rules(-|$)/.test(h)) { html = rulesView(); tab = '#rules'; }
   else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
   else html = home();
@@ -593,6 +599,7 @@ async function route() {
   const t = view.querySelector('.toc details');
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
+  const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
   if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
   const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[3]}(?!\\d)`).test(e.textContent));
@@ -621,11 +628,7 @@ view.addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) { location.hash = go.dataset.go; return; }
   const pin = e.target.closest('.pin'); if (pin) return press(pin);
   const mb = e.target.closest('[data-mapbook]');
-  if (mb) { hideTip(); mapBook = +mb.dataset.mapbook; const s = view.querySelector('.slides');
-    if (s) { s.innerHTML = homeMap(+view.querySelector('[data-map][aria-pressed=true]').dataset.map); view.querySelectorAll('[data-mapbook]').forEach(x => x.setAttribute('aria-pressed', x === mb)); }
-    else { const y = scrollY; route().then(() => { scrollTo(0, y); view.querySelector(`[data-mapbook="${mapBook}"]`).focus({preventScroll: true}); }); }
-    return; }
-  const mp = e.target.closest('[data-map]'); if (mp) { hideTip(); view.querySelectorAll('.slide').forEach((x, i) => x.hidden = i !== +mp.dataset.map); view.querySelectorAll('[data-map]').forEach(x => x.setAttribute('aria-pressed', x === mp)); return; }
+  if (mb) { hideTip(); mapBook = +mb.dataset.mapbook; const y = scrollY; route().then(() => { scrollTo(0, y); view.querySelector(`[data-mapbook="${mapBook}"]`).focus({preventScroll: true}); }); return; }
   const j = e.target.closest('[data-jump]'); if (j) view.querySelector(`[data-k="${j.dataset.jump}"]`)?.scrollIntoView();
 });
 view.addEventListener('input', e => {
