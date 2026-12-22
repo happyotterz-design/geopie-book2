@@ -161,3 +161,10 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 .sheet mark{background:#ffe27a;color:inherit;padding:1px 3px;border-radius:2px}
 .wrap>h1+.tabs{margin-top:12px}
 .ask-add .btn{margin-right:12px;background:var(--ink);color:var(--bg);font-weight:700}.tailnote{margin-top:6px}.tailnote h3{font-size:1rem;margin:12px 0 4px}.tailnote p{margin:0 0 6px}
+.tabs button{min-height:46px;padding:8px 16px;margin-left:-1px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.tools:has(.tabs+.tabs){gap:10px 24px}.maps2 .tabs{margin:12px 0 14px 1px}
+/* 요청 사항 시트 액자: 화면 폭과 높이를 넓게 씁니다 */
+.sheetwrap{padding-inline:max(16px,calc((100vw - 1680px)/2))}.gsheet{display:block;width:100%;height:max(560px,calc(100vh - 110px));border:2px solid var(--ink);border-radius:4px;background:#fff;margin-bottom:22px}
+/* 공지사항 */
+.notice article{padding:14px 0 6px;border-top:1px solid var(--line);margin-top:12px}.notice header{all:unset;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:8px}.notice header h3{font-size:1.15rem;margin:0}
+.notice article p{margin:0 0 8px}.notice ol,.notice ul{margin:10px 0 14px;padding-left:1.7em}.notice li{margin:0 0 14px;padding-left:.3em}.notice li::marker{font-weight:700;color:var(--brown)}.hero .notice .form{display:table;margin:8px 0;padding:6px 14px;background:var(--sea);border-radius:4px;font-weight:600}
+@media(max-width:640px){.ask-add .btn{margin:0 0 8px;display:flex;justify-content:center}}

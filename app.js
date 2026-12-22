@@ -51,6 +51,11 @@ function sidoList(ps, line) {
   return Object.entries(g).filter(([, l]) => l.size).map(([k, l]) => `<li class="sido"><h3>${k}</h3><ul>${[...l].map(([s, ms]) => line(k === WHOLE ? '' : s || Object.keys(SIDO).find(x => SIDO[x] === k) + ' 전체', ms, ps.findIndex(p => p.names.includes(k === WHOLE ? k : [k, s].filter(Boolean).join(' ')) && ms.every(m => p.ms.includes(m))))).join('')}</ul></li>`).join('');
 }
 const sidoCount = () => [...Object.values(SIDO), WHOLE].map(k => [k, items.filter(m => m.regions.some(r => r.sido === k)).length]).filter(x => x[1]);
+/* 지도에서 볼 책: 0 전체, 1 책 1, 2 책 2. 세계와 한국, 메인과 지도 탭이 같은 선택을 씁니다. */
+let mapBook = 0;
+const inBook = f => { const all = items; items = all.filter(m => !mapBook || m.book === mapBook); try { return f(); } finally { items = all; } };
+const bookPick = () => `<div class="tabs" role="group" aria-label="책 고르기">${['전체', '책 1', '책 2'].map((t, i) => `<button data-mapbook="${i}" aria-pressed="${i === mapBook}">${t}</button>`).join('')}</div>`;
+const homeMap = (kr = 0) => inBook(() => `<div class="slide"${kr ? ' hidden' : ''}>${mapSvg(false, places(false), true)}</div><div class="slide kr"${kr ? '' : ' hidden'}>${mapSvg(true, places(true), true)}</div>`);
 function places(kr) {
   const g = new Map();
   for (const m of items) for (const r of m.regions) if (!kr || r.kr) {
@@ -74,14 +79,30 @@ function mapSvg(kr, ps, plain, half) {
 }
 
 /* 규칙과 공지 글: [글자](#m-p141)은 사이트 안 링크, 줄바꿈은 그대로 */
-const rich = t => link(t).replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>').replace(/\n/g, '<br>');
+const rich = t => link(t).replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 /* 그림 번호 규칙의 설명과 예시. 규칙 문장은 codes.json에 있습니다. */
 const CAPTION = '한 군데라도 번호로 가리키면 그 원고의 사진, 그림, 표에 모두 번호를 붙입니다. [번호 예시: 유동한 선생님 원고의 그림 2](#m-p141-fig2)';
+/* 공지 본문: '1.'이나 '-'로 시작하는 줄은 들여쓴 목록, 그 아래 줄은 같은 항목, '▲'로 시작하는 줄은 예시 상자, 빈 줄은 문단 나눔 */
+function noticeBody(s) {
+  let out = '', list = '', li = false, p = [];
+  const flush = () => { if (p.length) { out += `<p>${rich(p.join('\n'))}</p>`; p = []; } };
+  const close = () => { flush(); if (li) out += '</li>'; if (list) out += `</${list}>`; li = false; list = ''; };
+  let gap = false;
+  for (const raw of s.split('\n')) {
+    const x = raw.trim(), m = x.match(/^(?:(\d+)[.)]|[-•])\s+(.*)$/);
+    if (!x) { flush(); gap = true; continue; }
+    if (m) { const k = m[1] ? 'ol' : 'ul'; flush(); if (list !== k) { close(); out += k === 'ol' ? `<ol start="${m[1]}">` : '<ul>'; list = k; } else out += '</li>'; out += '<li>'; li = true; p.push(m[2]); }
+    else { if (gap && list && !/^\s/.test(raw)) close();
+      if (/^▲/.test(x)) { flush(); out += `<p class="form">${rich(x)}</p>`; } else p.push(x); }
+    gap = false;
+  }
+  close(); return out;
+}
 /* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. */
 function noticeHtml() {
   const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
   if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
-  const one = x => `<article><h3>${esc(x.t)}${x.d ? ` <time class="soft small">${day(x.d)}</time>` : ''}</h3>${x.b.split(/\n\s*\n/).filter(Boolean).map(p => `<p>${rich(p)}</p>`).join('')}</article>`;
+  const one = x => `<article><header><h3>${esc(x.t)}</h3>${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</header><div>${noticeBody(x.b)}</div></article>`;
   return list.slice(0, 3).map(one).join('') + (list.length > 3 ? `<details><summary>지난 공지 ${list.length - 3}개</summary>${list.slice(3).map(one).join('')}</details>` : '');
 }
 /* 피드백을 받은 사람과, 피드백 뒤에 수정본을 올린 사람 */
@@ -100,7 +121,7 @@ function home() {
   ${SITE.on ? `<p class="drive"><a class="btn" href="${esc(SITE.drive)}" target="_blank" rel="noopener">최종 원고 구글 드라이브 열기</a> ${esc(SITE.note)}</p>` : ''}
   <div class="whos"><section><h2>피드백 받은 사람</h2>${whoList(m => FB[m.id], x => ({d: x.ms.map(m => FB[m.id].date).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다.')}</section>
   <section><h2>수정본 올린 사람</h2>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 피드백을 받은 뒤 새 파일을 올리면 이름이 나옵니다.')}</section></div></section></div>
-  <section class="hero maps2"><div class="wrap"><h2>원고가 다루는 곳</h2><div class="slide">${mapSvg(false, places(false), true)}</div><div class="slide kr" hidden>${mapSvg(true, places(true), true)}</div>
+  <section class="hero maps2"><div class="wrap"><h2>원고가 다루는 곳</h2>${bookPick()}<div class="slides">${homeMap()}</div>
   <div class="dots"><button data-map="0" aria-pressed="true">세계</button><button data-map="1" aria-pressed="false">한국</button></div>
   <p class="small">분홍 점에 마우스를 대면 지역과 원고가 나옵니다. <a href="#map-world">지도에서 원고 찾기</a></p></div></section>`;
 }
@@ -341,8 +362,8 @@ function bookView(b, p) {
 }
 /* 색인 보기: #index-1, #index-2, #index-all(번호 앞에 권을 붙입니다) */
 function indexView(b) {
-  const n = items.filter(m => (!b || m.book === b) && !m.terms.length).length, name = b ? b + '권' : '전체';
-  return `<section class="wrap"><h1>${name} 색인</h1><div class="tabs">${[1, 2, 0].map(k => `<a href="#index-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? k + '권' : '전체'}</a>`).join('')}</div><p>${b ? `${b}권에 실리는 원고의 낱말만 모았습니다.` : '두 책의 낱말을 함께 모았습니다. 낱말 옆에 몇 권인지 나옵니다.'} 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b ? name + ' ' : ''}원고는 ${n}편입니다.</p>
+  const n = items.filter(m => (!b || m.book === b) && !m.terms.length).length, name = b ? '책 ' + b : '전체';
+  return `<section class="wrap"><h1>${name} 색인</h1><div class="tabs">${[0, 1, 2].map(k => `<a href="#index-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? '책 ' + k : '전체'}</a>`).join('')}</div><p>${b ? `책 ${b}에 실리는 원고의 낱말만 모았습니다.` : '두 책의 낱말을 함께 모았습니다. 낱말 옆에 몇 권인지 나옵니다.'} 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b ? name + ' ' : ''}원고는 ${n}편입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData(b).map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml(b)}</section>`;
 }
 /* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청(data/requests.json). id가 비면 책 전체에 해당합니다.
@@ -359,9 +380,12 @@ function asksView() {
     return `<li class="${m ? '' : 'all'}" data-k="${m ? esc(x.kind) : ''}"${isNew(x) ? ' data-new' : ''}><div class="who1"><strong>${m ? esc(m.author) : '전체 원고'}</strong> <span>${m ? ref(m) : ''}</span></div>
     <div class="what"><p class="tt">${to ? `<a class="go" href="${esc(to)}">${head}</a>` : head}</p><p>${isNew(x) ? `<b class="fresh">새로 추가 ${day(x.date)}</b>` : ''}${m ? `<b class="kind">${esc(x.kind)}</b>` : ''}<span class="soft">${esc(x.where)}</span></p><p>${esc(x.text).replace(/\n/g, '<br>')}</p>${x.source ? `<p class="soft">출처: ${source(x.source)}</p>` : ''}${x.note ? `<p class="soft">참고: ${esc(x.note)}</p>` : ''}</div>
     <div class="chks">${CHECKS.map(([k, t]) => check(t, x[k])).join('')}</div></li>`; };
-  return `<section class="wrap"><h1>요청 사항</h1><p>책을 만들 때 필요한 요청을 모았습니다. 제목을 누르면 그 원고가 열립니다.</p><p><strong>아직 확인하지 않은 요청:</strong> ${CHECKS.map(([k, t]) => `${t.replace(' 확인', '')} ${l.filter(x => !x[k]).length}개`).join(', ')}</p>${SITE.ask ? `<p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">요청 사항 추가하기</a> 구글 시트가 열립니다. 빈 줄에 적으면 다음 확인 때 이 화면에도 나옵니다.</p>` : ''}
-  <div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${l.length}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>
-  <ol class="asks">${l.map(line).join('')}</ol></section>`;
+  const list = `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${l.length}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>
+  <ol class="asks">${l.map(line).join('')}</ol>`;
+  if (!SITE.ask) return `<section class="wrap"><h1>요청 사항</h1>${list}</section>`;
+  return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">구글 시트 새 창으로 열기</a> 아래 표의 빈 줄에 요청을 적고, 확인한 요청은 확인 칸에 체크합니다. 표가 안 보이거나 고쳐지지 않으면 새 창으로 여세요.</p>
+  <iframe class="gsheet" src="${esc(SITE.ask)}?rm=minimal" title="요청 사항 구글 시트" allow="clipboard-read; clipboard-write"></iframe>
+  <details><summary>원고로 바로 가는 요청 목록 ${l.length}개</summary><p class="soft">시트를 옮겨 적은 목록이라 새로 적은 요청은 다음 확인 때 나옵니다. 제목을 누르면 그 원고가 열립니다.</p>${list}</details></section>`;
 }
 view.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return;
   view.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -369,9 +393,10 @@ view.addEventListener('click', e => { const b = e.target.closest('[data-kind]');
 /* 지도 아래 시·도 이름을 누르면 그 묶음으로 갑니다. */
 view.addEventListener('click', e => { const b = e.target.closest('[data-sido]'); if (b) view.querySelectorAll('.places>.sido')[b.dataset.sido].scrollIntoView({block: 'start'}); });
 let pinned = [];
-function mapView(kr) {
+const mapView = kr => inBook(() => mapPage(kr));
+function mapPage(kr) {
   pinned = places(kr); const no = items.filter(m => !m.regions.length);
-  return `<section class="wrap"><h1>원고가 다루는 곳</h1><div class="tools"><div class="tabs"><a href="#map-world"${kr ? '' : ' aria-current="page"'}>세계</a><a href="#map-korea"${kr ? ' aria-current="page"' : ''}>한국</a></div></div>
+  return `<section class="wrap"><h1>원고가 다루는 곳</h1><div class="tools"><div class="tabs"><a href="#map-world"${kr ? '' : ' aria-current="page"'}>세계</a><a href="#map-korea"${kr ? ' aria-current="page"' : ''}>한국</a></div>${bookPick()}</div>
   <p class="legend"><span><i class="dot"></i>선생님이 원고에 적은 지역</span><span><i class="dot e"></i>본문을 읽고 찍은 지역(확인 필요)</span><span>숫자는 원고 수입니다. 점을 누르면 원고로 갑니다.</span></p>
   <div class="maps ${kr ? '' : 'w'}"><div class="sea ${kr ? 'kr' : ''}">${mapSvg(kr, pinned)}</div>
 ${kr ? `<div class="kinds" role="group" aria-label="시·도 바로 가기">${sidoCount().map(([k, n], i) => `<button data-sido="${i}">${k} ${n}</button>`).join('')}</div>` : ''}
@@ -398,7 +423,7 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (h.startsWith('person-')) { html = personView(+h.slice(7)); tab = '#people'; }
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
-  else if (h.startsWith('index')) { html = indexView(h === 'index-all' ? 0 : h === 'index-2' ? 2 : 1); tab = '#index-1'; }
+  else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
@@ -435,6 +460,11 @@ addEventListener('scroll', () => { if (!tip.hidden) hideTip(); }, {passive: true
 view.addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) { location.hash = go.dataset.go; return; }
   const pin = e.target.closest('.pin'); if (pin) return press(pin);
+  const mb = e.target.closest('[data-mapbook]');
+  if (mb) { hideTip(); mapBook = +mb.dataset.mapbook; const s = view.querySelector('.slides');
+    if (s) { s.innerHTML = homeMap(+view.querySelector('[data-map][aria-pressed=true]').dataset.map); view.querySelectorAll('[data-mapbook]').forEach(x => x.setAttribute('aria-pressed', x === mb)); }
+    else { const y = scrollY; route().then(() => { scrollTo(0, y); view.querySelector(`[data-mapbook="${mapBook}"]`).focus({preventScroll: true}); }); }
+    return; }
   const mp = e.target.closest('[data-map]'); if (mp) { hideTip(); view.querySelectorAll('.slide').forEach((x, i) => x.hidden = i !== +mp.dataset.map); view.querySelectorAll('[data-map]').forEach(x => x.setAttribute('aria-pressed', x === mp)); return; }
   const j = e.target.closest('[data-jump]'); if (j) view.querySelector(`[data-k="${j.dataset.jump}"]`)?.scrollIntoView();
 });
