@@ -200,3 +200,4 @@ figure>.fbtag,.box>.fbtag{margin:0 4px 8px 0}td>.fbtag{display:table;margin:6px 
 @media(max-width:860px){.guide{padding:18px 16px}.guide ol{grid-template-columns:minmax(0,1fr)}}@media(max-width:1360px){nav a{padding-inline:9px}nav a.up small{display:none}}
 .nw{white-space:nowrap}
 .sketch{margin:12px 0 16px}.ask-add.sketch .btn{gap:6px;background:var(--panel);color:var(--pin);border:3px solid var(--pin)}.sketch strong{color:var(--pin);font-weight:800}
+@media(max-width:860px){body:has(#fbcard:not([hidden])){padding-bottom:56vh}}

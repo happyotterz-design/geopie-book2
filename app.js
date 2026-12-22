@@ -158,9 +158,9 @@ const say = {
 const DO = {
   'A-1': x => /없음|없습/.test(x.now) ? '출처 넣기' : /출처/.test(x.now) && /출처:/.test(x.fix) ? '출처 형식 맞추기' : '출처 고치기',
   'A-2': () => '작업 흔적 지우기',
-  'A-3': x => !/질문/.test(x.where) || !/까요/.test(x.fix) ? '‘~입니다’로 통일하기' : /답변|설명|본문|박스/.test(x.where) ? '질문은 ‘~까요?’, 답은 ‘~입니다’로 통일하기' : '질문을 ‘~까요?’로 통일하기',
+  'A-3': x => !/질문/.test(x.where) || !/까요/.test(x.fix) ? '‘~입니다’로 통일하기' : /답변|설명|본문|박스/.test(x.where.replace('[예시 답변]의 질문', '')) ? '질문은 ‘~까요?’, 답은 ‘~입니다’로 통일하기' : '질문을 ‘~까요?’로 통일하기',
   'A-4': x => /최종/.test(x.now) && !/파일은/.test(x.now) ? '게시글에 최종 표시하기' : '파일 이름 맞추기',
-  'B-1': x => /질문|평서문|물음|문장/.test(x.why) || /[?？]$/.test(x.fix) ? '제목을 질문으로 바꾸기' : '제목 고치기',
+  'B-1': x => /(까|요)[?？]\s*$/.test(x.now) ? '제목 고치기' : /질문|평서문|물음|문장/.test(x.why) || /[?？]$/.test(x.fix) ? '제목을 질문으로 바꾸기' : '제목 고치기',
   'B-2': x => /더 넣|늘려|추가|채워/.test(x.fix) ? '질문 더 넣기' : /줄여|합치|합쳐|남겨/.test(x.fix) ? '질문 줄이기' : /삭제|빼|지워/.test(x.fix) ? '겹치는 질문 지우기' : '질문 수 맞추기',
   'B-3': x => /똑같이|맞춰|맞추|한 문장으로 통일/.test(x.fix) ? '질문과 답변 짝 맞추기' : /답(변)?을? ?(하나 더 )?넣/.test(x.fix) ? '빠진 답변 채우기' : '질문과 답변 고치기',
   'B-4': () => '답변 짧게 줄이기',
@@ -218,8 +218,8 @@ function fixSummary(m) {
     return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${codeLink(n[0].code)}<a href="${askLink(m, n[0])}">${esc(todo(n[0]))}${n.length > 1 ? ` <b class="n">${n.length}개</b>` : ''}</a></span>`).join('')}</dd></div>`;
   }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}</dl>`;
 }
-const askBody = x => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
-  return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
+  return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
   const top = lastTurn(f), left = f.items.filter(x => !fixed(x)), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
@@ -364,7 +364,7 @@ function lines(root) {
 function region(where) {
   const r = []; const has = re => re.test(where);
   if (has(/제목/) && !has(/사진|그림|지도|박스|표/)) r.push(l => l.pg === 'title');
-  if (has(/답변/)) r.push(l => /^(a|qa)$/.test(l.pg)); else if (has(/질문/)) r.push(l => /^(q|qa)$/.test(l.pg)); else if (has(/영역|See|Think|Wonder/)) r.push(l => /^(q|a|qa)$/.test(l.pg));
+  if (has(/답변/)) r.push(l => /^(a|qa)$/.test(l.pg)); if (has(/질문/)) r.push(l => /^(q|qa)$/.test(l.pg)); else if (!has(/답변/) && has(/영역|See|Think|Wonder/)) r.push(l => /^(q|a|qa)$/.test(l.pg));
   if (has(/첫 쪽/)) r.push(l => /^(photo|title)$/.test(l.pg));
   if (has(/설명\]|본문|문단/)) r.push(l => l.pg === 'body');
   if (has(/박스/)) r.push(l => l.box);
@@ -380,7 +380,7 @@ function seek(ls, q) {
 }
 /* 물결표가 아닌 짧은 말은 여러 곳에 나오면 어디인지 알 수 없어 쓰지 않습니다. */
 function findText(ls, x) {
-  const inside = region(x.where), all = /전체|곳|곳곳/.test(x.where), qs = [...x.now.matchAll(/“([^”]+)”/g)].flatMap(m => m[1].split(/\n|\s\/\s/));
+  const inside = region(x.where), all = /전체|곳|\[질문\]과 \[예시 답변\]/.test(x.where), qs = [...x.now.matchAll(/“([^”]+)”/g)].flatMap(m => m[1].split(/\n|\s\/\s/));
   if (!qs.length && flat(x.now).length > 5) qs.push(x.now);
   const got = [];
   for (const q of qs) {
@@ -479,17 +479,16 @@ function openCard(m, i, spot) {
   const x = FB[m.id].items[i], by = askAt(i), all = [...view.querySelectorAll('.fblost [data-r],.sheets .fbtag')].map(e => +e.dataset.r), at = all.indexOf(i), step = (d, t) => `<button type="button" class="btn" data-step="${all[at + d] ?? ''}"${all[at + d] === undefined ? ' disabled' : ''}>${t}</button>`;
   const spots = view.querySelectorAll(`.sheets .fb.a[data-r=" ${i} "]`).length;
   closeCard(); card.className = kindOf(x);
-  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}${spots > 1 ? ` · 원고에 표시된 곳 ${spots}군데` : ''}</p>${askBody(x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
+  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}${spots > 1 ? ` · 원고에 표시된 곳 ${spots}군데` : ''}</p>${askBody(x, true)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
   const r = spot || by.getBoundingClientRect(), h = card.offsetHeight, w = card.offsetWidth, top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 4;
   if (narrow.matches) { card.style.left = card.style.top = ''; const over = r.bottom + 16 - (innerHeight - h); if (over > 0) scrollBy(0, Math.min(over, r.top - top - 8)); return; }
   /* 누른 글 아래, 자리가 없으면 위에 둡니다. 둘 다 좁으면 글이 가려지지 않게 화면을 조금 올립니다. */
   const above = r.top - top >= h + 14 && innerHeight - r.bottom < h + 18, move = above ? 0 : Math.max(0, Math.min(r.bottom + h + 18 - innerHeight, r.top - top - 8));
-  if (move) scrollBy(0, move);
-  const y = above ? r.top - h - 10 : r.bottom + 10 - move;
+  const y = above ? r.top - h - 10 : r.bottom + 10;
   card.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2)) + scrollX + 'px';
-  card.style.top = scrollY + Math.max(8, y) + 'px';
+  card.style.top = scrollY + Math.max(8, y) + 'px'; if (move) scrollBy(0, move);
 }
 function closeCard() { card.hidden = true; view.querySelectorAll('.hot').forEach(e => e.classList.remove('hot')); }
 function goMark(m, i) {
@@ -502,7 +501,8 @@ function goMark(m, i) {
 card.addEventListener('click', e => { const s = e.target.closest('[data-step]'); if (s) goMark(byId[view.querySelector('.sheets').dataset.m], +s.dataset.step); else if (e.target.closest('[data-close]')) closeCard(); });
 view.addEventListener('click', e => {
   if (e.target.closest('[data-marks]')) return setMarks(!showFb);
-  const a = e.target.closest('a'); if (a) { if (a.hash === location.hash && /-r\d+$/.test(a.hash)) { e.preventDefault(); route(); } return; }
+  const a = e.target.closest('a'); if (a && showFb && e.target.closest('.sheets .fb')) e.preventDefault(); // 표시된 인터넷 주소는 링크 대신 설명을 띄웁니다.
+  else if (a) { if (a.hash === location.hash && /-r\d+$/.test(a.hash)) { e.preventDefault(); route(); } return; }
   const r = e.target.closest('.fblost [data-r],.sheets [data-r]');
   if (!r || !showFb) return closeCard();
   /* 여러 줄에 걸친 글이면 누른 그 줄, 사진이나 박스면 누른 점을 기준으로 합니다. */
