@@ -2,7 +2,7 @@ const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
+let SITE = {}, D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
 
 const RULES = [
   ['공통 및 문체', [
@@ -26,13 +26,16 @@ const RULES = [
     ['다루는 지역', '맨 아래에 원고가 다루는 지역을 적습니다. 책 첫머리의 세계지도와 한국지도에 표시합니다.']]]];
 
 const last = m => m.uploads[m.uploads.length - 1];
+/* 처리 칸이 '반영'으로 시작하면 고친 것입니다. 새 파일을 올린 뒤 아직 확인하지 않았으면 'new'입니다. */
+const fixed = x => /^반영/.test(x.state);
+const checked = f => [f.date, f.seen || '', ...f.items.flatMap(x => [x.added || '', x.done || ''])].sort().pop();
 function status(m) {
   const f = FB[m.id];
   if (!f) return {c: 'none', t: '피드백 준비 중', n: 0, d: 0};
-  const n = f.items.length, d = f.items.filter(x => x.state).length;
+  const n = f.items.length, d = f.items.filter(fixed).length;
+  if (last(m) > checked(f)) return {c: 'new', t: '수정본 확인 중', n, d};
   if (d >= n) return {c: 'done', t: '수정 완료', n, d};
-  if (last(m) > f.date) return {c: 'new', t: '수정본 올라옴', n, d};
-  return {c: 'wait', t: d ? `${n}개 중 ${d}개 반영` : `고칠 곳 ${n}개`, n, d};
+  return {c: 'wait', t: d ? `남은 곳 ${n - d}개` : `고칠 곳 ${n}개`, n, d};
 }
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
@@ -79,6 +82,7 @@ function home() {
   const n = b => items.filter(m => m.book === b).length;
   return `<section class="hero"><div class="wrap"><h1>내 이름을 누르면 내 원고의 피드백이 나옵니다</h1>
   <p>전체 원고 ${items.length}편, 1권 ${n(1)}편과 2권 ${n(2)}편입니다. 1차 수정은 2026년 12월 말까지입니다.</p>${nameList()}
+  ${SITE.on ? `<p class="drive"><a class="btn" href="${esc(SITE.drive)}" target="_blank" rel="noopener">최종 원고 구글 드라이브 열기</a> ${esc(SITE.note)}</p>` : ''}
   ${mapSvg(false, places(false), true)}<p class="small">분홍 점은 원고가 다루는 곳입니다. 점에 마우스를 대면 지역과 원고가 나옵니다. <a href="#map-world">지도에서 원고 찾기</a></p></div></section>
   <section class="wrap"><h2>반드시 지켜야 할 공통 규칙</h2><p class="soft">마지막 공지 기준입니다. 모든 원고에 똑같이 적용합니다.</p>
   <div class="rules">${RULES.map(([h, r]) => `<section><h3>${h}</h3><dl>${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`).join('')}</div></section>`;
@@ -99,15 +103,92 @@ function progress(m) {
   ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   const line = `<ol class="line">${ev.map(e => `<li${e.fb ? ' class="fb"' : ''}><strong>${day(e.d)}</strong>${e.t}</li>`).join('')}</ol>`;
   if (!f) return line + '<p class="soft">피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.</p>';
-  return `${line}<p style="margin:0">고칠 곳 ${s.n}개 가운데 <strong>${s.d}개</strong>를 고쳤습니다.</p><div class="bar"><i style="width:${s.n ? s.d / s.n * 100 : 0}%"></i></div>${f.first ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
+  return `${line}${s.c === 'new' ? '<p style="margin:0">새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.</p>' : ''}${rounds(f)}${f.first && !f.items.some(fixed) ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
 }
-const fixes = m => { const f = FB[m.id]; if (!f) return '';
-  return `<ul class="fix">${f.items.map(x => `<li><p><span class="k ${x.kind === '확인' ? 'c' : x.kind === '권장' ? 's' : ''}">${esc(x.kind)}</span> <strong>${esc(x.rule)}</strong> <span class="soft">${esc(x.where)}</span>${x.state ? ` <strong>· ${esc(x.state)}</strong>` : ''}</p><p><del>지금: ${esc(x.now)}</del></p><p>이렇게: ${esc(x.fix)}</p><p class="soft small">${esc(x.why)}</p></li>`).join('')}</ul>`; };
+/* 수정 요청: 항목마다 할 일을 짧은 말로 앞세웁니다. 규칙 이름과 요청 문장에서 고릅니다. */
+const DO = {
+  '제목': x => /질문|평서문|물음|문장/.test(x.why) || /[?？]$/.test(x.fix) ? '제목을 질문으로 바꾸기' : '제목 고치기',
+  '출처': x => /없음|없습/.test(x.now) ? '출처 넣기' : /출처/.test(x.now) && /출처:/.test(x.fix) ? '출처 형식 맞추기' : '출처 고치기',
+  '문체': () => '말투 통일하기',
+  '질문 수': x => /더 넣|늘려|추가|채워/.test(x.fix) ? '질문 더 넣기' : /줄여|합치|합쳐|남겨/.test(x.fix) ? '질문 줄이기' : /삭제|빼|지워/.test(x.fix) ? '겹치는 질문 지우기' : '질문 수 맞추기',
+  '답변 길이': () => '답변 짧게 줄이기',
+  '볼드·색인': x => /없/.test(x.now) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
+  '지역 표기': x => /없음/.test(x.now) ? '다루는 지역 적기' : '지역 표기 고치기',
+  '지역 이름': () => '바뀐 지역 이름으로 고치기',
+  '사실': x => /확인|출처|근거/.test(x.fix) ? '사실 확인하기' : '사실 바로잡기',
+  '수치': x => /확인|출처|근거|자료/.test(x.fix) ? '숫자 확인하기' : '숫자 바로잡기',
+  '용어': x => /통일/.test(x.fix) ? '용어 하나로 통일하기' : '용어 고치기',
+  '시각 자료': x => /제목|▲/.test(x.fix) ? '사진·그림 제목 고치기' : /가운데|캡션/.test(x.fix) ? '캡션 자리 맞추기' : '사진·그림 고치기',
+  '본문': x => /줄여|합쳐|합치|빼|삭제|지워|남겨/.test(x.fix) ? '본문 줄이거나 정리하기' : /넣어|더해|만들어/.test(x.fix) ? '본문에 내용 넣기' : '본문 고치기',
+  '눈높이': x => /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
+  '맞춤법': () => '맞춤법 고치기',
+  '문장부호': () => '문장부호 고치기',
+  '문장': () => '문장 다듬기',
+  '초안 흔적': () => '작업 흔적 지우기',
+  '질문·답변': x => /똑같이|맞춰|맞추|한 문장으로 통일/.test(x.fix) ? '질문과 답변 짝 맞추기' : /답(변)?을? ?(하나 더 )?넣/.test(x.fix) ? '빠진 답변 채우기' : '질문과 답변 고치기',
+  '주제 겹침': () => '겹치는 주제 조정하기',
+  '파일명': x => /최종/.test(x.now) && !/파일은/.test(x.now) ? '게시글에 최종 표시하기' : '파일 이름 맞추기',
+  '제작·구입 요청': () => '제작·구입 요청 정리하기',
+  '열린 질문': () => '열린 질문으로 다듬기',
+  '저작권': () => '저작권 확인하기',
+};
+const todo = x => x.rule === '본문' && /^\[설명\] 표시/.test(x.now) ? '[설명] 표시 넣기' : DO[x.rule] ? DO[x.rule](x) : x.rule + ' 고치기';
+const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
+/* 지금과 이렇게에서 바뀐 낱말만 표시합니다. 많이 다르면 표시가 오히려 어지러워 그대로 둡니다. */
+function diff(a, b) {
+  const A = a.split(/(\s+)/), B = b.split(/(\s+)/), L = Array.from({length: A.length + 1}, () => Array(B.length + 1).fill(0));
+  for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + A[i].length : Math.max(L[i + 1][j], L[i][j + 1]);
+  if (a === b || L[0][0] < Math.min(a.length, b.length) * .4) return [esc(a), esc(b)];
+  const mark = t => t.trim() ? `<mark>${esc(t)}</mark>` : t;
+  let i = 0, j = 0, x = '', y = '';
+  while (i < A.length || j < B.length) {
+    if (i < A.length && j < B.length && A[i] === B[j]) { x += esc(A[i++]); y += esc(B[j++]); }
+    else if (j >= B.length || (i < A.length && L[i + 1][j] >= L[i][j + 1])) x += mark(A[i++]);
+    else y += mark(B[j++]);
+  }
+  return [x, y].map(h => h.replace(/<\/mark>(\s+)<mark>/g, '$1'));
+}
+/* 따옴표 안의 글끼리 짝을 지어 견줍니다. 짝이 맞지 않으면 표시하지 않습니다. */
+function pair(now, fix, whole) {
+  const parts = t => t.split(/(“[^”]*”)/), quoted = t => parts(t).filter(p => p[0] === '“').map(p => p.slice(1, -1));
+  const qa = quoted(now), qb = quoted(fix);
+  if (whole && !qa.length && !qb.length) return diff(now, fix);
+  if (!qa.length || qa.length !== qb.length) return [esc(now), esc(fix)];
+  const ds = qa.map((q, i) => diff(q, qb[i]));
+  return [now, fix].map((t, k) => { let i = 0; return parts(t).map(p => p[0] === '“' ? `“${ds[i++][k]}”` : esc(p)).join(''); });
+}
+/* 회차: 새로 올린 원고에서 나온 요청은 2차, 3차로 셉니다. 가장 최근 회차에 '새로 추가'를 붙입니다. */
+const turn = x => x.round || 1;
+const lastTurn = f => Math.max(1, ...f.items.map(turn));
+function fixSummary(m) {
+  const f = FB[m.id]; if (!f) return '';
+  const left = f.items.filter(x => !fixed(x)), done = f.items.length - left.length;
+  return `<dl class="sum">${KINDS.map(([k, , c]) => {
+    const l = left.filter(x => x.kind === k), g = new Map(); if (!l.length) return '';
+    for (const x of l) g.set(todo(x), (g.get(todo(x)) || 0) + 1);
+    return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${esc(t)}${n > 1 ? ` <b>${n}</b>` : ''}</span>`).join('')}</dd></div>`;
+  }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}</dl>`;
+}
+function fixes(m) {
+  const f = FB[m.id]; if (!f) return '';
+  const top = lastTurn(f), left = f.items.filter(x => !fixed(x)), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
+  const body = x => { const [a, b] = pair(x.now, x.fix, x.rule === '제목');
+    return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+  let n = 0;
+  return KINDS.map(([k, say, c]) => {
+    const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
+    l.sort((a, b) => turn(b) - turn(a));
+    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li><h4><i>${++n}</i>${esc(todo(x))}${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${body(x)}</li>`).join('')}</ol></details>`;
+  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${body(x)}</details></li>`).join('')}</ul></section>` : '');
+}
+/* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
+const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length;
+  return `<p style="margin:10px 0 0">${all.length > 1 ? `<strong>${i + 1}차</strong> ` : ''}고칠 곳 ${l.length}개 가운데 <strong>${d}개</strong>를 고쳤습니다.</p><div class="bar"><i style="width:${d / l.length * 100}%"></i></div>`; }).join('');
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
-  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1><p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 고쳤습니다.` : ''}</p>
-  ${l.map(m => `<article class="card"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `<details><summary>수정 요청 ${FB[m.id].items.length}개 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
+  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${SITE.on && SITE.folders?.[n] ? `<p><a class="btn" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">내 구글 드라이브 폴더 열기</a></p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 고쳤습니다.` : ''}</p>
+  ${l.map(m => `<article class="card"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `${fixSummary(m)}<details><summary>수정 요청 자세히 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
 
@@ -193,7 +274,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>고칠 곳 ${s.n}개 중 ${s.d}개 반영. 원고와 나란히 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? sheets(m, PAGES[m.id]) : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${x.k}. ${esc(x.title)}${place(x)}</span><span>${esc(x.author)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'world' || p === 'korea') {
@@ -280,7 +361,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') hideTip();
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json')]).then(([d, f, m]) => {
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('site.json').catch(() => ({}))]).then(([d, f, m, site]) => {
+  SITE = site; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">구글 드라이브</a>`);
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   items.forEach(m => m.title = asked(m.title));
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));

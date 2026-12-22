@@ -65,7 +65,23 @@ def manuscripts(xlsx):
                     "regionBy": src, "regions": regs, "terms": terms.get(cur, [])})
     return {"asOf": "2026-12-22", "chapters": [{"book": int(b[0]), "name": c, "about": a} for b, c, a in chapters], "items": out}
 
-def feedback(folder, items):
+def uploads():
+    """tools/uploads.txt: 새로 올라온 파일. '김수민 3|2026-12-23' 또는 확인까지 끝났으면 '김수민 3|2026-12-23|확인함'"""
+    f = ROOT / "tools/uploads.txt"
+    for ln in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        if ln.strip() and ln[0] != "#":
+            who, day, *done = [x.strip() for x in ln.split("|")]
+            name, n = who.rsplit(" ", 1)
+            yield name, int(n), datetime.date.fromisoformat(day).isoformat(), bool(done and done[0])
+
+def day(v):
+    """엑셀의 날짜 칸을 2026-12-23 모양으로"""
+    if isinstance(v, (datetime.datetime, datetime.date)):
+        return v.isoformat()[:10]
+    m = re.search(r"(\d{4})\D+(\d{1,2})\D+(\d{1,2})", str(v or ""))
+    return "%s-%02d-%02d" % (m[1], int(m[2]), int(m[3])) if m else ""
+
+def feedback(folder, items, seen):
     out = {}
     for f in sorted(glob.glob(str(pathlib.Path(folder) / "*.xlsx"))):
         wb = openpyxl.load_workbook(f, data_only=True)
@@ -84,10 +100,23 @@ def feedback(folder, items):
                 print("제목이 다름 (확인):", r[0], r[1], r[2], "/", best["title"])
             key[(r[0], int(r[1]))] = best["id"]
             out[best["id"]] = {"date": date, "first": r[8] or "", "items": []}
+        head = [str(c.value or "").strip() for c in wb["수정 요청"][4]]
+        at = {k: head.index(h) for k, h in (("round", "회차"), ("added", "추가일"), ("done", "반영일")) if h in head}
         for r in wb["수정 요청"].iter_rows(min_row=5, values_only=True):
             mid = key.get((r[1], int(r[2]))) if r[0] and r[2] else None
             if mid:
-                out[mid]["items"].append(dict(zip(["kind", "rule", "where", "now", "fix", "why", "state", "memo"], [x or "" for x in r[3:11]])))
+                it = dict(zip(["kind", "rule", "where", "now", "fix", "why", "state", "memo"], [x or "" for x in r[3:11]]))
+                it["state"] = str(it["state"]).strip()
+                n = re.search(r"\d+", str(r[at["round"]] or "")) if "round" in at else None
+                if n and int(n[0]) > 1:
+                    it["round"] = int(n[0])
+                for k in ("added", "done"):
+                    if k in at and day(r[at[k]]):
+                        it[k] = day(r[at[k]])
+                out[mid]["items"].append(it)
+    for mid, d in seen.items():
+        if mid in out:
+            out[mid]["seen"] = d
     return out
 
 def dump(name, obj):
@@ -95,8 +124,17 @@ def dump(name, obj):
 
 if __name__ == "__main__":
     ms = manuscripts(sys.argv[1])
+    seen = {}
+    for name, n, d, done in uploads():
+        m = next((x for x in ms["items"] if (x["author"], x["num"]) == (name, n)), None)
+        if not m:
+            print("uploads.txt에서 원고를 찾지 못함:", name, n); continue
+        m["uploads"] = sorted({*m["uploads"], d})
+        ms["asOf"] = max(ms["asOf"], d)
+        if done:
+            seen[m["id"]] = max(seen.get(m["id"], ""), d)
     dump("manuscripts.json", ms)
-    fb = feedback(sys.argv[2], ms["items"])
+    fb = feedback(sys.argv[2], ms["items"], seen)
     dump("feedback.json", fb)
     b = [sum(m["book"] == n for m in ms["items"]) for n in (1, 2)]
     print(len(ms["items"]), "편", b, "/ 피드백", len(fb), "편", sum(len(x["items"]) for x in fb.values()), "건")

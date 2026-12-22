@@ -54,8 +54,20 @@ input[type=search]{flex:1 1 240px;min-height:46px;padding:8px 14px;font-size:16p
 .line li::after{content:"";position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;background:var(--brown)}.line li.fb::after{background:var(--pin)}.line strong{display:block}
 .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--pin)}
 details{border-top:1px solid var(--line);margin-top:12px}summary{padding:12px 0;cursor:pointer;font-weight:600}
-.fix{list-style:none;margin:0;padding:0}.fix li{padding:14px 0;border-top:1px solid var(--line)}
-.fix p{margin:3px 0}.fix del{color:var(--soft);text-decoration:none}.fix .k{font-weight:800;color:var(--pin)}.fix .k.c{color:var(--brown)}.fix .k.s{color:var(--soft)}
+.sum{margin:14px 0 0}.sum div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 14px;padding:9px 0;border-top:1px solid var(--line)}
+.sum .m,.grp.m{--k:var(--pin)}.sum .c,.grp.c{--k:var(--brown)}.sum .s,.grp.s{--k:var(--soft)}
+.sum dt{white-space:nowrap}.sum dt b{color:var(--k);font-weight:800}.sum dd{margin:0;display:flex;flex-wrap:wrap;gap:2px 20px}.sum dd span{font-weight:600}.sum dd b{color:var(--k)}
+.sum .ok{--k:var(--soft);color:var(--soft)}
+.past{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);color:var(--soft)}.past h4{margin:0 0 4px;font-size:17px;font-weight:700}.past ul{list-style:none;margin:0;padding:0}.past li details{border:0;margin:0;padding:0;opacity:.8}.past summary{padding:7px 0;font-weight:500;cursor:pointer}.past summary span{font-size:15.5px;margin-left:6px}.past time{float:right;font-size:15.5px}.past .ba>div:last-child{border:1px solid var(--line)}.past .ba p,.past .ba b{font-weight:500!important;color:var(--soft)!important}
+details.grp{margin:14px 0 0;border:0;padding:0}.grp>summary{padding:9px 14px;border-left:5px solid var(--k);background:color-mix(in oklab,var(--k) 9%,var(--panel));font-weight:500}.grp>summary b{font-size:19px;font-weight:800;color:var(--k);margin-right:6px}
+.fix{list-style:none;margin:0;padding:0}.fix>li{padding:18px 0 14px;border-bottom:1px solid var(--line)}
+.fix h4{margin:0 0 10px;font-size:19px;font-weight:800;line-height:1.4}.fix h4 i{display:inline-grid;place-items:center;min-width:27px;height:27px;margin-right:9px;border-radius:50%;background:var(--k);color:var(--bg);font-style:normal;font-size:15px;line-height:1}
+.fix h4 span{margin-left:10px;font-size:15.5px;font-weight:500;color:var(--soft)}.fix h4 em{font-style:normal;font-size:15px;font-weight:700;color:var(--bg);background:var(--ink);border-radius:3px;padding:2px 8px;margin-left:8px;white-space:nowrap}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ba>div{padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}.ba>div:last-child{border:2px solid var(--ink)}
+.ba b{font-size:15.5px;font-weight:700;color:var(--soft)}.ba>div:last-child b{color:var(--ink);font-weight:800}.ba p{margin:2px 0 0;line-height:1.6}.ba>div:last-child p{font-weight:600}
+.ba mark{color:inherit;background:light-dark(#dfe5e6,#3a4d55);padding:0 2px}.ba>div:last-child mark{background:light-dark(#ffe27a,#6b5510)}
+details.why{border:0;margin:6px 0 0;padding:0;font-size:15.5px;color:var(--soft)}.why summary{display:inline-block;padding:4px 0;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.why p{margin:0}
+@media(max-width:640px){.ba{grid-template-columns:minmax(0,1fr);gap:6px}.fix h4 span{display:block;margin:2px 0 0 36px}.sum div{grid-template-columns:minmax(0,1fr);gap:2px}}
 /* e북 */
 .read{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}
 .toc{position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;font-size:15.5px;padding-right:8px}
@@ -110,3 +122,4 @@ details{border-top:1px solid var(--line);margin-top:12px}summary{padding:12px 0;
 .sheet .ask,.sheet .ans{padding-left:.95em}.sheet .ask{position:relative}.sheet .ask::before{content:"•";position:absolute;left:0;font-weight:800;color:var(--brown)}
 @media(max-width:640px){.sheet{padding:20px 14px}.sheet figure:not(.tbl){width:100%!important}.sheet .tbl{width:100%!important}.sheet table{font-size:16px}.sheet td{padding:7px 8px}.sheet table.many{min-width:520px}.box{padding:12px 12px 4px}}
 @media print{.sheet{break-after:page}}
+.hero p.drive{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:none;margin-top:18px}
