@@ -104,7 +104,7 @@ function noticeHtml() {
   /* 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
   const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
-  return list.slice(0, 5).map(one).join('') + (list.length > 5 ? `<details class="old"><summary>지난 공지 ${list.length - 5}개</summary>${list.slice(5).map(x => one(x, 1)).join('')}</details>` : '');
+  return list.slice(0, 8).map(one).join('') + (list.length > 8 ? `<details class="old"><summary>지난 공지 ${list.length - 8}개</summary>${list.slice(8).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 추가 피드백(2차부터)이 남은 사람과, 피드백 뒤에 수정본을 올린 사람. 추가 피드백을 다 고치면 목록에서 빠집니다. */
 const more = m => (FB[m.id]?.items || []).filter(x => turn(x) > 1 && !fixed(x));
