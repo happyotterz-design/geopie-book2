@@ -18,14 +18,15 @@ function status(m) {
 }
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
-   ref는 '1권 Ⅰ-3', full은 '3. 제목 (지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 사람별 화면과 원고 화면에만 씁니다. */
+   ref는 '1권 Ⅰ-3', full은 첫 줄 '3. 제목', 둘째 줄 '(지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 사람별 화면과 원고 화면에만 씁니다. */
 /* 제목은 모두 물음표 하나로 끝냅니다. '무슨 색일까?: 달빛 시리즈'처럼 물음표 뒤에 부제가 있으면 그대로 둡니다. */
 const asked = t => /[?？]\s*[:：]/.test(t) ? t : t.trim().replace(/[?？!！.。\s]*$/, '') + '?';
 const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'];
 const part = c => ROMAN[chapters.filter(x => x.book === c.book).indexOf(c)];
 const short = m => `${part(chapters.find(c => c.name === m.chapter))}-${m.k}`;
 const ref = m => `${m.book}권 ${short(m)}`;
-const full = m => `${m.k}. ${esc(m.title)}${place(m)} <span class="by">${esc(m.author)}</span>`;
+/* 닫는 따옴표 뒤에서 줄이 바뀌지 않게 붙임 글자(U+2060)를 넣습니다. */
+const full = (m, t = m.title) => `<span class="tt">${m.k}. ${esc(t).replace(/([’”)」])(?=[가-힣])/g, '$1\u2060')}</span><span class="sub">${place(m)} <span class="by">${esc(m.author)}</span></span>`;
 const place = m => m.place ? ` <span class="place">(${esc(m.place)})</span>` : '';
 const tag = m => `${m.author} ${m.num}`;
 const row = m => `<li><a class="row" href="#m-${m.id}"><b class="t">${full(m)}</b><span class="d small soft">${day(last(m))}</span>${st(m)}</a></li>`;
@@ -291,7 +292,7 @@ function sheets(m, ps) {
   const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 6), first = ps[0].b;
   const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
   const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
-  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${m.k}. ${esc(asked(title))}${place(m)} <span class="by">${esc(m.author)}</span></h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
+  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${full(m, asked(title))}</h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
 }
 function indexData(only) {
   const g = new Map();
@@ -313,7 +314,7 @@ function bookView(b, p) {
     const f = FB[m.id], s = status(m);
     stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? sheets(m, PAGES[m.id]) : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
-  } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${x.k}. ${esc(x.title)}${place(x)}</span><span>${esc(x.author)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
+  } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();
   else if (p === 'world' || p === 'korea') {
     const all = items; items = all.filter(x => x.book === b); const ps = places(p === 'korea'), local = p === 'korea' && sidoList(ps, (s, ms) => `<li>${s ? `${esc(s)} ` : ''}${ms.map(m => `<a href="#m-${m.id}">${short(m)} ${esc(m.author)}</a>`).join(', ')}</li>`); items = all;
@@ -331,6 +332,19 @@ function indexView() {
   return `<section class="wrap"><h1>색인</h1><p>설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 원고는 ${n}편입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData().map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml()}</section>`;
 }
+/* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청. data/requests.json의 id가 비어 있으면 전체 원고에 해당합니다. */
+let ASKS = [];
+function asksView() {
+  const at = new Map(items.map((m, i) => [m.id, i])), l = ASKS.map((x, i) => ({...x, i})).sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || a.i - b.i);
+  const kinds = [...new Set(l.filter(x => x.id).map(x => x.kind))], n = k => l.filter(x => x.id && (!k || x.kind === k)).length;
+  const body = x => { const m = byId[x.id]; return `<div class="who1">${m ? `<strong>${esc(m.author)}</strong> <span>${ref(m)}</span>` : '<strong>전체 원고</strong>'}</div><div class="what">${m ? `<p class="tt">${esc(m.title)}</p>` : ''}<p><b class="kind">${esc(x.kind)}</b>${x.where ? `<span class="soft">${esc(x.where)}</span>` : ''}</p><p>${esc(x.text).replace(/\n/g, '<br>')}</p></div>`; };
+  return `<section class="wrap"><h1>요청 사항</h1><p>선생님들이 원고에 적은 요청입니다. 줄을 누르면 그 원고가 열립니다.${kinds.length ? '' : ' 원고별 요청은 정리하고 있습니다.'}</p>
+  ${kinds.length ? `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${n()}</button>${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>` : ''}
+  <ol class="asks">${l.map(x => `<li data-k="${x.id ? esc(x.kind) : ''}">${byId[x.id] ? `<a href="#m-${x.id}${x.fig ? `-fig${x.fig}` : ''}">${body(x)}</a>` : `<div class="all">${body(x)}</div>`}</li>`).join('')}</ol></section>`;
+}
+view.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return;
+  view.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  view.querySelectorAll('.asks li').forEach(x => x.hidden = !!b.dataset.kind && x.dataset.k !== b.dataset.kind); });
 let pinned = [];
 function mapView(kr) {
   pinned = places(kr); const no = items.filter(m => !m.regions.length);
@@ -352,10 +366,12 @@ async function route() {
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
   else if (h === 'index') { html = indexView(); tab = '#index'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
+  else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
   else html = home();
   hideTip(); view.innerHTML = html;
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const now = document.querySelector('nav [aria-current]'); if (now) now.parentNode.scrollLeft = now.offsetLeft - now.parentNode.offsetLeft - 60;
   if (matchMedia('(max-width:640px)').matches) view.querySelectorAll('.rules details').forEach(d => d.open = false);
   const t = view.querySelector('.toc details');
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
@@ -405,8 +421,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') hideTip();
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), ...['notice.md', 'data/how.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, notice, how]) => {
-  HOW = how;
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), ...['notice.md', 'data/how.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, notice, how]) => {
+  HOW = how; ASKS = asks;
   CODES = c;
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">구글 드라이브</a>`);
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
