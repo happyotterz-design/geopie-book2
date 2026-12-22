@@ -93,7 +93,7 @@ function noticeBody(s) {
     if (!x) { flush(); gap = true; continue; }
     if (m) { const k = m[1] ? 'ol' : 'ul'; flush(); if (list !== k) { close(); out += k === 'ol' ? `<ol start="${m[1]}">` : '<ul>'; list = k; } else out += '</li>'; out += '<li>'; li = true; p.push(m[2]); }
     else { if (gap && list && !/^\s/.test(raw)) close();
-      if (/^[▲>]/.test(x)) { flush(); out += `<p class="form">${rich(x.replace(/^>\s*/, ''))}</p>`; } else p.push(x); }
+      if (/^[▲>]/.test(x)) { flush(); out += `<p class="form${x.startsWith('>>') ? ' key' : ''}">${rich(x.replace(/^>+\s*/, ''))}</p>`; } else p.push(x); }
     gap = false;
   }
   close(); return out;
@@ -102,8 +102,10 @@ function noticeBody(s) {
 function noticeHtml() {
   const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
   if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
-  const one = x => `<article><header><h3>${esc(x.t)}</h3>${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</header><div>${noticeBody(x.b)}</div></article>`;
-  return list.slice(0, 3).map(one).join('') + (list.length > 3 ? `<details><summary>지난 공지 ${list.length - 3}개</summary>${list.slice(3).map(one).join('')}</details>` : '');
+  /* 날짜에서 7일 동안 NEW를 붙입니다. */
+  const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
+  const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
+  return list.slice(0, 5).map(one).join('') + (list.length > 5 ? `<details class="old"><summary>지난 공지 ${list.length - 5}개</summary>${list.slice(5).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 추가 피드백(2차부터)이 남은 사람과, 피드백 뒤에 수정본을 올린 사람. 추가 피드백을 다 고치면 목록에서 빠집니다. */
 const more = m => (FB[m.id]?.items || []).filter(x => turn(x) > 1 && !fixed(x));
@@ -114,9 +116,9 @@ function whoList(pick, line, none) {
 const total = n => items.filter(m => m.author === n).length;
 function home() {
   const n = b => items.filter(m => m.book === b).length;
-  return `<div class="hero"><section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
+  return `<div class="hero"><section class="wrap"><div class="notice"><h2>공지사항</h2>${noticeHtml()}</div>
+  <div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
   <div class="rules">${Object.entries(CODES.areas).map(([k, h]) => `<details open><summary>${k}. ${esc(h)}</summary><dl>${CODES.codes.filter(r => r.code[0] === k).map(r => `<div><dt><b class="code">${r.code}</b> ${esc(r.name)}</dt><dd>${rich(r.rule + (r.code === 'C-2' ? '\n' + CAPTION : ''))}</dd></div>`).join('')}</dl></details>`).join('')}</div><p class="soft">분량은 자유입니다. 짝수 쪽 맞추기는 조판할 때 합니다.</p></div>
-  <div class="notice"><h2>공지사항</h2>${noticeHtml()}</div>
   <h2 class="ask-name">내 이름을 누르면 내 원고의 피드백이 나옵니다</h2>
   <p>전체 원고 ${items.length}편, 1권 ${n(1)}편과 2권 ${n(2)}편입니다. 1차 수정은 2026년 12월 말까지입니다.</p>${nameList()}
   ${SITE.on ? `<p class="drive"><a class="btn up" href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드 <small>구글 드라이브</small></a> ${esc(SITE.note)}</p>` : ''}

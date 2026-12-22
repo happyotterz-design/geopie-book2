@@ -36,7 +36,7 @@ footer{background:var(--ink);color:var(--bg);padding-block:20px;font-size:0.969r
 .rules dl{margin:0}.rules dl div{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.6}.rules dl div:last-child{border:0}
 .rules dt{font-weight:800}.rules dd{margin:2px 0 0}
 .code{display:inline-block;padding:0 6px;border-radius:3px;background:var(--brown);color:var(--bg);font-weight:700;font-size:.86em;line-height:1.55;font-variant-numeric:tabular-nums;white-space:nowrap}
-.notice{margin-top:16px;padding:18px 26px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.notice h2{font-size:1.312rem}.notice article{margin-top:12px}.notice h3{font-size:1.062rem}.hero .notice p{max-width:none;margin:4px 0 0}
+.notice{margin-bottom:16px;padding:18px 26px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.notice h2{font-size:1.312rem}.notice h3{font-size:1.062rem}.hero .notice p{max-width:none;margin:4px 0 0}
 .hero .ask-name{margin-top:34px;font-size:clamp(1.333rem,3vw,1.778rem)}
 .whos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}@media(max-width:640px){.whos{grid-template-columns:minmax(0,1fr)}.notice{padding:16px}}
 .whos section{padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.whos h2{font-size:1.25rem}
@@ -165,8 +165,8 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 /* 요청 사항 시트 액자: 화면 폭과 높이를 넓게 씁니다 */
 .sheetwrap{padding-inline:max(16px,calc((100vw - 1680px)/2))}.gsheet{display:block;width:100%;height:max(560px,calc(100vh - 110px));border:2px solid var(--ink);border-radius:4px;background:#fff;margin-bottom:22px}
 /* 공지사항 */
-.notice article{padding:14px 0 6px;border-top:1px solid var(--line);margin-top:12px}.notice header{all:unset;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:8px}.notice header h3{font-size:1.15rem;margin:0}
-.notice article p{margin:0 0 8px}.notice ol,.notice ul{margin:10px 0 14px;padding-left:1.7em}.notice li{margin:0 0 14px;padding-left:.3em}.notice li::marker{font-weight:700;color:var(--brown)}.hero .notice .form{display:table;margin:8px 0;padding:6px 14px;background:var(--sea);border-radius:4px;font-weight:600}
+.notice .post{margin:0;padding:0;border-top:1px solid var(--line)}.notice .post>summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;padding:14px 0;cursor:pointer;list-style:none}.notice .post>summary::before{content:"";width:9px;height:9px;border:solid var(--brown);border-width:0 3px 3px 0;transform:rotate(-45deg);margin-right:2px}.notice .post[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}.notice .post>summary::-webkit-details-marker{display:none}.notice .post h3{font-size:1.15rem;margin:0}.notice .post>div{padding-bottom:8px}.notice .new{background:#c70d6d;color:#fff;font-size:.8rem;font-weight:800;line-height:1;padding:5px 8px;border-radius:20px}.notice .post time{margin-left:auto}
+.notice .post p{margin:0 0 8px}.notice ol,.notice ul{margin:10px 0 14px;padding-left:1.7em}.notice li{margin:0 0 14px;padding-left:.3em}.notice li::marker{font-weight:700;color:var(--brown)}.hero .notice .form{display:table;margin:8px 0;padding:6px 14px;background:var(--sea);border-radius:4px;font-weight:600}
 @media(max-width:640px){.ask-add .btn{margin:0 0 8px;display:flex;justify-content:center}}
 .drive{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:18px 0 0;max-width:none}.ask-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;max-width:none}.ask-add>span{flex:1 1 280px}.ask-add .btn{margin:0;gap:10px;min-height:60px;padding:12px 28px;background:var(--pin);border-color:var(--pin);color:#fff;font-size:1.25rem;font-weight:800}.ask-add .btn span{font-size:1.7rem;line-height:1}.ask-add .btn:hover{background:#a80656}
 @media(max-width:640px){.ask-add .btn{width:100%}}
@@ -176,3 +176,4 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 .up small{font-size:.8em;font-weight:500;margin-left:6px}nav a.up{position:sticky;right:0;margin:7px 0 7px 10px;padding:0 14px;display:flex;align-items:center;min-height:42px;background:#c70d6d;color:#fff;font-weight:800;border-radius:4px}
 .btn.up{min-height:60px;padding:12px 28px;border:0;background:#c70d6d;color:#fff;font-size:1.25rem;font-weight:800}.up:hover{filter:brightness(1.12)}
 @media(max-width:900px){nav a.up small{display:none}}@media(max-width:640px){nav a.up{margin:4px 0 8px 8px;box-shadow:-10px 0 10px -2px var(--ink)}.btn.up{width:100%;justify-content:center;padding:12px}}
+.hero .notice .form.key{border:3px solid #c70d6d;background:var(--panel);padding:10px 20px;font-size:1.3rem;font-weight:800;color:var(--pin)}
