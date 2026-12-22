@@ -160,3 +160,4 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 @media(max-width:860px){.asks li{grid-template-columns:minmax(0,1fr)}.asks .who1 strong{display:inline}.asks .chks{flex-direction:row;flex-wrap:wrap;gap:4px 18px}}
 .sheet mark{background:#ffe27a;color:inherit;padding:1px 3px;border-radius:2px}
 .wrap>h1+.tabs{margin-top:12px}
+.ask-add .btn{margin-right:12px;background:var(--ink);color:var(--bg);font-weight:700}.tailnote{margin-top:6px}.tailnote h3{font-size:1rem;margin:12px 0 4px}.tailnote p{margin:0 0 6px}

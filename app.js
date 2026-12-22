@@ -232,7 +232,7 @@ const bookPages = b => ['cover', 'toc', 'how', 'korea', 'world', ...items.filter
 const pageHref = (b, p) => byId[p] ? '#m-' + p : p === 'cover' ? '#book' + b : `#book${b}-${p}`;
 const bold = (t, bs) => { let h = esc(t); for (const b of bs || []) if (b.length > 1 && b.length < t.length * .8) h = h.replace(esc(b), x => `<strong>${x}</strong>`); return h; };
 /* 원고 쪽: data/pages/<id>.json의 블록을 그립니다. 형식은 tools/hwp.py와 tools/pages.py에 있습니다. */
-const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '색인용 용어 설명'};
+const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '참고 자료'};
 const plainText = b => (b.p || []).map(t => t[0]).join('');
 const link = t => esc(t).replace(/https?:\/\/[^\s<>)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 /* 질문 표의 문단: 질문이면 'ask'(앞에 점), 답이면 'ans'(질문 글에 맞춰 들여쓰기). 번호가 붙은 질문은 그대로 둡니다. */
@@ -285,6 +285,16 @@ function boldTerms(m, ps) {
   }
   return out;
 }
+/* 원고 끝의 색인용 용어 설명과 다루는 지역은 책에서 빼고(색인과 지도로 갑니다) 원고 위 작업 칸에 모아 둡니다. 참고 자료는 남깁니다. */
+function splitTail(m) {
+  const work = [], rest = []; let to = rest;
+  for (const b of (PAGES[m.id] || []).filter(p => p.k === 'tail').flatMap(p => p.b)) { if (b.h) to = /색인|위치|지역|표기/.test(plainText(b)) && !/자료/.test(plainText(b)) ? work : rest; to.push(b); }
+  return {work, rest};
+}
+const tailNote = m => { const {work} = splitTail(m);
+  return work.length ? `<details class="tailnote"><summary>원고 끝에 적은 ${m.terms.length ? '색인용 용어 설명' : '지역'} 보기</summary><p class="small">책에서는 원고 끝에 넣지 않습니다. 용어 설명은 <a href="#book${m.book}-index">${m.book}권 색인</a>에, 지역은 지도에 모읍니다.</p>${blocks(m, work)}</details>` : '';
+};
+const noTerms = m => m.terms.length ? '' : '<p class="small" style="margin:6px 0 0"><strong>색인용 용어 설명:</strong> 원고에 아직 없습니다.</p>';
 const termNote = m => { const {site, none} = TERMS[m.id] || {site: [], none: []};
   return (site.length ? `<p class="small" style="margin:6px 0 0"><strong>색인용 용어 볼드:</strong> ${esc(site.join(', '))}. 원고 파일에는 아직 굵게 되어 있지 않아 이 화면에서만 굵게 보입니다.</p>` : '')
     + (none.length ? `<p class="small" style="margin:6px 0 0"><strong>본문에 없는 색인용 용어:</strong> ${esc(none.join(', '))}</p>` : ''); };
@@ -293,6 +303,7 @@ function sheets(m, ps) {
   const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 6), first = ps[0].b;
   const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
   const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
+  ps = ps.map(p => p.k === 'tail' ? {...p, b: splitTail(m).rest} : p).filter(p => p.b.length);
   return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${full(m, asked(title))}</h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
 }
 function indexData(only) {
@@ -313,7 +324,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}${noTerms(m)}${tailNote(m)}</div>`;
     page = PAGES[m.id] ? sheets(m, PAGES[m.id]) : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();
@@ -348,7 +359,7 @@ function asksView() {
     return `<li class="${m ? '' : 'all'}" data-k="${m ? esc(x.kind) : ''}"${isNew(x) ? ' data-new' : ''}><div class="who1"><strong>${m ? esc(m.author) : '전체 원고'}</strong> <span>${m ? ref(m) : ''}</span></div>
     <div class="what"><p class="tt">${to ? `<a class="go" href="${esc(to)}">${head}</a>` : head}</p><p>${isNew(x) ? `<b class="fresh">새로 추가 ${day(x.date)}</b>` : ''}${m ? `<b class="kind">${esc(x.kind)}</b>` : ''}<span class="soft">${esc(x.where)}</span></p><p>${esc(x.text).replace(/\n/g, '<br>')}</p>${x.source ? `<p class="soft">출처: ${source(x.source)}</p>` : ''}${x.note ? `<p class="soft">참고: ${esc(x.note)}</p>` : ''}</div>
     <div class="chks">${CHECKS.map(([k, t]) => check(t, x[k])).join('')}</div></li>`; };
-  return `<section class="wrap"><h1>요청 사항</h1><p>책을 만들 때 필요한 요청을 모았습니다. 제목을 누르면 그 원고가 열립니다.</p><p><strong>아직 확인하지 않은 요청:</strong> ${CHECKS.map(([k, t]) => `${t.replace(' 확인', '')} ${l.filter(x => !x[k]).length}개`).join(', ')}</p>${SITE.ask ? `<p><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">요청 사항 추가하기</a></p>` : ''}
+  return `<section class="wrap"><h1>요청 사항</h1><p>책을 만들 때 필요한 요청을 모았습니다. 제목을 누르면 그 원고가 열립니다.</p><p><strong>아직 확인하지 않은 요청:</strong> ${CHECKS.map(([k, t]) => `${t.replace(' 확인', '')} ${l.filter(x => !x[k]).length}개`).join(', ')}</p>${SITE.ask ? `<p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener">요청 사항 추가하기</a> 구글 시트가 열립니다. 빈 줄에 적으면 다음 확인 때 이 화면에도 나옵니다.</p>` : ''}
   <div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${l.length}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>
   <ol class="asks">${l.map(line).join('')}</ol></section>`;
 }
