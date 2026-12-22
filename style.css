@@ -170,3 +170,5 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 @media(max-width:640px){.ask-add .btn{margin:0 0 8px;display:flex;justify-content:center}}
 .drive{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:18px 0 0;max-width:none}.ask-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;max-width:none}.ask-add>span{flex:1 1 280px}.ask-add .btn{margin:0;gap:10px;min-height:60px;padding:12px 28px;background:var(--pin);border-color:var(--pin);color:#fff;font-size:1.25rem;font-weight:800}.ask-add .btn span{font-size:1.7rem;line-height:1}.ask-add .btn:hover{background:#a80656}
 @media(max-width:640px){.ask-add .btn{width:100%}}
+/* 책 목차는 제목 (지역) 이름을 한 줄에, 넘치면 제목 글자에 맞춰 들여씁니다 */
+.contents a>span{display:block;padding-left:1.1em;text-indent:-1.1em}.contents .tt,.contents .sub{display:inline;margin:0}.contents li:not(:has(.tt)) a>span{padding:0;text-indent:0}
