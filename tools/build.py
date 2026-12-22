@@ -17,6 +17,11 @@ def manuscripts(xlsx):
     for tok in (ROOT / "tools/posts.csv").read_text().split():
         i, a, b = tok.split(",")
         posts[int(i)] = (iso(a), iso(b))
+    num = {}
+    for ln in (ROOT / "tools/numbers.txt").read_text().splitlines():
+        if ln and ln[0] != "#":
+            who, ids = ln.split("|")
+            num.update({int(i): (who, n) for n, i in enumerate(ids.split(","), 1)})
     links = {}
     for ln in (ROOT / "tools/links.txt").read_text().splitlines():
         if not ln or ln[0] == "#":
@@ -41,10 +46,11 @@ def manuscripts(xlsx):
         if not r[0]:
             continue
         cur, old, src, regs = links[r[0]]
+        assert num[cur][0] == r[3], (cur, r[3])
         ups = set()
         for i in [cur] + old:
             ups.update(posts[i])
-        out.append({"id": f"p{cur}", "no": r[0], "book": book[r[2]], "chapter": r[2], "author": r[3],
+        out.append({"id": f"p{cur}", "no": r[0], "num": num[cur][1], "book": book[r[2]], "chapter": r[2], "author": r[3],
                     "title": r[4], "topics": [t.strip() for t in re.split(r",(?![^(]*\))", r[5] or "") if t.strip()],
                     "final": "없음" not in (r[6] or ""), "uploads": sorted(ups),
                     "regionBy": src, "regions": regs, "terms": terms.get(r[0], [])})
