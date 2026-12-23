@@ -8,10 +8,12 @@ const last = m => m.uploads[m.uploads.length - 1];
 /* 처리 칸이 '반영'으로 시작하면 고친 것입니다. 새 파일을 올린 뒤 아직 확인하지 않았으면 'new'입니다. */
 const fixed = x => /^반영/.test(x.state);
 const checked = f => [f.date, f.seen || '', ...f.items.flatMap(x => [x.added || '', x.done || ''])].sort().pop();
-/* 모든 요청은 선생님이 보고 '안 고쳐도 돼요'를 누를 수 있습니다. 누른 결과는 구글 시트(SITE.judge)에 저장되어 모두에게 보입니다. */
+/* must0: 꼭 지켜야 하는 규칙이라 '안 고쳐도 돼요'가 없는 요청(본문 첫 줄을 질문으로 시작하기).
+   나머지는 선생님이 보고 '안 고쳐도 돼요'를 누를 수 있습니다. 누른 결과는 구글 시트(SITE.judge)에 저장되어 모두에게 보입니다. */
 let KEPT = {}; try { KEPT = JSON.parse(localStorage.getItem('kept')) || {}; } catch {}
 const setKept = k => { KEPT = k || {}; try { localStorage.setItem('kept', JSON.stringify(KEPT)); } catch {} };
-const kept = x => !fixed(x) && x.key in KEPT;
+const must0 = x => x.code === 'D-1' && x.kind === '필수';
+const kept = x => !fixed(x) && !must0(x) && x.key in KEPT;
 const open = x => !fixed(x) && !kept(x);
 function status(m) {
   const f = FB[m.id];
@@ -143,7 +145,7 @@ const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 �
 /* 메인의 사용법. 순서대로 따라 하면 되고, 각 단계에서 바로 그 탭으로 갑니다. */
 const GUIDE = () => [
   ['내 피드백 보기', '사람별 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
-  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요. 지워지지 않고 흐리게 남습니다.' : '')],
+  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 메인의 ‘수정본 올린 사람’에 이름이 나옵니다. 고친 것은 ‘고친 내용’으로 내려가고, 다시 고칠 곳이 있으면 ‘재수정 요청’에 이름이 나옵니다. e북도 새 원고로 바뀝니다.'],
@@ -252,7 +254,7 @@ function fixSummary(m) {
 }
 const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
-const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
+const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? '<p class="keep must">본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.</p>' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
   const top = lastTurn(f), left = f.items.filter(open), no = KINDS.flatMap(([k]) => f.items.filter(x => kept(x) && x.kind === k)), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
@@ -490,6 +492,56 @@ function placeMarks(m, root) {
   });
   return lost;
 }
+/* 상자를 그리지 못한 요청이 말하는 곳. '위치 칸'의 말로 원고 끝, 문단, 사진, 박스, 질문 쪽을 찾습니다.
+   els는 차례로 보여 줄 자리, none은 자리가 없는 까닭입니다. 둘 다 없으면 아직 찾지 못한 것입니다. */
+const ORD = ['첫', '둘째|두 번째', '셋째|세 번째', '넷째|네 번째', '다섯째', '여섯째', '일곱째', '여덟째', '아홉째', '열째'];
+const COMMON = /^(첫|쪽|사진|그림|지도|그래프|표|이미지|자료|포스터|로고|전체|본문|가운데|박스|문단|부분|설명|표시|영역|질문|답변|답|중|용어|나머지|위치|원고|끝|위|아래|맨|이하|비교|첫번째|두번째|\d+(장|개|번|~\d+번)?|대부분|뒷부분|줄|제목|안)$/;
+function spots(x, root) {
+  const w = x.where, $ = q => [...root.querySelectorAll(q)], keys = t => [...new Set(t.replace(/[\[\]<>‘’“”…?,()·]/g, ' ').split(/\s+/).map(k => k.replace(/(의|과|와|에서|이하)$/, m => m === '의' || k.length > 2 ? '' : m)).filter(k => k.length > 1 && !COMMON.test(k)))];
+  if (/게시글|첨부파일|파일 이름/.test(w)) return {none: '파일이나 게시글에 대한 피드백이라 원고 안에는 자리가 없습니다.'};
+  const paras = $('.pg-body p:not(.folio,.capt,.mid)').filter(p => !p.closest('.box,figure,td') && words(p).trim().length > 5 && !/^\s*(다루(고 있)?는 )?지역\s*:/.test(words(p))), long = paras.filter(p => words(p).trim().length > 25);
+  const last = $('.sheet').at(-1), end = [...last.children].filter(e => !e.matches('.folio')).at(-1), body = $('.pg-body')[0], out = [];
+  const boxes = $('.sheet .box').filter(b => !b.closest('.pg-photo')), figs = $('.sheet figure:not(.tbl)').filter(f => !f.querySelector('figure')), q = $('.pg-q,.pg-qa'), a = $('.pg-a,.pg-qa');
+  const near = f => { let t = words(f); for (let e = f.nextElementSibling; e?.matches('.capt,.mid,figcaption'); e = e.nextElementSibling) t += words(e); const b = f.closest('.box'); return flat(t) + (b ? flat(words(b)).slice(0, 60) : ''); };
+  /* 말이 가장 많이 들어 있는 것만 남깁니다. */
+  const best = (l, ks, text) => { const v = l.map(e => { const t = text(e); return ks.filter(k => t.includes(flat(k))).length; }), top = Math.max(0, ...v); return top ? l.filter((_, i) => v[i] === top) : []; };
+  const boxOf = t => { const ks = keys(t); return ks.length ? best(boxes, ks, b => flat(words(b)).slice(0, 60)) : []; };
+  if (/원고 전체/.test(w)) {
+    if (x.code === 'B-2') return {els: q};
+    if (!/^E-5|^D-5/.test(x.code || '')) out.push(...say(x));
+    return out.length ? {els: out} : {none: '원고 전체에 대한 피드백이라 한 자리로 가지 않습니다.'};
+  }
+  /* 볼드나 색인에 추천한 단어가 본문에 있으면 그 문단으로 갑니다. */
+  function say(x) { const t = [...`${x.now} ${x.fix}`.matchAll(/[‘“]([^’”]{2,40})[’”]/g)].map(k => flat(k[1])).filter(k => k.length > 1); return [...new Set(t.flatMap(k => paras.find(p => flat(words(p)).includes(k)) || []))]; }
+  if (x.code === 'D-3') { const t = [...x.fix.split(/원고 끝|\(예/)[0].matchAll(/‘([^’]+)’/g)].map(k => flat(k[1])); out.push(...new Set(t.flatMap(k => paras.find(p => flat(words(p)).includes(k)) || []))); }
+  const KIND = /사진|그림|지도|표|박스|설명|본문|문단|부분|질문|답변|영역|제목|원고/, parts = w.split(/,\s*(?![^\[]*\])|(?<=\]|답변|박스|본문)[과와]\s+/).filter(Boolean);
+  parts.forEach((t, i) => { const k = parts.slice(i + 1).find(p => KIND.test(p))?.match(/박스|지도|사진|문단/)?.[0]; if (k && !KIND.test(t) && !/^[A-Z]/.test(t)) parts[i] = `${t} ${k}`; });
+  for (const t of parts) {
+    const n = +(t.match(/(\d+)(장|개)/)?.[1] || 0), ks = keys(t.replace(/^.*\[설명\]의?/, '').replace(/박스.*/, m => m.replace(/사진|그림|지도|표/g, '')));
+    if (/원고 (맨 )?끝|색인용 용어|다루(고 있)?는 지역/.test(t)) { out.push(end); continue; }
+    if (/원고 맨 위/.test(t)) { out.push($('.sheet h1')[0]); continue; }
+    if (/본문( 상자)? 맨 위|\[설명\] 표시$/.test(t)) { out.push(paras[0] || body); continue; }
+    if (/답변 표 위/.test(t)) { out.push(a[0]?.querySelector('h2')); continue; }
+    if (/박스 아래/.test(t)) { out.push(boxes.at(-1) || end); continue; }
+    if (/사진|그림|지도|그래프|(^|\s)표$|표 |포스터|로고|이미지|피라미드/.test(t) && !/(박스|원고) 제목$/.test(t)) {
+      const inBox = /박스/.test(t) ? boxOf(t.replace(/박스.*/, '')) : [], pool = inBox.length ? figs.filter(f => inBox.some(b => b.contains(f))) : /첫 쪽/.test(t) ? figs.filter(f => f.closest('.pg-photo')) : /본문|설명\]/.test(t) ? figs.filter(f => f.closest('.pg-body')) : /박스/.test(t) ? figs.filter(f => f.closest('.box')) : figs;
+      const all = /(^|\s)표(\s|$)/.test(t) ? [...pool, ...$('.pg-body .tbl,.pg-box .tbl,.pg-photo .tbl')] : pool, hit = best(all, ks, near);
+      out.push(...(hit.length && !(n > hit.length) ? hit : all.length ? all : inBox.length ? inBox : /박스/.test(t) && boxes.length ? boxes : figs)); continue;
+    }
+    if (/박스/.test(t)) { const hit = boxOf(t); out.push(...(hit.length ? hit : boxes.length ? boxes : [end])); continue; }
+    if (/질문|답변|영역|^(See|Think|Wonder|[A-Z](,|\(|\s|$))/.test(t)) { const s = /답변/.test(t) ? a : q; out.push(...(s.length ? s : q)); continue; }
+    if (/설명|본문|문단|부분/.test(t) || paras.length) {
+      const o = ORD.flatMap((k, i) => new RegExp(`(${k}) ?(문단|줄|,|$)|(${k}), `).test(t) || new RegExp(`(${k})( 문단)?,? *(${ORD[i + 1]}) 문단`).test(t) ? [i] : []);
+      if (/마지막 문단|뒷부분/.test(t)) { out.push(paras.at(-1)); continue; }
+      if (o.length) { /* 짧은 줄을 문단으로 세었는지에 따라 차례가 달라져, '지금 원고'의 말과 더 맞는 쪽을 고릅니다. */
+        const ks = keys(x.now), fit = p => p ? ks.filter(k => flat(words(p)).includes(flat(k))).length : -1;
+        const ls = [paras, long].map(l => o.map(i => l[i])), sc = ls.map(l => l.reduce((a, p) => a + fit(p), 0)); out.push(...(sc[0] > sc[1] || o[0] === 0 ? ls[0] : ls[1]).filter(Boolean)); continue; }
+      const hit = ks.length ? best(paras, ks, p => flat(words(p))) : say(x);
+      out.push(...(hit.length ? hit : [body])); continue;
+    }
+  }
+  const els = [...new Set(out.filter(Boolean))]; return els.length ? {els} : {};
+}
 /* 피드백 표시를 켜고 끈 상태를 이 기기에 기억합니다. */
 let showFb = true; try { showFb = localStorage.getItem('marks') !== 'off'; } catch {}
 function setMarks(on) {
@@ -500,7 +552,7 @@ function setMarks(on) {
 const asksLeft = m => (FB[m.id]?.items || []).filter(x => !fixed(x)).length;
 const askLink = (m, x) => `#m-${m.id}-r${FB[m.id].items.indexOf(x) + 1}`;
 const fbBar = m => asksLeft(m) ? `<div class="fbbar"><button type="button" role="switch" aria-checked="${showFb}" data-marks>피드백 표시 <b>${showFb ? '켜짐' : '꺼짐'}</b></button><a href="#${person(m.author)}-${m.id}"><span class="who">${esc(m.author)} 선생님 </span>피드백 목록</a></div>` : '';
-const lostList = (m, lost) => lost.length ? `<section class="fblost"><h2>원고 전체에 대한 피드백 요청 ${lost.filter(i => open(FB[m.id].items[i])).length}개</h2><p class="small">원고의 한 곳에 표시하기 어려운 요청입니다. 누르면 고칠 내용이 나옵니다.</p><ul>${lost.map(i => { const x = FB[m.id].items[i]; return `<li><button type="button" class="${kindOf(x)}" data-r="${i}">${code(x.code)}${esc(todo(x))} <span>${kept(x) ? '안 고치기로 함 · ' : ''}${esc(x.where)}</span></button></li>`; }).join('')}</ul></section>` : '';
+const lostList = (m, lost) => lost.length ? `<section class="fblost"><h2>한 곳에 표시하기 어려운 피드백 ${lost.filter(i => open(FB[m.id].items[i])).length}개</h2><p class="small">누르면 고칠 내용이 나옵니다. 거기서 ‘위치로 바로가기’를 누르면 원고의 그 자리로 갑니다.</p><ul>${lost.map(i => { const x = FB[m.id].items[i]; return `<li><button type="button" class="${kindOf(x)}" data-r="${i}">${code(x.code)}${esc(todo(x))} <span>${kept(x) ? '안 고치기로 함 · ' : ''}${esc(x.where)}</span></button></li>`; }).join('')}</ul></section>` : '';
 function drawMarks(m) {
   const box = view.querySelector('.sheets'); if (!box) return;
   box.insertAdjacentHTML('beforebegin', lostList(m, placeMarks(m, box))); view.querySelector('.read').classList.toggle('clean', !showFb);
@@ -509,14 +561,30 @@ function drawMarks(m) {
 const card = document.getElementById('fbcard'), narrow = matchMedia('(max-width:860px)');
 const askAt = i => view.querySelector(`.fblost [data-r="${i}"],.sheets .fbtag[data-r="${i}"]`);
 /* spot: 누른 자리(화면 좌표). 한 요청이 여러 곳에 표시되므로 이름표가 아니라 누른 자리에 맞춰 화면 안에 띄웁니다. */
-function openCard(m, i, spot) {
+/* 바로가기가 데려갈 자리. 표시한 요청은 그 표시, 위 목록에 있는 요청은 '위치 칸'의 말로 찾은 곳입니다. */
+function targets(m, i) {
+  const l = [...view.querySelectorAll(`.sheets .fb.a[data-r=" ${i} "],.sheets .fbbox[data-r*=" ${i} "]`)];
+  return l.length ? {els: l} : spots(FB[m.id].items[i], view.querySelector('.sheets'));
+}
+function jump(m, i, n) {
+  if (!showFb) setMarks(true);
+  const e = targets(m, i).els[n], top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 24;
+  view.querySelectorAll('.sheet img').forEach(g => g.loading = 'eager');
+  scrollTo(0, e.getBoundingClientRect().top + scrollY - top);
+  /* 한 쪽 전체처럼 긴 자리는 윗부분을 기준으로 창을 띄웁니다. */
+  const q = e.getBoundingClientRect(); openCard(m, i, new DOMRect(q.left, q.top, q.width, Math.min(q.height, innerHeight * .4)), n);
+  e.classList.add('spot');
+}
+function openCard(m, i, spot, seen = -1) {
   const x = FB[m.id].items[i], by = askAt(i), all = [...view.querySelectorAll('.fblost [data-r],.sheets .fbtag')].map(e => +e.dataset.r), at = all.indexOf(i), step = (d, t) => `<button type="button" class="btn" data-step="${all[at + d] ?? ''}"${all[at + d] === undefined ? ' disabled' : ''}>${t}</button>`;
-  const spots = view.querySelectorAll(`.sheets .fb.a[data-r=" ${i} "]`).length;
+  const {els = [], none} = targets(m, i), listed = by.matches('.fblost *'), next = (seen + 1) % els.length;
+  const go = none ? `<p class="spotgo">${none}</p>` : els.length > 1 || listed && els.length ? `<p class="spotgo"><button type="button" class="btn" data-spot="${next}">${seen < 0 ? '위치로 바로가기' : els.length > 1 ? '다음 위치로' : '위치 다시 보기'}${els.length > 1 ? ` <small>${next + 1}/${els.length}</small>` : ''}</button></p>` : '';
   closeCard(); card.className = kindOf(x);
-  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small">${kept(x) ? '<b>안 고치기로 함</b> · ' : ''}<b>${esc(x.kind)}</b> ${esc(x.where)}${spots > 1 ? ` · 원고에 표시된 곳 ${spots}군데` : ''}</p>${askBody(x, true)}${keepBtn(m, x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
+  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small">${kept(x) ? '<b>안 고치기로 함</b> · ' : ''}<b>${esc(x.kind)}</b> ${esc(x.where)}${!listed && els.length > 1 ? ` · 원고에 표시된 곳 ${els.length}군데` : ''}</p>${go}${askBody(x, true)}${keepBtn(m, x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
-  const r = spot || by.getBoundingClientRect(), h = card.offsetHeight, w = card.offsetWidth, top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 4;
+  const r = spot || by.getBoundingClientRect(); card.style.maxHeight = seen < 0 || narrow.matches ? '' : `${Math.max(260, innerHeight - r.bottom - 24)}px`; // 바로 간 자리 아래에 창이 다 보이게 합니다.
+  const h = card.offsetHeight, w = card.offsetWidth, top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 4;
   if (narrow.matches) { card.style.left = card.style.top = ''; const over = r.bottom + 16 - (innerHeight - h); if (over > 0) scrollBy(0, Math.min(over, r.top - top - 8)); return; }
   /* 누른 글 아래, 자리가 없으면 위에 둡니다. 둘 다 좁으면 글이 가려지지 않게 화면을 조금 올립니다. */
   const above = r.top - top >= h + 14 && innerHeight - r.bottom < h + 18, move = above ? 0 : Math.max(0, Math.min(r.bottom + h + 18 - innerHeight, r.top - top - 8));
@@ -524,7 +592,7 @@ function openCard(m, i, spot) {
   card.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2)) + scrollX + 'px';
   card.style.top = scrollY + Math.max(8, y) + 'px'; if (move) scrollBy(0, move);
 }
-function closeCard() { card.hidden = true; view.querySelectorAll('.hot').forEach(e => e.classList.remove('hot')); }
+function closeCard() { card.hidden = true; view.querySelectorAll('.hot,.spot').forEach(e => e.classList.remove('hot', 'spot')); }
 function goMark(m, i) {
   if (!showFb) setMarks(true);
   const by = askAt(i); if (!by) return;
@@ -546,7 +614,8 @@ async function redraw() {
   await route(); view.querySelectorAll('details').forEach(d => { if (was.has(id(d))) d.open = was.get(id(d)); }); scrollTo(0, y);
 }
 addEventListener('click', e => { const b = e.target.closest?.('[data-keep]'); if (b) judge(b); });
-card.addEventListener('click', e => { const s = e.target.closest('[data-step]'); if (s) goMark(byId[view.querySelector('.sheets').dataset.m], +s.dataset.step); else if (e.target.closest('[data-close]')) closeCard(); });
+card.addEventListener('click', e => { const g = e.target.closest('[data-spot]'); if (g) { const by = view.querySelector('.fblost .hot,.sheets .fbtag.hot'); return jump(byId[view.querySelector('.sheets').dataset.m], +by.dataset.r, +g.dataset.spot); }
+  const s = e.target.closest('[data-step]'); if (s) goMark(byId[view.querySelector('.sheets').dataset.m], +s.dataset.step); else if (e.target.closest('[data-close]')) closeCard(); });
 view.addEventListener('click', e => {
   if (e.target.closest('[data-marks]')) return setMarks(!showFb);
   const a = e.target.closest('a'); if (a && showFb && e.target.closest('.sheets .fb')) e.preventDefault(); // 표시된 인터넷 주소는 링크 대신 설명을 띄웁니다.
