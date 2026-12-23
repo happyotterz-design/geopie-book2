@@ -378,14 +378,25 @@ const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x
   return `<p style="margin:10px 0 0">${all.length > 1 ? `<strong>${i + 1}차 피드백</strong> ` : ''}고칠 곳 ${l.length}개 가운데 <strong>${d}개</strong>를 고쳤${k ? `고, ${k}개는 안 고치기로 했` : ''}습니다.</p><div class="bar"><i style="width:${(d + k) / l.length * 100}%"></i></div>`; }).join('');
 /* 이름 밑의 개별 안내사항: 재수정 요청이 열린 원고마다 한 줄. 메인의 재수정 요청과 같은 자료를 씁니다. */
 const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00'), [h, n] = (t || '').split(':'); return `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})${t ? ` ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${+n ? ` ${+n}분` : ''}` : ''}`; };
+/* 선생님 한 분에게 남기는 안내: data/answers.md. '## 이름 | 답한 때 | 무엇에 대한 답' 아래에 글을 적습니다. 재수정 요청과 상관없이 지울 때까지 남습니다. */
+let ANSWERS = '';
+function answers(n) {
+  const l = ANSWERS.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), [who, at, what] = head.split('|').map(x => x.trim()); return {who, at, what, b: body.join('\n').trim()}; }).filter(a => a.who === n);
+  return l.length ? `<div class="answer"><h3>질문하신 것에 대한 답변</h3>${l.map(a => `<div>${noticeBody(a.b)}<p class="small">${esc(a.what)}${a.what && a.at ? ' · ' : ''}${a.at ? `<span>${longDay(a.at)}</span>` : ''}</p></div>`).join('')}</div>` : '';
+}
+/* 이름 아래의 [개별 안내사항]: 재수정 요청과 질문에 대한 답변 */
 function personal(l) {
+  const t = again(l) + answers(l[0].author);
+  return t ? `<section class="personal"><h2>[개별 안내사항]</h2>${t}</section>` : '';
+}
+function again(l) {
   const q = l.filter(redo); if (!q.length) return '';
   const up = m => longDay(upAt(m).at(-1)), same = q.every(m => up(m) === up(q[0])), go = m => `#${person(m.author)}-${m.id}`;
   const note = q.some(redoOpt) ? `<p class="opt">${q.every(redoOpt) ? '‘수정 완료’ 상태는 그대로입니다.' : '권장만 있는 원고는 ‘수정 완료’ 그대로입니다.'} 권장은 고치시거나 ‘안 고쳐도 돼요’를 눌러 주세요.</p>` : '';
-  if (q.length === 1) { const [m] = q; return `<section class="personal"><h2>[개별 안내사항]</h2><p><strong>${up(m)}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 피드백이 있어 재수정을 요청드립니다. <strong>${counts(m)}</strong></p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p>${note}<a class="btn" href="${go(m)}">${m.num}번 원고 피드백 보기</a></section>`; }
+  if (q.length === 1) { const [m] = q; return `<div><p><strong>${up(m)}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 피드백이 있어 재수정을 요청드립니다. <strong>${counts(m)}</strong></p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p>${note}<a class="btn" href="${go(m)}">${m.num}번 원고 피드백 보기</a></div>`; }
   /* 여러 편이면 원고마다 두 줄로 줄여 적습니다. */
-  return `<section class="personal"><h2>[개별 안내사항]</h2><p>${same ? `<strong>${up(q[0])}</strong>에 올리신` : '올리신'} 원고 <strong>${q.length}편</strong>의 재수정을 요청드립니다. 원고를 누르면 고칠 내용이 나옵니다.</p>${note}
-  <ul>${q.map(m => `<li><a href="${go(m)}">${m.num}번 ${esc(m.title)}</a> <b>${counts(m)}</b><p class="small">${same ? '' : `<span>올린 시간 ${up(m)}</span> `}<span>요청 시간 ${longDay(redo(m).at)}</span></p></li>`).join('')}</ul></section>`;
+  return `<div><p>${same ? `<strong>${up(q[0])}</strong>에 올리신` : '올리신'} 원고 <strong>${q.length}편</strong>의 재수정을 요청드립니다. 원고를 누르면 고칠 내용이 나옵니다.</p>${note}
+  <ul>${q.map(m => `<li><a href="${go(m)}">${m.num}번 ${esc(m.title)}</a> <b>${counts(m)}</b><p class="small">${same ? '' : `<span>올린 시간 ${up(m)}</span> `}<span>요청 시간 ${longDay(redo(m).at)}</span></p></li>`).join('')}</ul></div>`;
 }
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
@@ -935,7 +946,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { hideTip(); closeCard(); }
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), ...['notice.md', 'data/how.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, notice, how]) => {
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), ...['notice.md', 'data/how.md', 'data/answers.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, notice, how, answers]) => {
+  ANSWERS = answers;
   BOXES = bx;
   HOW = how; ASKS = asks;
   CODES = c;
