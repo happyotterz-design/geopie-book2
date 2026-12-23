@@ -23,7 +23,7 @@ function status(m) {
   /* 필수와 확인이 남지 않으면 '수정 완료'입니다. 권장은 남아 있어도 되고, 안 고쳐도 된다고 누른 것은 세지 않습니다. */
   const k = must(m).length;
   if (!k) return {c: 'done', t: '수정 완료', n, d};
-  return {c: 'wait', t: revs(m).length ? `재수정 요청 ${k}개` : `고칠 곳 ${n - d}개`, n, d};
+  return {c: 'wait', t: asked2(m) ? `재수정 요청 ${k}개` : `고칠 곳 ${n - d}개`, n, d};
 }
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
@@ -119,10 +119,18 @@ function noticeHtml() {
 const revs = m => m.revs || [];
 const rest = (m, k) => (FB[m.id]?.items || []).filter(x => open(x) && (!k || x.kind === k));
 const must = m => rest(m).filter(x => x.kind !== '권장');
-/* 재수정 요청: 수정본을 확인했는데 필수나 확인이 남은 원고. 권장만 남으면 넣지 않습니다. */
-const redo = m => revs(m).length && status(m).c !== 'new' && must(m).length;
-const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : revs(m).length ? 'redo' : 'yet';
-const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', redo: '재수정 요청', done: '수정 완료'};
+/* 재수정 요청: 집필 대표가 요청한 원고만 나옵니다(tools/redo.txt). 다음 수정본이 올라오거나 수정 완료가 되면 빠집니다. */
+const asked2 = m => { const q = m.redo?.at(-1); return q && q.n === revs(m).length ? q : null; };
+const redo = m => asked2(m) && status(m).c === 'wait';
+const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : redo(m) ? 'redo' : revs(m).length ? 'left' : 'yet';
+const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', left: '고칠 곳 남음', redo: '재수정 요청', done: '수정 완료'};
+const clock = at => { const [d, t] = at.split(' '), [h, n] = t.split(':'); return `${day(d)} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${n}`; };
+/* 수정본 확인: 메뉴에 없는 화면(#check). 올라온 수정본과 남은 피드백을 새것부터 봅니다. */
+function checkView() {
+  const l = items.filter(m => revs(m).length).sort((a, b) => b.again.localeCompare(a.again) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
+  return `<section class="wrap"><h1>수정본 확인</h1><p>피드백을 받은 뒤 수정본이 올라온 원고 <strong>${l.length}편</strong>입니다. 재수정 요청은 요청한 원고만 메인에 나옵니다.</p>
+  ${l.length ? `<div class="board check"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본</th><th scope="col">상태</th><th scope="col">남은 피드백</th></tr></thead><tbody>${l.map(m => `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}</a> <span class="soft small">${esc(m.title)}</span></th><td>${revs(m).length}차 · ${day(m.again)}</td><td>${redo(m) ? `<b class="pin">재수정 요청</b> ${clock(asked2(m).at)}` : STAGE[stage(m)]}</td><td class="left">${rest(m).length ? KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('') : '없음'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="soft">아직 없습니다.</p>'}</section>`;
+}
 function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
@@ -134,11 +142,6 @@ function board() {
     return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${STAGE[stage(m)]}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${STAGE[stage(m)]}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<a class="no" href="#kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const rest0 = l => l.reduce((s, m) => s + rest(m).length, 0);
-function whoList(pick, line, none) {
-  const l = people.map(n => ({n, ms: items.filter(m => m.author === n && pick(m))})).filter(x => x.ms.length).map(x => ({...x, ...line(x)})).sort((a, b) => b.d.localeCompare(a.d));
-  return l.length ? `<ul class="who">${l.map(x => `<li><a href="#${person(x.n)}">${esc(x.n)}</a><span>${x.t}</span><time>${day(x.d)}</time></li>`).join('')}</ul>` : `<p class="soft">${none}</p>`;
-}
-const total = n => items.filter(m => m.author === n).length;
 const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
   <p>피드백에 붙은 B-6 같은 글자는 이 규칙의 번호입니다.</p>
   <div class="rules">${Object.entries(CODES.areas).map(([k, h]) => `<details open><summary>${k}. ${esc(h)}</summary><dl>${CODES.codes.filter(r => r.code[0] === k).map(r => `<div id="rule-${r.code}"><dt><b class="code">${r.code}</b> ${esc(r.name)}</dt><dd>${rich(r.rule + (r.code === 'C-2' ? '\n' + CAPTION : ''))}</dd></div>`).join('')}</dl></details>`).join('')}</div><p class="soft">분량은 자유입니다. 짝수 쪽 맞추기는 조판할 때 합니다.</p></div></section>`;
@@ -148,13 +151,16 @@ const GUIDE = () => [
   ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
-  ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 메인의 ‘수정본 올린 사람’에 이름이 나옵니다. 고친 것은 ‘고친 내용’으로 내려가고, 다시 고칠 곳이 있으면 ‘재수정 요청’에 이름이 나옵니다. e북도 새 원고로 바뀝니다.'],
+  ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 사람별 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 자세히 적고, ' + (SITE.sketch ? `손이나 AI로 간단히 스케치해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '간단히 스케치해 주세요.')]];
+function redoList() {
+  const l = items.filter(redo).sort((a, b) => asked2(b).at.localeCompare(asked2(a).at));
+  return l.length ? `<ul class="who">${l.map(m => `<li><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a><span>${esc(m.title)}</span><span>필수·확인 ${must(m).length}개</span><time>${clock(asked2(m).at)}</time></li>`).join('')}</ul>` : '<p class="soft">지금은 없습니다. 재수정을 요청하면 이름과 요청한 날짜, 시간이 여기에 나옵니다.</p>';
+}
 function home() {
   return `<div class="hero"><section class="wrap"><div class="notice"><h1>공지사항</h1>${noticeHtml()}<p class="torules"><a href="#rules">반드시 지켜야 할 공통 규칙 보기</a></p></div>
   ${SITE.on ? `<p class="drive"><a class="btn up" href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드 <small>구글 드라이브</small></a> ${esc(SITE.note)}</p>` : ''}
-  <div class="whos"><section><h2>재수정 요청</h2><p>피드백을 반영해서 올렸지만 아직 다시 고칠 곳이 있는 원고입니다.</p>${whoList(redo, x => ({d: x.ms.map(m => checked(FB[m.id])).sort().pop(), t: x.ms.map(m => `${m.num}번 ${must(m).length}개`).join(', ')}), '아직 없습니다. 수정본을 확인한 뒤 다시 고칠 곳이 있으면 이름이 나옵니다.')}</section>
-  <section><h2>수정본 올린 사람</h2><p>피드백을 받은 뒤 고친 원고를 올린 분들입니다.</p>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 새 파일을 올리면 다음 확인이 끝난 뒤에 이름이 나옵니다.')}</section></div>
+  <div class="whos"><section><h2>재수정 요청</h2><p>수정본을 확인한 뒤 한 번 더 고쳐 달라고 요청한 원고입니다. 누르면 고칠 내용으로 갑니다.</p>${redoList()}</section></div>
   <p class="toboard"><button type="button" class="btn" onclick="document.querySelector('.board').scrollIntoView()">선생님별 전체 수정 현황 보기</button></p>
   <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 고쳐 주세요.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
   <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#boxes-all">본문 박스</a> 박스에서 다룬 용어를 모아 원고끼리 겹치는 박스를 찾습니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
@@ -176,7 +182,7 @@ function keptList() {
 }
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
 const firstNote = (m, t) => esc(t).replace(/^(\d+)번과 같이/, (x, n) => { const o = items.find(y => y.author === m.author && y.num === +n); return o && o !== m ? `<a href="#m-${o.id}">${esc(tag(o))}번</a>과 같이` : x; });
-/* 날짜 줄의 피드백, 재수정 요청, 수정 완료. 완료는 끝이 아니라, 뒤에 필수나 확인이 새로 오면 재수정 요청이 이어집니다.
+/* 날짜 줄의 피드백, 재수정 요청, 수정 완료. 완료는 끝이 아니라, 뒤에 새 피드백이나 재수정 요청이 이어질 수 있습니다.
    완료한 날은 필수와 확인이 모두 고쳐졌거나 안 고치기로 된 마지막 날이고, 모르면 날짜 없이 적습니다. */
 function feedbackDays(m) {
   const f = FB[m.id]; if (!f) return [];
@@ -184,16 +190,17 @@ function feedbackDays(m) {
   const firstDay = f.items.map(at).sort()[0] || '', more = [...new Set(l.map(at))].filter(a => a > firstDay).sort();
   const over = xs => { const e = xs.map(end); return !e.length || e.includes(null) ? null : e.includes('') ? '' : e.sort().pop(); };
   const ev = [];
-  more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: o, t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: a, t: '재수정 요청', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
+  more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: o, t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: a, t: '새 피드백', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
   ev.unshift({d: ev.length && firstDay ? firstDay : f.date, t: '피드백', c: 'fb'});
-  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok'}); }
+  (m.redo || []).forEach(q => ev.push({d: q.at, t: '재수정 요청', c: 'fb'}));
+  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok', end: 1}); }
   return ev;
 }
 function progress(m) {
-  const f = FB[m.id], s = status(m), ev = m.uploads.map((d, i) => ({d, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
+  const f = FB[m.id], s = status(m), ev = m.uploads.map((d, i) => ({d, up: revs(m).lastIndexOf(d) + 1, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
   ev.push(...feedbackDays(m));
-  const by = e => e.d || '9'; ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
-  const line = `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
+  const by = e => (e.d || '9') + (e.end ? 'z' : e.up && m.redo?.some(q => q.at.startsWith(e.d) && q.n < e.up) ? 'y' : ''); ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
+  const line = `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? e.d.includes(' ') ? clock(e.d) : day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
   if (!f) return line + '<p class="soft">피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.</p>';
   return `${line}${s.c === 'new' ? '<p style="margin:0">새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.</p>' : ''}${rounds(f)}${f.first && !f.items.some(fixed) ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
 }
@@ -758,6 +765,7 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
+  else if (h === 'check') { html = checkView(); tab = ''; }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
