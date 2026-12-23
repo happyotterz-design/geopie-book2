@@ -176,11 +176,24 @@ function keptList() {
 }
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
 const firstNote = (m, t) => esc(t).replace(/^(\d+)번과 같이/, (x, n) => { const o = items.find(y => y.author === m.author && y.num === +n); return o && o !== m ? `<a href="#m-${o.id}">${esc(tag(o))}번</a>과 같이` : x; });
+/* 날짜 줄의 피드백, 재수정 요청, 수정 완료. 완료는 끝이 아니라, 뒤에 필수나 확인이 새로 오면 재수정 요청이 이어집니다.
+   완료한 날은 필수와 확인이 모두 고쳐졌거나 안 고치기로 된 마지막 날이고, 모르면 날짜 없이 적습니다. */
+function feedbackDays(m) {
+  const f = FB[m.id]; if (!f) return [];
+  const l = f.items.filter(x => x.kind !== '권장'), at = x => x.added || '', end = x => fixed(x) ? x.done || '' : kept(x) ? KEPT[x.key] || '' : null;
+  const firstDay = f.items.map(at).sort()[0] || '', more = [...new Set(l.map(at))].filter(a => a > firstDay).sort();
+  const over = xs => { const e = xs.map(end); return !e.length || e.includes(null) ? null : e.includes('') ? '' : e.sort().pop(); };
+  const ev = [];
+  more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: o, t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: a, t: '재수정 요청', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
+  ev.unshift({d: ev.length && firstDay ? firstDay : f.date, t: '피드백', c: 'fb'});
+  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok'}); }
+  return ev;
+}
 function progress(m) {
   const f = FB[m.id], s = status(m), ev = m.uploads.map((d, i) => ({d, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
-  if (f) ev.push({d: f.date, t: '피드백', fb: 1});
-  ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-  const line = `<ol class="line">${ev.map(e => `<li${e.fb ? ' class="fb"' : ''}><strong>${day(e.d)}</strong>${e.t}</li>`).join('')}</ol>`;
+  ev.push(...feedbackDays(m));
+  const by = e => e.d || '9'; ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
+  const line = `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
   if (!f) return line + '<p class="soft">피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.</p>';
   return `${line}${s.c === 'new' ? '<p style="margin:0">새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.</p>' : ''}${rounds(f)}${f.first && !f.items.some(fixed) ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
 }

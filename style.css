@@ -227,3 +227,5 @@ figure>.fbtag,.box>.fbtag{margin:0 4px 8px 0}td>.fbtag{display:table;margin:6px 
 @media(max-width:640px){header{gap:0 10px}header .up{margin-block:6px 0;min-height:40px;padding:0 10px;font-size:16px}.size span,header .up .sm{display:none}.size{margin-top:6px}.brand{font-size:17px}nav a{padding:5px 2px}}
 header .up small{display:none}
 header .up .sm{white-space:pre}
+/* 날짜 줄의 수정 완료 */
+.line li.ok{font-weight:800}.line li.ok::after{content:"✓";top:-5px;width:20px;height:20px;background:var(--ink);color:var(--bg);font-size:13px;line-height:20px;text-align:center}
