@@ -1,7 +1,7 @@
 {
   "on": true,
   "drive": "https://drive.google.com/drive/folders/1jJ2zJNR-kArtt-3WUgMPmKElq-pjWsp0",
-  "note": "하루 세 번(오전 8시, 오후 2시, 오후 8시 무렵) 새로 올라온 원고를 확인합니다. 확인이 끝나면 사람별 탭의 내 원고에 결과가 나옵니다.",
+  "note": "하루 세 번(오전 8시, 오후 2시, 오후 8시 무렵) 새로 올라온 원고를 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에 결과가 나옵니다.",
   "folders": {
     "김민": "https://drive.google.com/drive/folders/1uEElg2FEkGmieU_ZofxJDWTONr5k8ef0",
     "김민희": "https://drive.google.com/drive/folders/1m29v0bQcPN-fghXPpNNtAhsh0hrKOXlY",

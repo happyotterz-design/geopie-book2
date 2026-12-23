@@ -30,7 +30,7 @@ function status(m) {
 }
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
-   ref는 '1권 Ⅰ-3', full은 첫 줄 '3. 제목', 둘째 줄 '(지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 사람별 화면과 원고 화면에만 씁니다. */
+   ref는 '1권 Ⅰ-3', full은 첫 줄 '3. 제목', 둘째 줄 '(지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 내 원고 수정 화면과 원고 화면에만 씁니다. */
 /* 제목은 모두 물음표 하나로 끝냅니다. '무슨 색일까?: 달빛 시리즈'처럼 물음표 뒤에 부제가 있으면 그대로 둡니다. */
 const asked = t => /[?？]\s*[:：]/.test(t) ? t : t.trim().replace(/[?？!！.。\s]*$/, '') + '?';
 const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'];
@@ -146,7 +146,7 @@ function leadView() {
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</td>
     <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 필수·확인이 없어서 메인에는 나오지 않습니다. 고칠 내용을 먼저 올려야 합니다.'}` : ''}</span></td></tr>`; };
   return `<section class="wrap"><h1>방장</h1><p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
-  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 사람별 화면에 나옵니다. 끄면 사라지고, 다음 수정본이 올라오거나 수정 완료가 되면 저절로 내려갑니다.</p>
+  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 끄면 사라지고, 다음 수정본이 올라오거나 수정 완료가 되면 저절로 내려갑니다.</p>
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
@@ -187,11 +187,11 @@ const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 �
   <div class="rules">${Object.entries(CODES.areas).map(([k, h]) => `<details open><summary>${k}. ${esc(h)}</summary><dl>${CODES.codes.filter(r => r.code[0] === k).map(r => `<div id="rule-${r.code}"><dt><b class="code">${r.code}</b> ${esc(r.name)}</dt><dd>${rich(r.rule + (r.code === 'C-2' ? '\n' + CAPTION : ''))}</dd></div>`).join('')}</dl></details>`).join('')}</div><p class="soft">분량은 자유입니다. 짝수 쪽 맞추기는 조판할 때 합니다.</p></div></section>`;
 /* 메인의 사용법. 순서대로 따라 하면 되고, 각 단계에서 바로 그 탭으로 갑니다. */
 const GUIDE = () => [
-  ['내 피드백 보기', '사람별 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
+  ['내 피드백 보기', '‘내 원고 수정’ 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
   ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
-  ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 사람별 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
+  ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 자세히 적고, ' + (SITE.sketch ? `손이나 AI로 간단히 스케치해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '간단히 스케치해 주세요.')]];
 /* 최근 24시간 안이면 NEW. at은 한국 시간이고, 화면을 그릴 때마다 지금 시각과 견줍니다. */
 const isNew = at => at.includes(' ') && Date.now() - new Date(at.replace(' ', 'T') + ':00+09:00') < 864e5;
@@ -229,7 +229,7 @@ function roll(box) {
 /* 안내 글은 문장 단위로 줄을 바꿉니다. 자리가 모자란 문장은 통째로 다음 줄에서 시작하고, 원고와 피드백 글은 그대로 둡니다. */
 function bySentence() {
   for (const p of view.querySelectorAll('p')) { // \u2060은 ‘~이다’와 뒤의 조사가 떨어지지 않게 붙입니다.
-    if (p.closest('.page,.stamp,.fix,.card,.toc,.who,.fblost,.asks,.idx,.ms') || p.querySelector('.btn,small') || !/[가-힣”’)][.?!]\s+\S|[)’”][가-힣]/.test(p.textContent)) continue;
+    if (p.closest('.page,.ex .pp,.stamp,.fix,.card,.toc,.who,.fblost,.asks,.idx,.ms') || p.querySelector('.btn,small') || !/[가-힣”’)][.?!]\s+\S|[)’”][가-힣]/.test(p.textContent)) continue;
     const out = []; let cur = null; const put = n => { if (!cur) out.push(cur = document.createElement('span')); cur.className = 'sen'; cur.append(n); };
     for (const n of [...p.childNodes]) {
       if (n.nodeName === 'BR') { out.push(n); cur = null; continue; }
@@ -256,7 +256,7 @@ function chaptersView() {
   ${chapters.map((c, i) => { const l = items.filter(m => m.chapter === c.name);
     return `${i === 0 || chapters[i - 1].book !== c.book ? `<h2 class="chap" id="b${c.book}">${c.book}권 ${c.book === 1 ? '자연·환경편' : '사회·문화편'}</h2>` : ''}<section class="chap" data-chap><h3>${part(c)}. ${esc(c.name)} <span class="soft small">${l.length}편</span></h3><p class="soft">${esc(c.about)}</p><ul class="ms">${l.map(m => row(m)).join('')}</ul></section>`; }).join('')}</section>`;
 }
-function peopleView() { return `<section class="wrap"><h1>사람별 원고</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}${SITE.judge ? keptList() : ''}</section>`; }
+function peopleView() { return `<section class="wrap"><h1>내 원고 수정</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}${SITE.judge ? keptList() : ''}</section>`; }
 /* '안 고쳐도 돼요'를 누른 피드백을 선생님별로 모읍니다. #kept-20은 그 선생님 칸을 펼칩니다. */
 function keptList() {
   const l = people.map(n => ({n, xs: items.filter(m => m.author === n).sort((a, b) => a.num - b.num).flatMap(m => (FB[m.id]?.items || []).filter(kept).map(x => ({m, x})))})).filter(p => p.xs.length), sum = l.reduce((s, p) => s + p.xs.length, 0);
@@ -380,7 +380,7 @@ function personal(l) {
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
-  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 마쳤습니다.` : ''} <strong>수정 완료 ${l.length}편 중 ${l.filter(m => status(m).c === 'done').length}편</strong> (마감 12월 30일 수요일)</p>
+  return `<section class="wrap"><p class="small"><a href="#people">내 원고 수정</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 마쳤습니다.` : ''} <strong>수정 완료 ${l.length}편 중 ${l.filter(m => status(m).c === 'done').length}편</strong> (마감 12월 30일 수요일)</p>
   ${l.map(m => `<article class="card" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `${fixSummary(m)}<details><summary>수정 요청 자세히 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
