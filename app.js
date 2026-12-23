@@ -845,7 +845,7 @@ function asksView() {
   <ol class="asks">${l.map(line).join('')}</ol>`;
   if (!SITE.ask) return `<section class="wrap"><h1>요청 사항</h1>${list}</section>`;
   return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener"><span aria-hidden="true">+</span> 요청 사항 추가하기</a> <span>누르면 구글 시트가 새 창으로 열립니다. <strong>마지막 줄 바로 아래 빈 줄</strong>에 적어 주세요. 아래 표에 바로 적어도 됩니다.</span></p>
-  ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 무엇을 만들어야 하는지 <strong>정확히</strong> 적어 주세요. 되도록 예시 지도나 그림 위에 <strong>어느 부분을 남기고 싶은지</strong> 손이나 AI로 표시해서 이 폴더에 올려 주세요. 다 하신 뒤에는 원고의 빨간색 제작 요청 글씨를 지워 주세요.<br>파일 이름: <strong>(장인형) 원고2_요청11</strong></span></p>` : ''}
+  ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 무엇을 만들어야 하는지 <strong>정확히</strong> 적어 주세요.<br>되도록 예시 지도나 그림 위에 <strong>어느 부분을 남기고 싶은지</strong> 손이나 AI로 표시해서 이 폴더에 올려 주세요.<br>다 하신 뒤에는 원고의 빨간색 제작 요청 글씨를 지워 주세요.<br>파일 이름: <strong>(장인형) 원고2_요청11</strong></span></p>` : ''}
   <iframe class="gsheet" src="${esc(SITE.ask)}?rm=minimal" title="요청 사항 구글 시트" allow="clipboard-read; clipboard-write"></iframe>
   <details><summary>원고로 바로 가는 요청 목록 ${l.length}개</summary><p class="soft">시트를 옮겨 적은 목록이라 새로 적은 요청은 다음 확인 때 나옵니다. 제목을 누르면 그 원고가 열립니다.</p>${list}</details></section>`;
 }
