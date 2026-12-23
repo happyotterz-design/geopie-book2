@@ -116,7 +116,7 @@ function noticeHtml() {
   /* 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
   const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
-  return list.slice(0, 10).map(one).join('') + (list.length > 10 ? `<details class="old"><summary>지난 공지 ${list.length - 10}개</summary>${list.slice(10).map(x => one(x, 1)).join('')}</details>` : '');
+  return list.slice(0, 12).map(one).join('') + (list.length > 12 ? `<details class="old"><summary>지난 공지 ${list.length - 12}개</summary>${list.slice(12).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 몇 차 수정인지는 피드백 뒤에 올린 수정본의 수입니다(tools/uploads.txt의 줄 수). */
 const revs = m => m.revs || [];
@@ -856,7 +856,7 @@ function markFig(n) {
     const x = e.splitText(m.index), k = document.createElement('mark'); x.splitText(m[0].length); x.replaceWith(k); k.append(x);
   }
 }
-/* 원고 예시: data/example.html을 그대로 보여 줍니다. #example-index와 #example-place는 그 안의 자리로 갑니다. */
+/* 원고 예시: data/example.html을 그대로 보여 줍니다. #example-index, #example-place, #example-box는 그 안의 자리로 갑니다. */
 let EXAMPLE = '';
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
