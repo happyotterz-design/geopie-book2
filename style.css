@@ -255,3 +255,6 @@ header .up .sm{white-space:pre}
 @media(min-width:900px){.brief>p:has(~.more){padding-right:20.5rem}.brief>p+.more>summary{width:fit-content;margin:-2.1rem 0 0 auto;padding:0}.more>summary small{order:-1}}
 .brief.here{border-color:var(--pin);box-shadow:0 0 0 2px var(--pin)}
 .all{display:flex;gap:8px;margin:16px 0 0}.all .btn{min-height:42px;padding:6px 16px;font-weight:700}.all+.grp{margin-top:14px}.all.end{display:none}:has(>.grp .one[open])>.all.end{display:flex}
+/* 재수정 요청이 열린 원고는 표시를 진한 분홍으로 채우고 카드도 연한 분홍으로 칠합니다(인형, 2026-12-23). */
+.st.redo,.brief .cnt .st.redo{padding:3px 14px;border-radius:999px;background:var(--pin);color:#fff;font-size:1.062rem;font-weight:800}.st.redo::before{content:none}.brief .cnt:has(.redo){align-items:center}.brief.again{border:2px solid var(--pin);background:light-dark(#fdeaf3,#3a1f2f)}.brief.again.here{box-shadow:0 0 0 3px var(--pin)}.brief.again .grp:not(.past) .one>summary em{background:var(--pin);color:#fff}
+@media(min-width:900px){.brief.again>p+.more>summary{margin-top:-1.55rem}}

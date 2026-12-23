@@ -28,7 +28,7 @@ function status(m) {
   if (!k) return {c: 'done', t: '수정 완료', n, d};
   return {c: 'wait', t: asked2(m) ? `재수정 요청 ${rest(m).length}개` : `고칠 곳 ${n - d}개`, n, d};
 }
-const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>${s.c === 'done' && redoOpt(m) ? '<span class="st wait">재수정 요청(권장)</span>' : ''}`; };
+const st = m => { const s = status(m); return `<span class="st ${s.c === 'wait' && asked2(m) ? 'redo' : s.c}">${s.t}</span>${s.c === 'done' && redoOpt(m) ? '<span class="st redo">재수정 요청(권장)</span>' : ''}`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
    ref는 '1권 Ⅰ-3', full은 첫 줄 '3. 제목', 둘째 줄 '(지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 내 원고 수정 화면과 원고 화면에만 씁니다. */
 /* 제목은 모두 물음표 하나로 끝냅니다. '무슨 색일까?: 달빛 시리즈'처럼 물음표 뒤에 부제가 있으면 그대로 둡니다. */
@@ -355,10 +355,10 @@ function fixes(m) {
 /* 선생님 화면의 원고 한 편: 제목, 남은 개수, 먼저 볼 점만 보이고 나머지는 '고칠 내용 보기'를 누르면 나옵니다(인형, 2026-12-23). */
 function brief(m) {
   const f = FB[m.id], s = status(m), n = f ? f.items.length : 0, d = f ? f.items.filter(fixed).length : 0, k = f ? f.items.filter(kept).length : 0, left = n - d - k;
-  const badge = s.c === 'wait' ? (redo(m) ? '<span class="st wait">재수정 요청</span>' : '') : st(m);
+  const badge = s.c === 'wait' ? (redo(m) ? '<span class="st redo">재수정 요청</span>' : '') : st(m);
   const note = [!f ? '피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.' : '', s.c === 'new' ? '새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.' : '',
     f?.first && !d ? `<b>먼저 볼 점</b> ${firstNote(m, f.first)}` : '', d || k ? `${n}개 중 ${[d && `<b>${d}개 고침</b>`, k && `${k}개는 안 고치기로 함`].filter(Boolean).join(', ')}` : ''].filter(Boolean);
-  return `<article class="card brief" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3><p class="cnt">${badge}${KINDS.filter(([k]) => rest(m, k).length).map(([k, , c]) => `<span class="${c}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</p></div>
+  return `<article class="card brief${s.c !== 'new' && redo(m) ? ' again' : ''}" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3><p class="cnt">${badge}${KINDS.filter(([k]) => rest(m, k).length).map(([k, , c]) => `<span class="${c}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</p></div>
   ${note.map(t => `<p>${t}</p>`).join('')}${f ? `<details class="more"><summary><span class="btn${left ? '' : ' soft'}">${left ? '고칠 내용 보기' : '고친 내용 보기'}</span><span class="btn">접기</span><small>마지막 업로드 ${day(last(m))}</small></summary>${fixes(m)}<details class="days"><summary>올린 날짜와 피드백 날짜 모두 보기</summary>${progress(m)}</details></details>` : `<p class="small soft">마지막 업로드 ${day(last(m))}</p>`}</article>`;
 }
 /* 이름 밑의 개별 안내사항: 재수정 요청이 열린 원고마다 한 줄. 메인의 재수정 요청과 같은 자료를 씁니다. */
