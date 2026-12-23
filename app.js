@@ -353,10 +353,11 @@ const lastTurn = f => Math.max(1, ...f.items.map(turn));
 const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/(^|<br>)([^<:“]{2,40}): (https:\/\/[^\s<>"()]+)/g, '$1<a href="$3" target="_blank" rel="noopener">$2 보기</a>');
 /* 저희가 새로 그린 그림(data/drawn.json, 드라이브 파일 번호로 찾음)의 링크 줄은 그림을 보여 주는 분홍 박스로 바꿉니다. */
 let DRAWN = {};
-const drawnBox = h => h.replace(/(?:<br>)?((?:<a href="https:\/\/drive\.google\.com\/file\/d\/[\w-]+[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))+)/g, (all, run) => {
-  const ls = [...run.matchAll(/<a href="(https:\/\/drive\.google\.com\/file\/d\/([\w-]+)[^"]*)"/g)];
-  if (!ls.every(l => DRAWN[l[2]])) return all;
-  return `<span class="drawn"><b>저희가 새로 그린 그림입니다. 참고해 주세요. 누르면 크게 보입니다.</b>${ls.map(l => { const d = DRAWN[l[2]], u = `img/drawn/${esc(d.img)}`; return `<span><a href="${u}" target="_blank" rel="noopener"><img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy"></a>${esc(d.name)} <a href="${esc(l[1])}" target="_blank" rel="noopener">드라이브에서 원본 받기</a></span>`; }).join('')}</span>`; });
+const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
+  const pics = [...run.matchAll(/<a href="(https:\/\/drive\.google\.com\/file\/d\/([\w-]+)[^"]*)"[^>]*>([^<]*?)(?: 보기)?<\/a>/g)];
+  if (!run && !folder || !pics.every(l => DRAWN[l[2]])) return all;
+  const out = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  return `<span class="drawn">${pics.length ? '<b>저희가 새로 그린 그림입니다.<br>누르면 크게 보입니다.</b>' : ''}${pics.map(l => { const d = DRAWN[l[2]], u = `img/drawn/${esc(d.img)}`; return `<span>${out(u, `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">`)}${out(l[1], l[3])}</span>`; }).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
 const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
