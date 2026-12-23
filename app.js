@@ -286,7 +286,7 @@ const say = {
 const lacks = x => x.kind === '필수' && /^주어가 빠져|‘[^’]+’이 빠져/.test(x.why); // 낱말이 빠져 뜻이 통하지 않는 문장
 const DO = {
   'A-1': x => /없음|없습/.test(x.now) ? '출처 넣기' : /출처/.test(x.now) && /출처:/.test(x.fix) ? '출처 형식 맞추기' : '출처 고치기',
-  'A-2': () => '작업 흔적 지우기',
+  'A-2': x => /검은색으로 바꿔/.test(x.fix) ? '빨간 글씨를 검은색으로 바꾸기' : '작업 흔적 지우기',
   'A-3': x => !/질문/.test(x.where) || !/까요/.test(x.fix) ? '높임말로 바꾸기' : /답변|설명|본문|박스/.test(x.where.replace('[예시 답변]의 질문', '')) ? '질문과 답변을 높임말로 바꾸기' : '질문의 ‘~까?’를 ‘~까요?’로 바꾸기',
   'A-4': x => /최종/.test(x.now) && !/파일은/.test(x.now) ? '게시글에 최종 표시하기' : '파일 이름 맞추기',
   'B-1': x => /제목이 따로 없음/.test(x.now) ? '첫 쪽 맨 위에 제목 적기' : /게시글 제목|원고 제목과/.test(x.fix) ? '게시글과 제목 맞추기' : /^“Q\.”/.test(x.now) ? '제목의 “Q.” 지우기' : /(까|요)[?？]\s*$/.test(x.now) ? '제목 고치기' : /질문|평서문|물음|문장/.test(x.why) || /[?？]$/.test(x.fix) ? '제목을 질문으로 바꾸기' : '제목 고치기',
@@ -504,7 +504,7 @@ const esr = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const words = e => { if (!e.querySelector('.fbtag')) return e.textContent; const c = e.cloneNode(true); c.querySelectorAll('.fbtag').forEach(t => t.remove()); return c.textContent; };
 /* 문단마다 글을 이어 붙이고, 빈칸과 따옴표를 뺀 글자가 어느 글자 마디의 몇 번째였는지 적어 둡니다. */
 function lines(root) {
-  return [...root.querySelectorAll('.sheet h1 .tt,.sheet p:not(.folio,.chapname),.sheet h3')].map(e => {
+  return [...root.querySelectorAll('.sheet h1 .tt,.sheet p:not(.folio,.chapname),.sheet h3,.pg-terms h2')].map(e => {
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), at = []; let t = '';
     while (w.nextNode()) { const n = w.currentNode; if (n.parentNode.closest('.fbtag')) continue; for (let i = 0; i < n.data.length; i++) { const c = flat(n.data[i]); if (c) { t += c; at.push([n, i]); } } }
     const pg = e.closest('.sheet').className.match(/pg-(\w+)/)[1];
@@ -533,10 +533,17 @@ function seek(ls, q) {
 function findText(ls, x) {
   const inside = region(x.where), all = /전체|곳|\[질문\]과 \[예시 답변\]/.test(x.where), qs = [...x.now.matchAll(/“([^”]+)”/g)].flatMap(m => m[1].split(/\n|\s\/\s/));
   if (!qs.length && flat(x.now).length > 5) qs.push(x.now);
+  /* 원고 끝의 “용어: 설명”과 “[다루는 지역] 이름”은 e북에서 줄이 나뉘어 있어 원고 끝 쪽에서만 나누어 찾습니다. */
+  const got = [], end = ls.filter(l => l.pg === 'terms');
+  if (/원고 끝|색인용/.test(x.where)) qs.splice(0, qs.length, ...qs.filter(q => {
+    if (seek(ls, q).length) return true;
+    const p = q.match(/^\[?다루(?:는|고 있는) 지역\]?[\s:-]*(.*)$/), t = q.match(/^([^:]{2,20}?)\s*:\s*(.{4,})$/);
+    const l = /^\[?색인용 ?용어 ?설명\]?$/.test(q) ? [PAGE.terms] : p ? [PAGE.place, p[1]] : t ? [t[1], t[2]] : [], hit = l.filter(Boolean).flatMap((w, i) => seek(end, w).filter(h => !t || i || h.to === h.l.t.length && !h.from));
+    got.push(...hit); return !hit.length;
+  }));
   /* 표기를 통일해 달라는 요청은 고칠 표기만 띄어쓰기까지 똑같은 것을 찾아, 나온 곳을 모두 표시합니다. */
   const same = x.code === 'E-3' && /통일/.test(x.fix), good = same ? [...x.fix.split('통일')[0].split(/[.!?]\s/).at(-1).matchAll(/“([^”]+)”/g)].map(m => m[1]) : [];
   const exact = (h, q) => /\s/.test(q.trim()) === /\s/.test(h.l.at.slice(h.from, h.to).reduce(([t, l, o], [n, p]) => [n, p, o + (l < 0 || t === n && p === l + 1 ? '.' : ' ')], [null, -1, ''])[2]);
-  const got = [];
   for (const q of qs) {
     const n = flat(q.replace(/[~▲…]/g, '')).length; if (!n) continue;
     if (same && n > 1) {
