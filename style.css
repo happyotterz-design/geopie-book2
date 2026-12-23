@@ -3,7 +3,7 @@
 --ink:light-dark(#13242e,#e8f1ee);--soft:light-dark(#2f3f48,#c9d8db);--line:light-dark(#cbd6d3,#2c4650);--brown:light-dark(#a8551b,#e0a071);--pin:light-dark(#c70d6d,#ff6db4);--paper:light-dark(#fff,#18272e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{--head:60px;scroll-padding-top:calc(var(--head) + 20px);font-size:112.5%}
+html{--head:60px;scroll-padding-top:calc(var(--head) + 20px);font-size:112.5%}html[data-size=xs]{font-size:87.5%}html[data-size=s]{font-size:100%}html[data-size=l]{font-size:125%}html[data-size=xl]{font-size:143%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 1.062rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.005em;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 h1,h2,h3{line-height:1.25;font-weight:800;margin:0;text-wrap:balance}
 h1{font-size:clamp(1.667rem,4.6vw,2.556rem);line-height:1.12}h2{font-size:1.625rem}h3{font-size:1.188rem}
@@ -12,11 +12,12 @@ a{color:inherit}button,input,select{font:inherit;color:inherit}
 main{outline:0;min-height:70vh}
 .wrap,header,footer{padding-inline:max(16px,calc((100vw - 1200px)/2))}
 .wrap{padding-block:32px 56px}
-header{position:sticky;top:0;z-index:5;display:flex;gap:4px 24px;align-items:center;background:var(--ink);color:var(--bg);min-height:56px}
+header{position:sticky;top:0;z-index:5;display:flex;gap:4px 24px;align-items:center;background:var(--ink);color:var(--bg);min-height:56px;font-size:19px}
+.size{display:flex;align-items:center;gap:8px;font-size:16px}.size select{min-height:40px;padding:0 4px 0 8px;border:1px solid currentColor;border-radius:4px;background:var(--ink);color:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .brand{font-weight:800;text-decoration:none;white-space:nowrap}
 nav{display:flex;flex-wrap:wrap;margin-left:auto}
-nav a{flex:none;padding:14px 12px;text-decoration:none}nav a[aria-current]{box-shadow:inset 0 -4px var(--pin);font-weight:600}
-@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(5,auto)}nav a{padding:7px 0;font-size:.875rem;text-align:center}}
+nav a{flex:none;padding:14px 9px;text-decoration:none}nav a[aria-current]{box-shadow:inset 0 -4px var(--pin);font-weight:600}
+@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(5,auto)}nav a{padding:7px 0;font-size:15.75px;text-align:center}}
 footer{background:var(--ink);color:var(--bg);padding-block:20px;font-size:0.969rem}footer p{margin:0}
 .soft{color:var(--soft)}.small{font-size:0.969rem}
 /* 첫 화면 */
@@ -222,5 +223,7 @@ figure>.fbtag,.box>.fbtag{margin:0 4px 8px 0}td>.fbtag{display:table;margin:6px 
 .near{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}.boxes .near{margin-top:12px}.boxes>h2{margin-top:44px}.near>li{padding:14px 18px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}.near h3{margin:0;font-size:1.1rem}.near p{margin:4px 0}
 .found{outline:4px solid var(--pin);outline-offset:4px}
 /* 좁은 화면에서는 이름과 업로드 단추를 첫 줄에, 탭을 그 아래에 모두 폅니다. */
-@media(max-width:1100px){header{flex-wrap:wrap;gap:0 16px}header .up{margin-left:auto}nav{order:3;width:100%;margin:0;justify-content:space-between}nav a{padding:9px 4px}}
-@media(max-width:640px){header{gap:0 10px}header .up{margin-block:6px 0;min-height:40px;padding:0 10px;font-size:.92rem}nav a{padding:5px 2px}}
+@media(max-width:1240px){header{flex-wrap:wrap;gap:0 16px}.size{margin-left:auto}nav{order:3;width:100%;margin:0;justify-content:space-between}nav a{padding:9px 4px}}
+@media(max-width:640px){header{gap:0 10px}header .up{margin-block:6px 0;min-height:40px;padding:0 10px;font-size:16px}.size span,header .up .sm{display:none}.size{margin-top:6px}.brand{font-size:17px}nav a{padding:5px 2px}}
+header .up small{display:none}
+header .up .sm{white-space:pre}

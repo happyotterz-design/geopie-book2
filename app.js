@@ -812,7 +812,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   BOXES = bx;
   HOW = how; ASKS = asks;
   CODES = c;
-  SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('header').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up">수정 원고 업로드 <small>구글 드라이브</small></a>`);
+  SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('header').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up"><span class="sm">수정 </span>원고 업로드 <small>구글 드라이브</small></a>`);
   for (const [id, q] of Object.entries(f)) for (const x of q.items) x.key = `${id}:${x.no}`;
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
@@ -823,7 +823,12 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   addEventListener('hashchange', route); route();
   if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { const was = JSON.stringify(KEPT); setKept(j.kept); if (JSON.stringify(KEPT) !== was && card.hidden) redraw(); }).catch(() => {});
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
-/* 예전에 골라 둔 글씨 크기는 지웁니다. */
-try { localStorage.removeItem('size'); } catch {}
+/* 글씨 크기: 고른 크기를 이 기기에 기억합니다. 위쪽 메뉴의 글씨는 바뀌지 않아 탭 자리가 그대로입니다. */
+const sizes = document.getElementById('size');
+try { sizes.value = localStorage.getItem('textsize') || 'm'; } catch {}
+if (!sizes.value) sizes.value = 'm';
+const setSize = () => { document.documentElement.dataset.size = sizes.value; };
+sizes.addEventListener('change', () => { closeCard(); setSize(); try { localStorage.setItem('textsize', sizes.value); } catch {} });
+setSize();
 /* 위쪽 메뉴의 높이에 맞춰, 따라 내려오는 칸의 자리를 정합니다. */
 new ResizeObserver(() => document.documentElement.style.setProperty('--head', headH() + 'px')).observe(document.querySelector('header'));
