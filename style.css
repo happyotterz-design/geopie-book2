@@ -159,7 +159,7 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 @media(max-width:860px){.asks li{grid-template-columns:minmax(0,1fr)}.asks .who1 strong{display:inline}.asks .chks{flex-direction:row;flex-wrap:wrap;gap:4px 18px}}
 .sheet mark{background:#ffe27a;color:inherit;padding:1px 3px;border-radius:2px}
 .wrap>h1+.tabs{margin-top:12px}
-.ask-add .btn{margin-right:12px;background:var(--ink);color:var(--bg);font-weight:700}.tailnote{margin-top:6px}.tailnote h3{font-size:1rem;margin:12px 0 4px}.tailnote p{margin:0 0 6px}
+.ask-add .btn{margin-right:12px;background:var(--ink);color:var(--bg);font-weight:700}
 .tabs button{min-height:46px;padding:8px 16px;margin-left:-1px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.tools:has(.tabs+.tabs){gap:10px 24px}.maps2 .tabs{margin:12px 0 14px 1px}
 /* 요청 사항 시트 액자: 화면 폭과 높이를 넓게 씁니다 */
 .sheetwrap{padding-inline:max(16px,calc((100vw - 1680px)/2))}.gsheet{display:block;width:100%;height:max(560px,calc(100vh - 110px));border:2px solid var(--ink);border-radius:4px;background:#fff;margin-bottom:22px}
@@ -239,6 +239,6 @@ header .up .sm{white-space:pre}
 #leadform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0}#leadform input{min-height:44px;width:200px;padding:0 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:inherit;font:inherit}
 @media(max-width:860px){.board.lead tr{grid-template-columns:minmax(0,1fr)}.board.lead td{grid-column:1;text-align:left}}
 /* 원고 끝의 색인용 용어 칸 */
-.pg-terms .red{color:light-dark(#c81e1e,#ff8a8a);font-weight:700;text-align:center}.pg-terms .term{margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-radius:4px}.pg-terms .term p{margin:0}.pg-terms .empty{padding:34px 16px;border:2px dashed var(--line);border-radius:4px;text-align:center}
+.pg-terms .red{color:light-dark(#c81e1e,#ff8a8a);font-weight:700;text-align:center}.pg-terms .term{margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-radius:4px}.pg-terms .term p{margin:0}.pg-terms .where{margin-top:38px;padding-top:26px;border-top:1px solid var(--line)}.pg-terms .empty span{display:inline-block}.pg-terms .empty{padding:34px 12px;border:2px dashed var(--line);border-radius:4px;text-align:center}
 /* 사람별 화면의 개별 안내사항 */
 .personal{margin:16px 0 20px;padding:16px 22px;border:3px solid var(--pin);border-radius:6px;background:light-dark(#fdeaf3,#3a1f2f)}.personal h2{margin:0 0 6px;color:var(--pin);font-size:1.312rem}.personal ul{margin:0;padding:0;list-style:none}.personal li+li{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.personal p{max-width:none;margin:0 0 4px}.personal .btn{margin-top:8px;background:light-dark(#fff,#18272e)}

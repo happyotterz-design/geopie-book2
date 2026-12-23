@@ -405,7 +405,7 @@ const bookPages = b => ['cover', 'toc', 'how', 'korea', 'world', ...items.filter
 const pageHref = (b, p) => byId[p] ? '#m-' + p : p === 'cover' ? '#book' + b : `#book${b}-${p}`;
 const bold = (t, bs) => { let h = esc(t); for (const b of bs || []) if (b.length > 1 && b.length < t.length * .8) h = h.replace(esc(b), x => `<strong>${x}</strong>`); return h; };
 /* 원고 쪽: data/pages/<id>.json의 블록을 그립니다. 형식은 tools/hwp.py와 tools/pages.py에 있습니다. */
-const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '참고 자료', terms: '색인용 용어 설명'};
+const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '참고 자료', terms: '색인용 용어 설명', place: '지도 표기 대상 지역'};
 const plainText = b => (b.p || []).map(t => t[0]).join('');
 const link = t => esc(t).replace(/https?:\/\/[^\s<>)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 /* 질문 표의 문단: 질문이면 'ask'(앞에 점), 답이면 'ans'(질문 글에 맞춰 들여쓰기). 번호가 붙은 질문은 그대로 둡니다. */
@@ -458,17 +458,17 @@ function boldTerms(m, ps) {
   }
   return out;
 }
-/* 원고 끝에 적은 것 가운데 색인용 용어 설명은 원고 마지막 쪽(termSheet)에, 다루는 지역은 원고 위 작업 칸에, 참고 자료는 제자리에 보여 줍니다. */
-function splitTail(m) {
-  const work = [], rest = [], terms = []; let to = rest;
-  for (const b of (PAGES[m.id] || []).filter(p => p.k === 'tail').flatMap(p => p.b)) { if (b.h) { const t = plainText(b); to = /자료/.test(t) ? rest : /색인/.test(t) ? terms : /위치|지역|표기/.test(t) ? work : rest; } to.push(b); }
-  return {work, rest};
+/* 원고 끝에 적은 것 가운데 색인용 용어 설명과 다루는 지역은 원고 마지막 쪽(termSheet)에, 참고 자료는 제자리에 보여 줍니다. */
+function restTail(m) {
+  const rest = []; let on = true;
+  for (const b of (PAGES[m.id] || []).filter(p => p.k === 'tail').flatMap(p => p.b)) { if (b.h) { const t = plainText(b); on = /자료/.test(t) || !/색인|위치|지역|표기/.test(t); } if (on && !isPlace(m, b)) rest.push(b); }
+  return rest;
 }
-const tailNote = m => { const {work} = splitTail(m);
-  return work.length ? `<details class="tailnote"><summary>원고 끝에 적은 지역 보기</summary><p class="small">책에서는 원고 끝에 넣지 않고 지도에 모읍니다.</p>${blocks(m, work)}</details>` : '';
-};
-/* 색인용 용어 칸: 선생님이 빠뜨리지 않게 원고마다 보여 줍니다. 실제 책에서는 권마다 맨 뒤 색인으로 갑니다. */
-const termSheet = m => `<article class="page sheet pg-terms"><h2>${PAGE.terms}</h2><p class="red">실제 책에서는 이 자리가 아니라 책 맨 뒤 색인으로 옮겨집니다.</p>${m.terms.length ? m.terms.map(([w, d]) => `<div class="term"><p><strong>${esc(w)}</strong></p><p>${esc(d)}</p></div>`).join('') : '<p class="empty">아직 없습니다. 원고 끝에 용어와 설명을 적어 주세요.</p>'}<p class="folio">${ref(m)} · ${PAGE.terms}</p></article>`;
+/* 마지막 쪽의 지역 칸으로 옮겨 보여 주는 줄 ("다루는 지역: …" 또는 지역만 적은 줄) */
+const isPlace = (m, b) => { const t = b.p ? plainText(b).trim() : ''; return !!t && !!m.written && m.written.split('\n').some(w => t === w || /^\[?\s*(원고에서 )?(다루(고 있)?는 ?)?지역\s*[\]:]/.test(t) && t.endsWith(w)); };
+/* 색인용 용어 칸과 지역 칸: 선생님이 빠뜨리지 않게 원고마다 보여 줍니다. 실제 책에서 용어는 권마다 맨 뒤 색인으로 가고, 지역은 나오지 않습니다.
+   지역 칸에는 선생님이 원고에 직접 쓴 것(written)만 넣습니다. 우리가 본문에서 읽어 낸 지역은 넣지 않습니다. */
+const termSheet = m => `<article class="page sheet pg-terms"><h2>${PAGE.terms}</h2><p class="red">실제 책에서는 이 자리가 아니라 책 맨 뒤 색인으로 옮겨집니다.</p>${m.terms.length ? m.terms.map(([w, d]) => `<div class="term"><p><strong>${esc(w)}</strong></p><p>${esc(d)}</p></div>`).join('') : '<p class="empty"><span>아직 없습니다.</span> <span>원고 끝에 용어와 설명을 적어 주세요.</span></p>'}<section class="where"><h2>${PAGE.place}</h2><p class="red">실제 책에는 나오지 않습니다.</p>${m.written ? `<div class="term">${m.written.split('\n').map(t => `<p>${esc(t)}</p>`).join('')}</div>` : '<p class="empty"><span>아직 없습니다.</span> <span>원고 맨 아래에 적어 주세요.</span></p>'}</section><p class="folio">${ref(m)} · 원고 끝</p></article>`;
 const termNote = m => { const {site, none} = TERMS[m.id] || {site: [], none: []};
   return (site.length ? `<p class="small" style="margin:6px 0 0"><strong>색인용 용어 볼드:</strong> ${esc(site.join(', '))}. 원고 파일에는 아직 굵게 되어 있지 않아 이 화면에서만 굵게 보입니다.</p>` : '')
     + (none.length ? `<p class="small" style="margin:6px 0 0"><strong>본문에 없는 색인용 용어:</strong> ${esc(none.join(', '))}</p>` : ''); };
@@ -477,7 +477,7 @@ function sheets(m, ps) {
   const nt = s => s.replace(/[^0-9A-Za-z가-힣]/g, ''), T = nt(m.title).slice(0, 6), first = ps[0].b;
   const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
   const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
-  ps = ps.map(p => p.k === 'tail' ? {...p, b: splitTail(m).rest} : p).filter(p => p.b.length);
+  ps = ps.map(p => p.k === 'tail' ? {...p, b: restTail(m)} : p.k === 'body' ? {...p, b: p.b.filter(b => !isPlace(m, b))} : p).filter(p => p.b.length);
   return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${full(m, asked(title))}</h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('') + termSheet(m);
 }
 const firstLetter = w => { const c = w.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ'[Math.floor(c / 588)] : 'A–Z·숫자'; };
@@ -610,7 +610,7 @@ function spots(x, root) {
   const w = x.where, $ = q => [...root.querySelectorAll(q)], keys = t => [...new Set(t.replace(/[\[\]<>‘’“”…?,()·]/g, ' ').split(/\s+/).map(k => k.replace(/(의|과|와|에서|이하)$/, m => m === '의' || k.length > 2 ? '' : m)).filter(k => k.length > 1 && !COMMON.test(k)))];
   if (/게시글|첨부파일|파일 이름/.test(w)) return {none: '파일이나 게시글에 대한 피드백이라 원고 안에는 자리가 없습니다.'};
   const paras = $('.pg-body p:not(.folio,.capt,.mid)').filter(p => !p.closest('.box,figure,td') && words(p).trim().length > 5 && !/^\s*(다루(고 있)?는 )?지역\s*:/.test(words(p))), long = paras.filter(p => words(p).trim().length > 25);
-  const last = $('.sheet').at(-1), end = [...last.children].filter(e => !e.matches('.folio')).at(-1), body = $('.pg-body')[0], out = [];
+  const last = $('.sheet').at(-1), place = $('.where .term,.where .empty')[0], end = [...last.children].filter(e => !e.matches('.folio,.where')).at(-1), body = $('.pg-body')[0], out = [];
   const boxes = $('.sheet .box').filter(b => !b.closest('.pg-photo')), figs = $('.sheet figure:not(.tbl)').filter(f => !f.querySelector('figure')), q = $('.pg-q,.pg-qa'), a = $('.pg-a,.pg-qa');
   const near = f => { let t = words(f); for (let e = f.nextElementSibling; e?.matches('.capt,.mid,figcaption'); e = e.nextElementSibling) t += words(e); const b = f.closest('.box'); return flat(t) + (b ? flat(words(b)).slice(0, 60) : ''); };
   /* 말이 가장 많이 들어 있는 것만 남깁니다. */
@@ -629,7 +629,7 @@ function spots(x, root) {
   for (const t of parts) {
     if (/^한글 파일의 메모/.test(t) && parts.length > 1) continue; // 메모는 화면에 없으므로 함께 적힌 자리만 봅니다.
     const n = +(t.match(/(\d+)(장|개)/)?.[1] || 0), ks = keys(t.replace(/^.*\[설명\]의?/, '').replace(/박스.*/, m => m.replace(/사진|그림|지도|표/g, '')));
-    if (/원고 (맨 )?끝|색인용 용어|다루(고 있)?는 지역/.test(t)) { out.push(end); continue; }
+    if (/원고 (맨 )?끝|색인용 용어|다루(고 있)?는 지역/.test(t)) { out.push(x.code === 'D-4' || /지역/.test(t) ? place : end); continue; }
     if (/원고 맨 위/.test(t)) { out.push($('.sheet h1')[0]); continue; }
     if (/본문( 상자)? 맨 위|\[설명\] 표시$/.test(t)) { out.push(paras[0] || body); continue; }
     if (/답변 표 위/.test(t)) { out.push(a[0]?.querySelector('h2')); continue; }
@@ -747,7 +747,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}${tailNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? `${fbBar(m)}<div class="sheets" data-m="${m.id}">${sheets(m, PAGES[m.id])}</div>` : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();

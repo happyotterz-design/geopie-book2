@@ -104,6 +104,29 @@ def boxes(ms):
     known = {key(w) for x in out for w in x["w"]}
     return {"boxes": out, "near": [x for x in near if all(key(w) in known for w in x["w"])]}
 
+def written(m):
+    """작성자가 원고에 직접 쓴 '다루는 지역'을 그대로. 우리가 본문에서 읽어 낸 지역은 넣지 않습니다. 없으면 빈 글."""
+    f = ROOT / "data/pages" / (m["id"] + ".json")
+    if not f.exists():
+        return ""
+    name = r"\s*\[?\s*(?:원고에서\s*)?(?:다루(?:는|고 있는)\s*지역|지도 표기 대상 지역|위치|지역)\s*(?:\]\s*[-:]?|:)\s*"
+    text = lambda b: "".join(t[0] for t in b.get("p", []))
+    ps, got, on = json.loads(f.read_text(encoding="utf-8")), [], False
+    tail = [b for p in ps if p["k"] == "tail" for b in p["b"] if b.get("p")]
+    for b in tail:
+        t = text(b).strip(); k = re.match(name, t)
+        if k:
+            on = True; t = t[k.end():].strip()
+        elif b.get("h") or t.startswith("["):
+            on = False
+        if on and t:
+            got.append(re.sub(r"^[•\-]\s*", "", t))
+    if not got:
+        got = [t[k.end():].strip() for p in ps if p["k"] == "body" for t in [text(b) for b in p["b"]] for k in [re.match(name, t)] if k and len(t) < 80]
+    if not got and m["regionBy"] == "A" and tail:  # 제목 없이 맨 마지막 줄에 지역만 적은 원고
+        got = [text(tail[-1]).strip()]
+    return "\n".join(got)
+
 def uploads():
     """tools/uploads.txt: 새로 올라온 파일. '김수민 3|2026-12-23 14:05' 또는 확인까지 끝났으면 '김수민 3|2026-12-23 14:05|확인함'. 시간은 빼도 됩니다."""
     f = ROOT / "tools/uploads.txt"
@@ -180,6 +203,9 @@ if __name__ == "__main__":
         ms["asOf"] = max(ms["asOf"], d)
         if done:
             seen[m["id"]] = max(seen.get(m["id"], ""), d)
+    for m in ms["items"]:
+        m["written"] = written(m)
+    print("지역을 쓴 원고", sum(bool(m["written"]) for m in ms["items"]), "편, 안 쓴 원고", sum(not m["written"] for m in ms["items"]), "편")
     dump("manuscripts.json", ms)
     bx = boxes(ms); dump("boxes.json", bx)
     print("박스", len({(x["m"], x["n"]) for x in bx["boxes"]}), "개")
