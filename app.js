@@ -211,31 +211,12 @@ function upList() {
   const l = items.flatMap(m => upAt(m).map((at, i) => ({m, at, n: i + 1}))).sort((a, b) => b.at.localeCompare(a.at));
   return l.length ? rollList(l.map(u => whoLine(u.m, `${u.n}차 수정`, u.at)), '수정본 올린 목록') : '<p class="soft">아직 없습니다. 새 파일을 올리면 다음 확인 뒤에 나옵니다.</p>';
 }
-/* 다섯 줄까지만 보이고, 여섯 줄부터는 천천히 위로 돌아 처음으로 이어집니다.
-   기기에서 움직임 줄이기(윈도우의 애니메이션 효과 끄기)를 켰으면 미끄러지지 않고 3초마다 한 줄씩 바뀝니다.
-   마우스를 올리거나 만지거나 키보드로 들어가면 멈추고 직접 넘길 수 있고, '멈춤' 단추를 누르면 다시 누를 때까지 멈춥니다. */
-const ROLL = 5, still = matchMedia('(prefers-reduced-motion:reduce)');
-let halt = false; try { halt = localStorage.getItem('rollstop') === '1'; } catch {}
-const haltText = () => document.querySelectorAll('.rollbtn').forEach(b => { b.textContent = halt ? '▶ 움직이기' : '❚❚ 멈춤'; });
+/* 다섯 줄까지만 보이고, 여섯 줄부터는 상자 안에서 직접 넘겨 봅니다. 저절로 움직이지 않습니다(인형, 2026-12-23). */
+const ROLL = 5;
 function roll(box) {
   const ul = box.firstElementChild; if (ul.children.length <= ROLL) return box.removeAttribute('tabindex');
   const fit = () => { box.style.height = ul.children[ROLL].offsetTop - ul.children[0].offsetTop + 'px'; };
   fit(); new ResizeObserver(fit).observe(ul);
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'rollbtn'; box.before(btn); haltText();
-  btn.addEventListener('click', () => { halt = !halt; try { localStorage.setItem('rollstop', halt ? '1' : ''); } catch {} haltText(); });
-  const copy = ul.cloneNode(true); copy.inert = true; copy.setAttribute('aria-hidden', 'true'); box.append(copy);
-  let at = 0, was = 0, rest = 0, turn = performance.now(); const hold = () => { rest = performance.now() + 4000; };
-  ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'keydown'].forEach(k => box.addEventListener(k, hold, {passive: true}));
-  (function step(now) {
-    if (!box.isConnected) return;
-    const len = copy.offsetTop - ul.offsetTop, move = Math.min(now - was, 100) * .02; was = now; // 1초에 20픽셀
-    if (halt || now < rest || box.matches(':hover,:focus-within')) { at = box.scrollTop; turn = now; }
-    else if (!still.matches) at += move;
-    else if (now - turn > 3000) { turn = now; const tops = [...ul.children].map(li => li.offsetTop - ul.offsetTop); at = tops.find(t => t > box.scrollTop + 2) ?? len; }
-    if (at >= len) at -= len;
-    if (Math.abs(box.scrollTop - at) >= 1) box.scrollTop = at;
-    requestAnimationFrame(step);
-  })(performance.now());
 }
 /* 안내 글은 문장 단위로 줄을 바꿉니다. 자리가 모자란 문장은 통째로 다음 줄에서 시작하고, 원고와 피드백 글은 그대로 둡니다. */
 function bySentence() {
