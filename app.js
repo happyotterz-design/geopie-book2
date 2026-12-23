@@ -9,7 +9,8 @@ const last = m => m.uploads[m.uploads.length - 1];
 const fixed = x => /^반영/.test(x.state);
 const checked = f => [f.date, f.seen || '', ...f.items.flatMap(x => [x.added || '', x.done || ''])].sort().pop();
 /* 확인·권장 요청은 선생님이 보고 '안 고쳐도 돼요'를 누를 수 있습니다. 누른 결과는 구글 시트(SITE.judge)에 저장되어 모두에게 보입니다. */
-let KEPT = {};
+let KEPT = {}; try { KEPT = JSON.parse(localStorage.getItem('kept')) || {}; } catch {}
+const setKept = k => { KEPT = k || {}; try { localStorage.setItem('kept', JSON.stringify(KEPT)); } catch {} };
 const kept = x => x.kind !== '필수' && !fixed(x) && x.key in KEPT;
 const open = x => !fixed(x) && !kept(x);
 function status(m) {
@@ -509,7 +510,7 @@ async function judge(b) {
   b.disabled = true; say.textContent = '저장하는 중입니다.';
   const res = await fetch(SITE.judge, {method: 'POST', body: JSON.stringify({key, act: kept(x) ? 'undo' : 'keep', who: `${m.author} ${m.num}`, what: `${x.code} ${todo(x)} (${x.where})`})}).then(r => r.json()).catch(() => null);
   if (!res?.ok) { b.disabled = false; say.textContent = '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'; return; }
-  KEPT = res.kept; await redraw();
+  setKept(res.kept); await redraw();
 }
 async function redraw() {
   const id = d => `${d.closest('[id]').id}|${d.className}`, was = new Map([...view.querySelectorAll('details')].map(d => [id(d), d.open])), y = scrollY, h = location.hash;
@@ -690,7 +691,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
   document.getElementById('foot').textContent = `원고 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;
   addEventListener('hashchange', route); route();
-  if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { KEPT = j.kept || {}; if (Object.keys(KEPT).length && card.hidden) redraw(); }).catch(() => {});
+  if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { const was = JSON.stringify(KEPT); setKept(j.kept); if (JSON.stringify(KEPT) !== was && card.hidden) redraw(); }).catch(() => {});
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
 /* 글씨 크기: 고른 크기를 이 기기에 기억합니다. */
 const sizes = document.getElementById('size');
