@@ -339,8 +339,10 @@ function pair(now, fix, whole) {
 /* 회차: 새로 올린 원고에서 나온 요청은 2차, 3차로 셉니다. 가장 최근 회차에 '새로 추가'를 붙입니다. */
 const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
+/* 피드백 속 “이름”(주소)는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
+const named = h => h.replace(/“([^“”]+)”\((https:\/\/[^\s<>"()]+)\)/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”');
 const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
-  return `<div class="ba"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+  return `<div class="ba"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${named(b)}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
 const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? '<p class="keep must">본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.</p>' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
