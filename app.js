@@ -530,6 +530,7 @@ function spots(x, root) {
   const KIND = /사진|그림|지도|표|박스|설명|본문|문단|부분|질문|답변|영역|제목|원고/, parts = w.split(/,\s*(?![^\[]*\])|(?<=\]|답변|박스|본문)[과와]\s+/).filter(Boolean);
   parts.forEach((t, i) => { const k = parts.slice(i + 1).find(p => KIND.test(p))?.match(/박스|지도|사진|문단/)?.[0]; if (k && !KIND.test(t) && !/^[A-Z]/.test(t)) parts[i] = `${t} ${k}`; });
   for (const t of parts) {
+    if (/^한글 파일의 메모/.test(t) && parts.length > 1) continue; // 메모는 화면에 없으므로 함께 적힌 자리만 봅니다.
     const n = +(t.match(/(\d+)(장|개)/)?.[1] || 0), ks = keys(t.replace(/^.*\[설명\]의?/, '').replace(/박스.*/, m => m.replace(/사진|그림|지도|표/g, '')));
     if (/원고 (맨 )?끝|색인용 용어|다루(고 있)?는 지역/.test(t)) { out.push(end); continue; }
     if (/원고 맨 위/.test(t)) { out.push($('.sheet h1')[0]); continue; }
