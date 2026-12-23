@@ -125,11 +125,11 @@ function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
   const nos = l => l.reduce((s, m) => s + (FB[m.id]?.items || []).filter(kept).length, 0);
-  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 재수정 요청 <strong>${n('redo')}편</strong>, 수정 완료 <strong>${n('done')}편</strong>입니다.${nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <strong>${nos(items)}개</strong>입니다.` : ''}</p>
+  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 재수정 요청 <strong>${n('redo')}편</strong>, 수정 완료 <strong>${n('done')}편</strong>입니다.${nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
   <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}</ul>
   <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 필수와 확인 피드백이 남지 않으면 ‘수정 완료’입니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
   <table><thead><tr><th scope="col">이름</th><th scope="col">수정본 올린 원고</th><th scope="col">원고별 몇 차 수정</th><th scope="col">남은 피드백</th></tr></thead><tbody>${people.map(p => { const l = items.filter(m => m.author === p).sort((a, b) => a.num - b.num);
-    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${STAGE[stage(m)]}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${STAGE[stage(m)]}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<span class="no">안 고침 <b>${nos(l)}</b></span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${STAGE[stage(m)]}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${STAGE[stage(m)]}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<a class="no" href="#kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const rest0 = l => l.reduce((s, m) => s + rest(m).length, 0);
 function whoList(pick, line, none) {
@@ -165,7 +165,13 @@ function chaptersView() {
   ${chapters.map((c, i) => { const l = items.filter(m => m.chapter === c.name);
     return `${i === 0 || chapters[i - 1].book !== c.book ? `<h2 class="chap" id="b${c.book}">${c.book}권 ${c.book === 1 ? '자연·환경편' : '사회·문화편'}</h2>` : ''}<section class="chap" data-chap><h3>${part(c)}. ${esc(c.name)} <span class="soft small">${l.length}편</span></h3><p class="soft">${esc(c.about)}</p><ul class="ms">${l.map(m => row(m)).join('')}</ul></section>`; }).join('')}</section>`;
 }
-function peopleView() { return `<section class="wrap"><h1>사람별 원고</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}</section>`; }
+function peopleView() { return `<section class="wrap"><h1>사람별 원고</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}${SITE.judge ? keptList() : ''}</section>`; }
+/* '안 고쳐도 돼요'를 누른 피드백을 선생님별로 모읍니다. #kept-20은 그 선생님 칸을 펼칩니다. */
+function keptList() {
+  const l = people.map(n => ({n, xs: items.filter(m => m.author === n).sort((a, b) => a.num - b.num).flatMap(m => (FB[m.id]?.items || []).filter(kept).map(x => ({m, x})))})).filter(p => p.xs.length), sum = l.reduce((s, p) => s + p.xs.length, 0);
+  return `<section class="kepts" id="kept"><h2>안 고치기로 한 피드백${sum ? ` ${sum}개` : ''}</h2>${sum ? '<p>선생님이 ‘확인했어요, 안 고쳐도 돼요’를 누른 피드백입니다. 이름을 누르면 펼쳐지고, 피드백을 누르면 그 자리로 갑니다.</p>' : '<p class="soft">아직 없습니다. 선생님이 피드백에서 ‘확인했어요, 안 고쳐도 돼요’를 누르면 여기에 이름별로 모입니다.</p>'}
+  ${l.map(p => `<details id="kept-${people.indexOf(p.n) + 1}"><summary><b>${esc(p.n)}</b> ${p.xs.length}개</summary><ul>${p.xs.map(({m, x}) => `<li><a href="#${person(p.n)}-${m.id}-r${FB[m.id].items.indexOf(x) + 1}">${m.num}번 ${code(x.code)}${esc(todo(x))}</a> <span>${esc(x.kind)} · ${esc(x.where)}</span>${KEPT[x.key] ? `<time>${day(KEPT[x.key])}</time>` : ''}</li>`).join('')}</ul></details>`).join('')}</section>`;
+}
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
 const firstNote = (m, t) => esc(t).replace(/^(\d+)번과 같이/, (x, n) => { const o = items.find(y => y.author === m.author && y.num === +n); return o && o !== m ? `<a href="#m-${o.id}">${esc(tag(o))}번</a>과 같이` : x; });
 function progress(m) {
@@ -638,7 +644,7 @@ async function route() {
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
-  else if (h === 'people') { html = peopleView(); tab = '#people'; }
+  else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (/^rules(-|$)/.test(h)) { html = rulesView(); tab = '#rules'; }
@@ -653,6 +659,7 @@ async function route() {
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
   const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
+  if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
   if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
   const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[3]}(?!\\d)`).test(e.textContent));
