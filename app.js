@@ -111,7 +111,7 @@ function noticeBody(s) {
 }
 /* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. */
 function noticeHtml() {
-  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
+  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').replaceAll('{지역 없는 원고}', items.filter(m => !m.written).length).split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
   if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
   /* 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
