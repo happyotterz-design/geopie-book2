@@ -15,7 +15,8 @@ const setKept = k => { KEPT = k || {}; try { localStorage.setItem('kept', JSON.s
 /* 방장이 공개한 재수정 요청: {p107: [{n: 몇 차 수정본을 보고, at: '2026-12-23 14:05'}]}. 저장 프로그램이 이 기능이 없는 옛 버전이면 null이고, 그때는 data/site.json의 redo를 봅니다. */
 let REDO = null; try { REDO = JSON.parse(localStorage.getItem('redo')); } catch {}
 const setStore = j => { setKept(j.kept); REDO = j.redo || null; try { localStorage.setItem('redo', JSON.stringify(REDO)); } catch {} };
-const must0 = x => x.code === 'D-1' && x.kind === '필수';
+const grave = x => x.kind === '필수' && /꼭 다시 써 주세요\.\n/.test(x.fix); // ‘이렇게’ 첫 줄이 이렇게 끝나면 중대한 오류로 강조합니다.
+const must0 = x => x.code === 'D-1' && x.kind === '필수' || grave(x);
 const kept = x => !fixed(x) && !must0(x) && x.key in KEPT;
 const open = x => !fixed(x) && !kept(x);
 function status(m) {
@@ -351,9 +352,10 @@ const lastTurn = f => Math.max(1, ...f.items.map(turn));
 /* 피드백 속 “이름”(주소)는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
 const named = h => h.replace(/“([^“”]+)”\((https:\/\/[^\s<>"()]+)\)/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”');
 const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
-const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
-  return `<div class="ba"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${named(b)}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
-const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? '<p class="keep must">본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.</p>' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
+const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
+  a = br(a); b = br(grave(x) ? b.replace(/^[^\n]+/, '<strong>$&</strong>') : b);
+  return `<div class="ba${grave(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${named(b)}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
