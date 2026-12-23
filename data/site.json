@@ -56,5 +56,13 @@
     "황영헌": "https://drive.google.com/drive/folders/10CJOf1BfesNFMfn1ebbvfEgfaD9V8e7H"
   },
   "sketch": "https://drive.google.com/drive/folders/1O6QPk_bhtpgi_DyCalqbOBFGUV7Dghhz",
-  "judge": "https://script.google.com/macros/s/AKfycbwy-prlmvhyoyPvZfA0bgmMJw-RVPmaSiV91aVGmaRV-6eLfW4GIXw3hH7u0wOBRCDb/exec"
+  "judge": "https://script.google.com/macros/s/AKfycbwy-prlmvhyoyPvZfA0bgmMJw-RVPmaSiV91aVGmaRV-6eLfW4GIXw3hH7u0wOBRCDb/exec",
+  "redo": {
+    "p8": [
+      {
+        "n": 1,
+        "at": "2026-12-23 11:47"
+      }
+    ]
+  }
 }

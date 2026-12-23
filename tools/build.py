@@ -105,13 +105,14 @@ def boxes(ms):
     return {"boxes": out, "near": [x for x in near if all(key(w) in known for w in x["w"])]}
 
 def uploads():
-    """tools/uploads.txt: 새로 올라온 파일. '김수민 3|2026-12-23' 또는 확인까지 끝났으면 '김수민 3|2026-12-23|확인함'"""
+    """tools/uploads.txt: 새로 올라온 파일. '김수민 3|2026-12-23 14:05' 또는 확인까지 끝났으면 '김수민 3|2026-12-23 14:05|확인함'. 시간은 빼도 됩니다."""
     f = ROOT / "tools/uploads.txt"
     for ln in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
         if ln.strip() and ln[0] != "#":
             who, day, *done = [x.strip() for x in ln.split("|")]
             name, n = who.rsplit(" ", 1)
-            yield name, int(n), datetime.date.fromisoformat(day).isoformat(), bool(done and done[0])
+            at = datetime.datetime.strptime(day, "%Y-%m-%d %H:%M" if " " in day else "%Y-%m-%d")
+            yield name, int(n), at.strftime("%Y-%m-%d"), at.strftime("%Y-%m-%d %H:%M") if " " in day else day, bool(done and done[0])
 
 def day(v):
     """엑셀의 날짜 칸을 2026-12-23 모양으로"""
@@ -162,42 +163,27 @@ def feedback(folder, items, seen):
             out[mid]["seen"] = d
     return out
 
-def redos():
-    """tools/redo.txt: 재수정을 요청한 원고. '김수민 3|1차|2026-12-23 14:05'"""
-    for ln in (ROOT / "tools/redo.txt").read_text(encoding="utf-8").splitlines():
-        if ln.strip() and ln[0] != "#":
-            who, n, at = [x.strip() for x in ln.split("|")]
-            name, num = who.rsplit(" ", 1)
-            yield name, int(num), int(n.rstrip("차")), datetime.datetime.strptime(at, "%Y-%m-%d %H:%M").strftime("%Y-%m-%d %H:%M")
-
 def dump(name, obj):
     (ROOT / "data" / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
 
 if __name__ == "__main__":
     ms = manuscripts(sys.argv[1])
     seen = {}
-    for name, n, d, done in uploads():
+    for name, n, d, at, done in uploads():
         m = next((x for x in ms["items"] if (x["author"], x["num"]) == (name, n)), None)
         if not m:
             print("uploads.txt에서 원고를 찾지 못함:", name, n); continue
         m["uploads"] = sorted({*m["uploads"], d})
         m["again"] = max(m.get("again", ""), d)
         m.setdefault("revs", []).append(d)  # 한 줄이 수정 한 번: 줄 수가 몇 차 수정인지가 됩니다.
+        m.setdefault("revAt", []).append(at)
         ms["asOf"] = max(ms["asOf"], d)
         if done:
             seen[m["id"]] = max(seen.get(m["id"], ""), d)
-    for name, num, n, at in redos():
-        m = next((x for x in ms["items"] if (x["author"], x["num"]) == (name, num)), None)
-        if not m or n > len(m.get("revs", [])):
-            print("redo.txt에서 원고나 차수가 맞지 않음:", name, num, n); continue
-        m.setdefault("redo", []).append({"n": n, "at": at})
     dump("manuscripts.json", ms)
     bx = boxes(ms); dump("boxes.json", bx)
     print("박스", len({(x["m"], x["n"]) for x in bx["boxes"]}), "개")
     fb = feedback(sys.argv[2], ms["items"], seen)
     dump("feedback.json", fb)
-    for m in ms["items"]:
-        if m.get("redo") and m["redo"][-1]["n"] == len(m["revs"]) and not any(x["kind"] != "권장" and not x["state"].startswith("반영") for x in fb[m["id"]]["items"]):
-            print("재수정을 요청했지만 남은 필수·확인이 없음 (피드백을 더 넣어야 목록에 나옵니다):", m["author"], m["num"])
     b = [sum(m["book"] == n for m in ms["items"]) for n in (1, 2)]
     print(len(ms["items"]), "편", b, "/ 피드백", len(fb), "편", sum(len(x["items"]) for x in fb.values()), "건")

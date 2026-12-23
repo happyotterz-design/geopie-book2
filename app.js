@@ -12,6 +12,9 @@ const checked = f => [f.date, f.seen || '', ...f.items.flatMap(x => [x.added || 
    나머지는 선생님이 보고 '안 고쳐도 돼요'를 누를 수 있습니다. 누른 결과는 구글 시트(SITE.judge)에 저장되어 모두에게 보입니다. */
 let KEPT = {}; try { KEPT = JSON.parse(localStorage.getItem('kept')) || {}; } catch {}
 const setKept = k => { KEPT = k || {}; try { localStorage.setItem('kept', JSON.stringify(KEPT)); } catch {} };
+/* 방장이 공개한 재수정 요청: {p107: [{n: 몇 차 수정본을 보고, at: '2026-12-23 14:05'}]}. 저장 프로그램이 이 기능이 없는 옛 버전이면 null이고, 그때는 data/site.json의 redo를 봅니다. */
+let REDO = null; try { REDO = JSON.parse(localStorage.getItem('redo')); } catch {}
+const setStore = j => { setKept(j.kept); REDO = j.redo || null; try { localStorage.setItem('redo', JSON.stringify(REDO)); } catch {} };
 const must0 = x => x.code === 'D-1' && x.kind === '필수';
 const kept = x => !fixed(x) && !must0(x) && x.key in KEPT;
 const open = x => !fixed(x) && !kept(x);
@@ -119,18 +122,55 @@ function noticeHtml() {
 const revs = m => m.revs || [];
 const rest = (m, k) => (FB[m.id]?.items || []).filter(x => open(x) && (!k || x.kind === k));
 const must = m => rest(m).filter(x => x.kind !== '권장');
-/* 재수정 요청: 집필 대표가 요청한 원고만 나옵니다(tools/redo.txt). 다음 수정본이 올라오거나 수정 완료가 되면 빠집니다. */
-const asked2 = m => { const q = m.redo?.at(-1); return q && q.n === revs(m).length ? q : null; };
-const redo = m => asked2(m) && status(m).c === 'wait';
+/* 재수정 요청: 방장이 공개한 원고만 나옵니다. 다음 수정본이 올라오거나 수정 완료가 되면 메인과 개별 안내사항에서 빠지고, 날짜 줄에는 남습니다. */
+const redos = m => (REDO || SITE.redo)?.[m.id] || [];
+const asked2 = m => { const q = redos(m).at(-1); return q && q.n === revs(m).length ? q : null; };
+const redo = m => asked2(m) && must(m).length ? asked2(m) : null;
 const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : redo(m) ? 'redo' : revs(m).length ? 'left' : 'yet';
 const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', left: '고칠 곳 남음', redo: '재수정 요청', done: '수정 완료'};
 const clock = at => { const [d, t] = at.split(' '), [h, n] = t.split(':'); return `${day(d)} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${n}`; };
-/* 수정본 확인: 메뉴에 없는 화면(#check). 올라온 수정본과 남은 피드백을 새것부터 봅니다. */
-function checkView() {
-  const l = items.filter(m => revs(m).length).sort((a, b) => b.again.localeCompare(a.again) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
-  return `<section class="wrap"><h1>수정본 확인</h1><p>피드백을 받은 뒤 수정본이 올라온 원고 <strong>${l.length}편</strong>입니다. 재수정 요청은 요청한 원고만 메인에 나옵니다.</p>
-  ${l.length ? `<div class="board check"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본</th><th scope="col">상태</th><th scope="col">남은 피드백</th></tr></thead><tbody>${l.map(m => `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}</a> <span class="soft small">${esc(m.title)}</span></th><td>${revs(m).length}차 · ${day(m.again)}</td><td>${redo(m) ? `<b class="pin">재수정 요청</b> ${clock(asked2(m).at)}` : STAGE[stage(m)]}</td><td class="left">${rest(m).length ? KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('') : '없음'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="soft">아직 없습니다.</p>'}</section>`;
+/* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
+   누구나 볼 수 있는 내용이고, 공개를 바꿀 때만 비밀번호가 필요합니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
+let leadPw = ''; try { leadPw = sessionStorage.getItem('lead') || ''; } catch {}
+const setPw = v => { leadPw = v; try { v ? sessionStorage.setItem('lead', v) : sessionStorage.removeItem('lead'); } catch {} };
+const upAt = m => m.revAt || revs(m), when = at => at.includes(' ') ? clock(at) : `${day(at)} <span class="soft small">시간 모름</span>`;
+const WHY = {wrong: '비밀번호가 맞지 않습니다.', wait: '비밀번호를 여러 번 틀려서 잠시 막아 두었습니다. 10분 뒤에 다시 해 주세요.', unset: '저장 프로그램에 아직 비밀번호가 정해지지 않았습니다. 8자 이상으로 정해 주세요.'};
+function leadView() {
+  const l = items.filter(m => revs(m).length).sort((a, b) => upAt(b).at(-1).localeCompare(upAt(a).at(-1)) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
+  const ups = l.reduce((s, m) => s + revs(m).length, 0), names = new Set(l.map(m => m.author)).size;
+  const login = !REDO ? '<p class="soft">재수정 요청 공개는 아직 준비 중입니다. 저장 프로그램을 새 버전으로 바꾸면 켤 수 있습니다.</p>'
+    : leadPw ? '<p>재수정 요청을 공개하거나 거둘 수 있습니다. <button type="button" class="btn" data-lock>잠그기</button></p>'
+    : '<form id="leadform"><label for="leadpw">재수정 요청을 공개하려면 비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="current-password" required> <button class="btn">확인</button> <span role="status"></span></form>';
+  const line = m => { const q = asked2(m), f = FB[m.id]?.items || [], left = must(m).length;
+    return `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}번</a><span class="soft small">${esc(m.title)}</span></th>
+    <td><ul>${upAt(m).map((d, i) => `<li><b>${i + 1}차</b> ${when(d)}</li>`).reverse().join('')}</ul></td>
+    <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${STAGE[stage(m)]}</td>
+    <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</td>
+    <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"${REDO && leadPw ? '' : ' disabled'}><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 필수·확인이 없어서 메인에는 나오지 않습니다. 고칠 내용을 먼저 올려야 합니다.'}` : ''}</span></td></tr>`; };
+  return `<section class="wrap"><h1>방장</h1><p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
+  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 사람별 화면에 나옵니다. 끄면 사라지고, 다음 수정본이 올라오거나 수정 완료가 되면 저절로 내려갑니다.</p>${login}
+  ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
+const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
+view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') return; e.preventDefault();
+  const b = e.target.querySelector('button'), say = e.target.querySelector('[role=status]'), pw = document.getElementById('leadpw').value;
+  b.disabled = true; say.textContent = '확인하는 중입니다.';
+  const res = await ask({act: 'check', pw});
+  if (res?.ok) { setPw(pw); setStore(res); return redraw(); }
+  b.disabled = false; say.textContent = WHY[res?.why] || '확인하지 못했습니다. 잠시 뒤에 다시 해 주세요.'; });
+view.addEventListener('click', async e => {
+  if (e.target.closest('[data-lock]')) { setPw(''); return redraw(); }
+  const b = e.target.closest('[data-redo]'); if (!b) return;
+  const m = byId[b.dataset.redo], say = b.nextElementSibling, was = say.innerHTML; b.disabled = true; say.textContent = '저장하는 중입니다.';
+  const res = await ask({act: asked2(m) ? 'close' : 'open', id: m.id, n: revs(m).length, who: `${m.author} ${m.num}`, pw: leadPw});
+  if (res?.ok) { setStore(res); await redraw(); view.querySelector(`[data-redo="${m.id}"]`)?.focus({preventScroll: true}); return; }
+  if (res?.why === 'wrong') { setPw(''); return redraw(); }
+  b.disabled = false; say.innerHTML = `${WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'}<br>${was}`; });
+/* 방장 모드를 켜면 메뉴에 방장 탭이 하나 더 생깁니다. */
+const leadBtn = document.getElementById('leadmode');
+function setLead(on) { leadBtn.setAttribute('aria-pressed', on); document.querySelector('nav a[href="#lead"]').hidden = !on; try { localStorage.setItem('leadmode', on ? '1' : ''); } catch {} }
+try { setLead(localStorage.getItem('leadmode') === '1'); } catch { setLead(false); }
+leadBtn.addEventListener('click', () => { const on = leadBtn.getAttribute('aria-pressed') !== 'true'; setLead(on); if (on) location.hash = 'lead'; else if (location.hash === '#lead') location.hash = 'home'; });
 function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
@@ -153,17 +193,24 @@ const GUIDE = () => [
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 사람별 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 자세히 적고, ' + (SITE.sketch ? `손이나 AI로 간단히 스케치해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '간단히 스케치해 주세요.')]];
+const whoLine = (m, t, at) => `<li><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a><time>${at.includes(' ') ? clock(at) : day(at)}</time><p>${esc(m.title)} <b>${t}</b></p></li>`;
 function redoList() {
-  const l = items.filter(redo).sort((a, b) => asked2(b).at.localeCompare(asked2(a).at));
-  return l.length ? `<ul class="who">${l.map(m => `<li><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a><span>${esc(m.title)}</span><span>필수·확인 ${must(m).length}개</span><time>${clock(asked2(m).at)}</time></li>`).join('')}</ul>` : '<p class="soft">지금은 없습니다. 재수정을 요청하면 이름과 요청한 날짜, 시간이 여기에 나옵니다.</p>';
+  const l = items.filter(redo).sort((a, b) => redo(b).at.localeCompare(redo(a).at));
+  return l.length ? `<ul class="who">${l.map(m => whoLine(m, `필수·확인 ${must(m).length}개`, redo(m).at)).join('')}</ul>` : '<p class="soft">지금은 없습니다. 요청하면 이름과 요청한 시간이 나옵니다.</p>';
+}
+/* 수정본 하나가 한 줄입니다. 새로 올린 여덟 개만 펴 두고 나머지는 접습니다. */
+function upList() {
+  const l = items.flatMap(m => upAt(m).map((at, i) => ({m, at, n: i + 1}))).sort((a, b) => b.at.localeCompare(a.at)), ul = x => `<ul class="who">${x.map(u => whoLine(u.m, `${u.n}차 수정`, u.at)).join('')}</ul>`;
+  return l.length ? ul(l.slice(0, 8)) + (l.length > 8 ? `<details><summary>앞서 올린 수정본 ${l.length - 8}개</summary>${ul(l.slice(8))}</details>` : '') : '<p class="soft">아직 없습니다. 새 파일을 올리면 다음 확인 뒤에 나옵니다.</p>';
 }
 function home() {
   return `<div class="hero"><section class="wrap"><div class="notice"><h1>공지사항</h1>${noticeHtml()}<p class="torules"><a href="#rules">반드시 지켜야 할 공통 규칙 보기</a></p></div>
   ${SITE.on ? `<p class="drive"><a class="btn up" href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드 <small>구글 드라이브</small></a> ${esc(SITE.note)}</p>` : ''}
-  <div class="whos"><section><h2>재수정 요청</h2><p>수정본을 확인한 뒤 한 번 더 고쳐 달라고 요청한 원고입니다. 누르면 고칠 내용으로 갑니다.</p>${redoList()}</section></div>
+  <div class="whos"><section><h2>재수정 요청</h2><p>한 번 더 고쳐 주실 원고입니다. 이름을 누르면 고칠 내용이 나옵니다.</p>${redoList()}</section>
+  <section><h2>수정본 올린 사람</h2><p>수정본을 올린 시간입니다. 새로 올린 것부터 나옵니다.</p>${upList()}</section></div>
   <p class="toboard"><button type="button" class="btn" onclick="document.querySelector('.board').scrollIntoView()">선생님별 전체 수정 현황 보기</button></p>
   <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 고쳐 주세요.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
-  <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#boxes-all">본문 박스</a> 박스에서 다룬 용어를 모아 원고끼리 겹치는 박스를 찾습니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
+  <h3>다른 탭</h3><ul><li><a href="#example">원고 예시</a> 공통 규칙을 모두 지킨 원고의 모습을 봅니다.</li><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#boxes-all">본문 박스</a> 박스에서 다룬 용어를 모아 원고끼리 겹치는 박스를 찾습니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
   ${board()}</section></div>`;
 }
 function chaptersView() {
@@ -192,14 +239,14 @@ function feedbackDays(m) {
   const ev = [];
   more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: o, t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: a, t: '새 피드백', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
   ev.unshift({d: ev.length && firstDay ? firstDay : f.date, t: '피드백', c: 'fb'});
-  (m.redo || []).forEach(q => ev.push({d: q.at, t: '재수정 요청', c: 'fb'}));
+  redos(m).forEach(q => ev.push({d: q.at, t: '재수정 요청', c: 'fb'}));
   if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok', end: 1}); }
   return ev;
 }
 function progress(m) {
   const f = FB[m.id], s = status(m), ev = m.uploads.map((d, i) => ({d, up: revs(m).lastIndexOf(d) + 1, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
   ev.push(...feedbackDays(m));
-  const by = e => (e.d || '9') + (e.end ? 'z' : e.up && m.redo?.some(q => q.at.startsWith(e.d) && q.n < e.up) ? 'y' : ''); ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
+  const by = e => (e.d || '9') + (e.end ? 'z' : e.up && redos(m).some(q => q.at.startsWith(e.d) && q.n < e.up) ? 'y' : ''); ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
   const line = `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? e.d.includes(' ') ? clock(e.d) : day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
   if (!f) return line + '<p class="soft">피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.</p>';
   return `${line}${s.c === 'new' ? '<p style="margin:0">새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.</p>' : ''}${rounds(f)}${f.first && !f.items.some(fixed) ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
@@ -288,10 +335,16 @@ function fixes(m) {
 /* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
 const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length, k = l.filter(kept).length;
   return `<p style="margin:10px 0 0">${all.length > 1 ? `<strong>${i + 1}차 피드백</strong> ` : ''}고칠 곳 ${l.length}개 가운데 <strong>${d}개</strong>를 고쳤${k ? `고, ${k}개는 안 고치기로 했` : ''}습니다.</p><div class="bar"><i style="width:${(d + k) / l.length * 100}%"></i></div>`; }).join('');
+/* 이름 밑의 개별 안내사항: 재수정 요청이 열린 원고마다 한 줄. 메인의 재수정 요청과 같은 자료를 씁니다. */
+const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00'), [h, n] = (t || '').split(':'); return `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})${t ? ` ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${+n ? ` ${+n}분` : ''}` : ''}`; };
+function personal(l) {
+  const q = l.filter(redo); if (!q.length) return '';
+  return `<section class="personal"><h2>[개별 안내사항]</h2><ul>${q.map(m => `<li><p><strong>${longDay(upAt(m).at(-1))}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 새 피드백이 있어 재수정을 요청드립니다.</p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p><a class="btn" href="#${person(m.author)}-${m.id}">${m.num}번 원고 피드백 보기</a></li>`).join('')}</ul></section>`;
+}
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
-  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 마쳤습니다.` : ''} <strong>수정 완료 ${l.length}편 중 ${l.filter(m => status(m).c === 'done').length}편</strong> (마감 12월 30일 수요일)</p>
+  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 마쳤습니다.` : ''} <strong>수정 완료 ${l.length}편 중 ${l.filter(m => status(m).c === 'done').length}편</strong> (마감 12월 30일 수요일)</p>
   ${l.map(m => `<article class="card" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `${fixSummary(m)}<details><summary>수정 요청 자세히 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
@@ -316,7 +369,7 @@ const bookPages = b => ['cover', 'toc', 'how', 'korea', 'world', ...items.filter
 const pageHref = (b, p) => byId[p] ? '#m-' + p : p === 'cover' ? '#book' + b : `#book${b}-${p}`;
 const bold = (t, bs) => { let h = esc(t); for (const b of bs || []) if (b.length > 1 && b.length < t.length * .8) h = h.replace(esc(b), x => `<strong>${x}</strong>`); return h; };
 /* 원고 쪽: data/pages/<id>.json의 블록을 그립니다. 형식은 tools/hwp.py와 tools/pages.py에 있습니다. */
-const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '참고 자료'};
+const PAGE = {photo: '사진', q: '질문', a: '예시 답변', qa: '질문과 예시 답변', body: '본문', box: '박스', tail: '참고 자료', terms: '색인용 용어 설명'};
 const plainText = b => (b.p || []).map(t => t[0]).join('');
 const link = t => esc(t).replace(/https?:\/\/[^\s<>)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 /* 질문 표의 문단: 질문이면 'ask'(앞에 점), 답이면 'ans'(질문 글에 맞춰 들여쓰기). 번호가 붙은 질문은 그대로 둡니다. */
@@ -369,16 +422,17 @@ function boldTerms(m, ps) {
   }
   return out;
 }
-/* 원고 끝의 색인용 용어 설명과 다루는 지역은 책에서 빼고(색인과 지도로 갑니다) 원고 위 작업 칸에 모아 둡니다. 참고 자료는 남깁니다. */
+/* 원고 끝에 적은 것 가운데 색인용 용어 설명은 원고 마지막 쪽(termSheet)에, 다루는 지역은 원고 위 작업 칸에, 참고 자료는 제자리에 보여 줍니다. */
 function splitTail(m) {
-  const work = [], rest = []; let to = rest;
-  for (const b of (PAGES[m.id] || []).filter(p => p.k === 'tail').flatMap(p => p.b)) { if (b.h) to = /색인|위치|지역|표기/.test(plainText(b)) && !/자료/.test(plainText(b)) ? work : rest; to.push(b); }
+  const work = [], rest = [], terms = []; let to = rest;
+  for (const b of (PAGES[m.id] || []).filter(p => p.k === 'tail').flatMap(p => p.b)) { if (b.h) { const t = plainText(b); to = /자료/.test(t) ? rest : /색인/.test(t) ? terms : /위치|지역|표기/.test(t) ? work : rest; } to.push(b); }
   return {work, rest};
 }
 const tailNote = m => { const {work} = splitTail(m);
-  return work.length ? `<details class="tailnote"><summary>원고 끝에 적은 ${m.terms.length ? '색인용 용어 설명' : '지역'} 보기</summary><p class="small">책에서는 원고 끝에 넣지 않습니다. 용어 설명은 <a href="#book${m.book}-index">${m.book}권 색인</a>에, 지역은 지도에 모읍니다.</p>${blocks(m, work)}</details>` : '';
+  return work.length ? `<details class="tailnote"><summary>원고 끝에 적은 지역 보기</summary><p class="small">책에서는 원고 끝에 넣지 않고 지도에 모읍니다.</p>${blocks(m, work)}</details>` : '';
 };
-const noTerms = m => m.terms.length ? '' : '<p class="small" style="margin:6px 0 0"><strong>색인용 용어 설명:</strong> 원고에 아직 없습니다.</p>';
+/* 색인용 용어 칸: 선생님이 빠뜨리지 않게 원고마다 보여 줍니다. 실제 책에서는 권마다 맨 뒤 색인으로 갑니다. */
+const termSheet = m => `<article class="page sheet pg-terms"><h2>${PAGE.terms}</h2><p class="red">실제 책에서는 이 자리가 아니라 책 맨 뒤 색인으로 옮겨집니다.</p>${m.terms.length ? m.terms.map(([w, d]) => `<div class="term"><p><strong>${esc(w)}</strong></p><p>${esc(d)}</p></div>`).join('') : '<p class="empty">아직 없습니다. 원고 끝에 용어와 설명을 적어 주세요.</p>'}<p class="folio">${ref(m)} · ${PAGE.terms}</p></article>`;
 const termNote = m => { const {site, none} = TERMS[m.id] || {site: [], none: []};
   return (site.length ? `<p class="small" style="margin:6px 0 0"><strong>색인용 용어 볼드:</strong> ${esc(site.join(', '))}. 원고 파일에는 아직 굵게 되어 있지 않아 이 화면에서만 굵게 보입니다.</p>` : '')
     + (none.length ? `<p class="small" style="margin:6px 0 0"><strong>본문에 없는 색인용 용어:</strong> ${esc(none.join(', '))}</p>` : ''); };
@@ -388,7 +442,7 @@ function sheets(m, ps) {
   const i = first.slice(0, 3).findIndex(b => b.p && !b.a?.includes('r') && plainText(b).length < 90 && !plainText(b).includes('▲') && (nt(plainText(b)).includes(T) || /^\s*(\[.*\]|Q\..*)\s*$/s.test(plainText(b)) && !/출처/.test(plainText(b))));
   const title = i < 0 ? m.title : plainText(first[i]).replace(/^\s*[[<【]\s*|\s*[\]>】]\s*$/g, '').replace(/^Q\.?\s*/, '').trim();
   ps = ps.map(p => p.k === 'tail' ? {...p, b: splitTail(m).rest} : p).filter(p => p.b.length);
-  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${full(m, asked(title))}</h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
+  return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${full(m, asked(title))}</h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('') + termSheet(m);
 }
 const firstLetter = w => { const c = w.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ'[Math.floor(c / 588)] : 'A–Z·숫자'; };
 const byLetter = ([a], [b]) => (a[0] === 'A') - (b[0] === 'A') || a.localeCompare(b, 'ko');
@@ -423,7 +477,7 @@ function region(where) {
   if (has(/첫 쪽/)) r.push(l => /^(photo|title)$/.test(l.pg));
   if (has(/설명\]|본문|문단/)) r.push(l => l.pg === 'body');
   if (has(/박스/)) r.push(l => l.box);
-  if (has(/원고 끝/)) r.push(l => l.pg === 'tail');
+  if (has(/원고 끝|색인용/)) r.push(l => /^(tail|terms)$/.test(l.pg));
   return r.length ? l => r.some(f => f(l)) : () => true;
 }
 function seek(ls, q) {
@@ -440,7 +494,7 @@ function findText(ls, x) {
   const got = [];
   for (const q of qs) {
     const n = flat(q.replace(/[~▲…]/g, '')).length; if (!n) continue;
-    const every = seek(ls, q), here = every.filter(h => inside(h.l)), end = /^\s*~/.test(q);
+    const every = seek(ls, q).filter(h => h.l.pg !== 'terms' || /원고 끝|색인용/.test(x.where)), here = every.filter(h => inside(h.l)), end = /^\s*~/.test(q);
     const pick = here.length ? here : n > 5 ? every : [];
     if (!pick.length || n < 2 && pick.length > 1 || !all && !end && n < 6 && pick.length > 2 || pick.length > (end ? 60 : 12)) continue;
     got.push(...(all || end || n < 6 ? pick : pick.slice(0, 1)));
@@ -628,7 +682,7 @@ async function judge(b) {
   b.disabled = true; say.textContent = '저장하는 중입니다.';
   const res = await fetch(SITE.judge, {method: 'POST', body: JSON.stringify({key, act: kept(x) ? 'undo' : 'keep', who: `${m.author} ${m.num}`, what: `${x.code} ${todo(x)} (${x.where})`})}).then(r => r.json()).catch(() => null);
   if (!res?.ok) { b.disabled = false; say.textContent = '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'; return; }
-  setKept(res.kept); await redraw();
+  setStore(res); await redraw();
 }
 async function redraw() {
   const id = d => `${d.closest('[id]').id}|${d.className}|${d.firstElementChild.textContent.replace(/\d+개/g, '')}`, was = new Map([...view.querySelectorAll('details')].map(d => [id(d), d.open])), y = scrollY, h = location.hash;
@@ -657,7 +711,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}${noTerms(m)}${tailNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}${tailNote(m)}</div>`;
     page = PAGES[m.id] ? `${fbBar(m)}<div class="sheets" data-m="${m.id}">${sheets(m, PAGES[m.id])}</div>` : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();
@@ -756,6 +810,8 @@ function markFig(n) {
     const x = e.splitText(m.index), k = document.createElement('mark'); x.splitText(m[0].length); x.replaceWith(k); k.append(x);
   }
 }
+/* 원고 예시: data/example.html을 그대로 보여 줍니다. #example-index와 #example-place는 그 안의 자리로 갑니다. */
+let EXAMPLE = '';
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
   const fig = h.match(/^m-(p\d+)-(fig|r|box)(\d+)$/), who = h.match(/^person-(\d+)(?:-(p\d+)(?:-r(\d+))?)?$/); // #m-p141-fig2: 그림 2가 있는 자리로, #m-p107-r3: 세 번째 피드백 요청 자리로, #person-20-p107-r3: 선생님 화면의 그 요청으로
@@ -765,11 +821,12 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
-  else if (h === 'check') { html = checkView(); tab = ''; }
+  else if (h === 'lead') { setLead(true); html = leadView(); tab = '#lead'; }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (/^rules(-|$)/.test(h)) { html = rulesView(); tab = '#rules'; }
+  else if (/^example(-|$)/.test(h)) { EXAMPLE ||= await fetch('data/example.html', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''); if ((location.hash.slice(1) || 'home') !== h) return; html = EXAMPLE || '<p class="wrap">원고 예시를 불러오지 못했습니다. 새로고침해 주세요.</p>'; tab = '#example'; }
   else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
   else html = home();
@@ -780,6 +837,7 @@ async function route() {
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
   const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
+  if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
   if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
@@ -843,7 +901,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
   document.getElementById('foot').textContent = `원고 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;
   addEventListener('hashchange', route); route();
-  if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { const was = JSON.stringify(KEPT); setKept(j.kept); if (JSON.stringify(KEPT) !== was && card.hidden) redraw(); }).catch(() => {});
+  if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { const now = () => JSON.stringify([KEPT, REDO]), was = now(); setStore(j); if (now() !== was && card.hidden && !document.getElementById('leadpw')?.value) redraw(); }).catch(() => {});
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
 /* 글씨 크기: 고른 크기를 이 기기에 기억합니다. 위쪽 메뉴의 글씨는 바뀌지 않아 탭 자리가 그대로입니다. */
 const sizes = document.getElementById('size');
