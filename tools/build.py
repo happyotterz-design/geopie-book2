@@ -135,6 +135,7 @@ if __name__ == "__main__":
             print("uploads.txt에서 원고를 찾지 못함:", name, n); continue
         m["uploads"] = sorted({*m["uploads"], d})
         m["again"] = max(m.get("again", ""), d)
+        m.setdefault("revs", []).append(d)  # 한 줄이 수정 한 번: 줄 수가 몇 차 수정인지가 됩니다.
         ms["asOf"] = max(ms["asOf"], d)
         if done:
             seen[m["id"]] = max(seen.get(m["id"], ""), d)
