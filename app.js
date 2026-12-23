@@ -533,9 +533,16 @@ function seek(ls, q) {
 function findText(ls, x) {
   const inside = region(x.where), all = /전체|곳|\[질문\]과 \[예시 답변\]/.test(x.where), qs = [...x.now.matchAll(/“([^”]+)”/g)].flatMap(m => m[1].split(/\n|\s\/\s/));
   if (!qs.length && flat(x.now).length > 5) qs.push(x.now);
+  /* 표기를 통일해 달라는 요청은 고칠 표기만 띄어쓰기까지 똑같은 것을 찾아, 나온 곳을 모두 표시합니다. */
+  const same = x.code === 'E-3' && /통일/.test(x.fix), good = same ? [...x.fix.split('통일')[0].split(/[.!?]\s/).at(-1).matchAll(/“([^”]+)”/g)].map(m => m[1]) : [];
+  const exact = (h, q) => /\s/.test(q.trim()) === /\s/.test(h.l.at.slice(h.from, h.to).reduce(([t, l, o], [n, p]) => [n, p, o + (l < 0 || t === n && p === l + 1 ? '.' : ' ')], [null, -1, ''])[2]);
   const got = [];
   for (const q of qs) {
     const n = flat(q.replace(/[~▲…]/g, '')).length; if (!n) continue;
+    if (same && n > 1) {
+      if (good.includes(q.trim())) continue;
+      const l = seek(ls, q).filter(h => h.l.pg !== 'terms' && exact(h, q)); if (l.length && l.length <= 20) { got.push(...l); continue; }
+    }
     const every = seek(ls, q).filter(h => h.l.pg !== 'terms' || /원고 끝|색인용/.test(x.where)), here = every.filter(h => inside(h.l)), end = /^\s*~/.test(q);
     const pick = here.length ? here : n > 5 ? every : [];
     if (!pick.length || n < 2 && pick.length > 1 || !all && !end && n < 6 && pick.length > 2 || pick.length > (end ? 60 : 12)) continue;
