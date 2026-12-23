@@ -109,9 +109,9 @@ function noticeBody(s) {
   }
   close(); return out;
 }
-/* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. */
+/* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. 제목 앞에 [고정]을 쓰면 늘 맨 위에 있습니다. */
 function noticeHtml() {
-  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').replaceAll('{지역 없는 원고}', items.filter(m => !m.written).length).split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', t: h[2], b: body.join('\n').trim()}; });
+  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').replaceAll('{지역 없는 원고}', items.filter(m => !m.written).length).split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', pin: /^\[고정\]/.test(h[2]), t: h[2].replace(/^\[고정\]\s*/, ''), b: body.join('\n').trim()}; }).sort((a, b) => b.pin - a.pin);
   if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
   /* 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
@@ -271,13 +271,12 @@ function feedbackDays(m) {
   if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok', end: !redoOpt(m)}); }
   return ev;
 }
+/* 원고가 올라온 날과 피드백, 재수정 요청, 수정 완료를 날짜 차례로 늘어놓은 줄 */
 function progress(m) {
-  const f = FB[m.id], s = status(m), ev = m.uploads.map((d, i) => ({d, up: revs(m).lastIndexOf(d) + 1, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
+  const ev = m.uploads.map((d, i) => ({d, up: revs(m).lastIndexOf(d) + 1, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
   ev.push(...feedbackDays(m));
   const by = e => (e.d || '9') + (e.end ? 'z' : e.up && redos(m).some(q => q.at.startsWith(e.d) && q.n < e.up) ? 'y' : ''); ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
-  const line = `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? e.d.includes(' ') ? clock(e.d) : day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
-  if (!f) return line + '<p class="soft">피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.</p>';
-  return `${line}${s.c === 'new' ? '<p style="margin:0">새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.</p>' : ''}${rounds(f)}${f.first && !f.items.some(fixed) ? `<p><strong>먼저 볼 점</strong> ${firstNote(m, f.first)}</p>` : ''}`;
+  return `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? e.d.includes(' ') ? clock(e.d) : day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
 }
 /* 수정 요청: 항목마다 할 일을 짧은 말로 앞세웁니다. 규칙 이름과 요청 문장에서 고릅니다. */
 const say = {
@@ -338,31 +337,28 @@ function pair(now, fix, whole) {
 /* 회차: 새로 올린 원고에서 나온 요청은 2차, 3차로 셉니다. 가장 최근 회차에 '새로 추가'를 붙입니다. */
 const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
-function fixSummary(m) {
-  const f = FB[m.id]; if (!f) return '';
-  const left = f.items.filter(open), done = f.items.filter(fixed).length, no = f.items.filter(kept);
-  return `<dl class="sum">${KINDS.map(([k, , c]) => {
-    const l = left.filter(x => x.kind === k), g = new Map(); if (!l.length) return '';
-    for (const x of l) { const t = x.code + '|' + todo(x); g.set(t, [...(g.get(t) || []), x]); }
-    return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${codeLink(n[0].code)}<a href="${askLink(m, n[0])}">${esc(todo(n[0]))}${n.length > 1 ? ` <b class="n">${n.length}개</b>` : ''}</a></span>`).join('')}</dd></div>`;
-  }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}${no.length ? `<div class="no"><dt><b>안 고침</b> ${no.length}개</dt><dd>${no.map(x => `<span>${codeLink(x.code)}<a href="${askLink(m, x)}">${esc(todo(x))}</a></span>`).join('')}</dd></div>` : ''}</dl>`;
-}
 const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
 const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? '<p class="keep must">본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.</p>' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
+/* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
-  const top = lastTurn(f), left = f.items.filter(open), no = KINDS.flatMap(([k]) => f.items.filter(x => kept(x) && x.kind === k)), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
-  let n = 0;
-  return KINDS.map(([k, say, c]) => {
-    const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
-    l.sort((a, b) => turn(b) - turn(a));
-    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><h4><i>${++n}</i>${codeLink(x.code)}<a href="${askLink(m, x)}">${esc(todo(x))}</a>${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a></p>${keepBtn(m, x)}</li>`).join('')}</ol></details>`;
-  }).join('') + (no.length ? `<section class="past"><h4>안 고치기로 한 내용 ${no.length}개</h4><p>선생님이 보고 안 고쳐도 된다고 판단한 피드백입니다.</p><ul>${no.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details open><summary>${x.kind} ${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${KEPT[x.key] ? `<time>${day(KEPT[x.key])} 판단</time>` : ''}</summary>${askBody(x)}${keepBtn(m, x)}</details></li>`).join('')}</ul></section>` : '') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
+  const top = lastTurn(f), by = t => KINDS.flatMap(([k]) => f.items.filter(x => t(x) && x.kind === k)), left = by(open), no = by(kept), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
+  const one = x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details class="one"><summary><b>${esc(todo(x))}</b> <span>${esc(x.where)}</span>${open(x) && top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${open(x) && x.state ? ` <em>${esc(x.state)}</em>` : ''}${fixed(x) && x.done ? ` <time>${day(x.done)} 고침</time>` : ''}${kept(x) && KEPT[x.key] ? ` <time>${day(KEPT[x.key])} 판단</time>` : ''}<i>${esc(x.code || '')}</i></summary>
+    <div>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a>${x.code ? ` <a href="#rules-${esc(x.code)}">공통 규칙 ${esc(x.code)} 보기</a>` : ''}</p>${keepBtn(m, x)}</div></details></li>`;
+  const list = (l, c, name, say) => l.length ? `<section class="grp ${c}"><h4>${name} ${l.length}개 <span>${say}</span></h4><ol class="fix">${l.map(one).join('')}</ol></section>` : '';
+  return KINDS.map(([k, say, c]) => list(left.filter(x => x.kind === k).sort((a, b) => turn(b) - turn(a)), c, k, say)).join('')
+    + list(no, 'past', '안 고치기로 한 내용', '선생님이 보고 안 고쳐도 된다고 판단한 피드백입니다') + list(done, 'past', '고친 내용', '');
 }
-/* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
-const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length, k = l.filter(kept).length;
-  return `<p style="margin:10px 0 0">${all.length > 1 ? `<strong>${i + 1}차 피드백</strong> ` : ''}고칠 곳 ${l.length}개 가운데 <strong>${d}개</strong>를 고쳤${k ? `고, ${k}개는 안 고치기로 했` : ''}습니다.</p><div class="bar"><i style="width:${(d + k) / l.length * 100}%"></i></div>`; }).join('');
+/* 선생님 화면의 원고 한 편: 제목, 남은 개수, 먼저 볼 점만 보이고 나머지는 '고칠 내용 보기'를 누르면 나옵니다(인형, 2026-12-23). */
+function brief(m) {
+  const f = FB[m.id], s = status(m), n = f ? f.items.length : 0, d = f ? f.items.filter(fixed).length : 0, k = f ? f.items.filter(kept).length : 0, left = n - d - k;
+  const badge = s.c === 'wait' ? (redo(m) ? '<span class="st wait">재수정 요청</span>' : '') : st(m);
+  const note = [!f ? '피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.' : '', s.c === 'new' ? '새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.' : '',
+    f?.first && !d ? `<b>먼저 볼 점</b> ${firstNote(m, f.first)}` : '', d || k ? `${n}개 중 ${[d && `<b>${d}개 고침</b>`, k && `${k}개는 안 고치기로 함`].filter(Boolean).join(', ')}` : ''].filter(Boolean);
+  return `<article class="card brief" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3><p class="cnt">${badge}${KINDS.filter(([k]) => rest(m, k).length).map(([k, , c]) => `<span class="${c}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</p></div>
+  ${note.map(t => `<p>${t}</p>`).join('')}${f ? `<details class="more"><summary><span class="btn${left ? '' : ' soft'}">${left ? '고칠 내용 보기' : '고친 내용 보기'}</span><span class="btn">접기</span><small>마지막 업로드 ${day(last(m))}</small></summary>${fixes(m)}<details class="days"><summary>올린 날짜와 피드백 날짜 모두 보기</summary>${progress(m)}</details></details>` : `<p class="small soft">마지막 업로드 ${day(last(m))}</p>`}</article>`;
+}
 /* 이름 밑의 개별 안내사항: 재수정 요청이 열린 원고마다 한 줄. 메인의 재수정 요청과 같은 자료를 씁니다. */
 const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00'), [h, n] = (t || '').split(':'); return `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})${t ? ` ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${+n ? ` ${+n}분` : ''}` : ''}`; };
 /* 선생님 한 분에게 남기는 안내: data/answers.md. '## 이름 | 답한 때 | 무엇에 대한 답' 아래에 글을 적습니다. 재수정 요청과 상관없이 지울 때까지 남습니다. */
@@ -387,9 +383,9 @@ function again(l) {
 }
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
-  const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
-  return `<section class="wrap"><p class="small"><a href="#people">내 원고 수정</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 마쳤습니다.` : ''} <strong>수정 완료 ${l.length}편 중 ${l.filter(m => status(m).c === 'done').length}편</strong> (마감 12월 30일 수요일)</p>
-  ${l.map(m => `<article class="card" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `${fixSummary(m)}<details><summary>수정 요청 자세히 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
+  const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num);
+  return `<section class="wrap"><p class="small"><a href="#people">내 원고 수정</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 <strong>수정 완료 ${l.filter(m => status(m).c === 'done').length}편</strong>입니다. 마감은 <strong>12월 30일(수)</strong>입니다.</p>
+  ${l.map(brief).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
 
@@ -755,7 +751,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? `${fbBar(m)}<div class="sheets" data-m="${m.id}">${sheets(m, PAGES[m.id])}</div>` : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();
@@ -884,7 +880,7 @@ async function route() {
   if (h === 'lead') document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
-  if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
+  if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; const one = q ? q.querySelector('details') : c?.querySelector('details'); if (one) one.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
   if (fig?.[2] === 'box') return goBox(m, +fig[3]);
   const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[3]}(?!\\d)`).test(e.textContent));
