@@ -341,8 +341,9 @@ const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
 /* 피드백 속 “이름”(주소)는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
 const named = h => h.replace(/“([^“”]+)”\((https:\/\/[^\s<>"()]+)\)/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”');
+const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
-  return `<div class="ba"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${named(b)}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+  return `<div class="ba"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${named(b)}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
 const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? '<p class="keep must">본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.</p>' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
@@ -440,7 +441,7 @@ function blocks(m, l, ask) {
       const t = b.p.map(([t, bold, c], i) => { if (k === 'ask' && !i) t = t.replace(DOT, ''); const h = link(t).replace(/\n/g, '<br>'); return bold || c ? `<${bold ? 'strong' : 'span'}${c ? ` style="--c:${c}" class="ink"` : ''}>${h}</${bold ? 'strong' : 'span'}>` : h; }).join('');
       return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${cl ? ` class="${cl}"` : ''}>${b.n && !k ? `<i>${esc(b.n)}</i>` : ''}${t}</p>`;
     }
-    if (b.img) return `<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${cap}</figure>`;
+    if (b.img) return `<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${(SITE.blur || []).includes(`${m.id}/${b.img}`) ? '<small class="hid">개인정보라 사이트에서만 잠시 가렸습니다.</small>' : ''}${cap}</figure>`;
     if (!b.tbl) return '';
     if (b.tbl.length === 1 && b.tbl[0].length === 1) return `<div class="box"${b.tbl[0][0].bg ? ` data-bg style="--bgc:${b.tbl[0][0].bg}"` : ''}>${blocks(m, b.tbl[0][0].b, ask)}</div>${cap}`;
     const cols = Math.max(...b.tbl.map(r => r.reduce((n, c) => n + (c.c || 1), 0)));
@@ -975,6 +976,8 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('header').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up"><span class="sm">수정 </span>원고 업로드 <small>구글 드라이브</small></a>`);
   for (const [id, q] of Object.entries(f)) for (const x of q.items) x.key = `${id}:${x.no}`;
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
+  /* ‘이렇게’에서 빈 줄 아래는 꼭 지킬 규정입니다. 따로 떼어 상자로 보여 주고, 제목과 표시 자리를 정할 때는 쓰지 않습니다. */
+  for (const g of Object.values(f)) for (const x of g?.items || []) { const i = x.fix.indexOf('\n\n'); if (i > 0) { x.must = x.fix.slice(i).trim(); x.fix = x.fix.slice(0, i); } }
   items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));
   byId = Object.fromEntries(items.map(x => [x.id, x]));
