@@ -157,7 +157,7 @@ function home() {
   <section><h2>수정본 올린 사람</h2><p>피드백을 받은 뒤 고친 원고를 올린 분들입니다.</p>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 새 파일을 올리면 다음 확인이 끝난 뒤에 이름이 나옵니다.')}</section></div>
   <p class="toboard"><button type="button" class="btn" onclick="document.querySelector('.board').scrollIntoView()">선생님별 전체 수정 현황 보기</button></p>
   <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 고쳐 주세요.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
-  <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
+  <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#boxes-all">본문 박스</a> 박스에서 다룬 용어를 모아 원고끼리 겹치는 박스를 찾습니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
   ${board()}</section></div>`;
 }
 function chaptersView() {
@@ -370,14 +370,14 @@ function sheets(m, ps) {
   ps = ps.map(p => p.k === 'tail' ? {...p, b: splitTail(m).rest} : p).filter(p => p.b.length);
   return ps.map((p, n) => `<article class="page sheet pg-${p.k}">${n ? `<h2>${PAGE[p.k]}</h2>` : `<p class="chapname">${part(chapters.find(c => c.name === m.chapter))}. ${esc(m.chapter)}</p><h1>${full(m, asked(title))}</h1>`}${blocks(m, n ? p.b : p.b.filter((b, j) => j !== i), /^(q|a|qa)$/.test(p.k))}<p class="folio">${ref(m)} · ${PAGE[p.k]}</p></article>`).join('');
 }
+const firstLetter = w => { const c = w.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ'[Math.floor(c / 588)] : 'A–Z·숫자'; };
+const byLetter = ([a], [b]) => (a[0] === 'A') - (b[0] === 'A') || a.localeCompare(b, 'ko');
 function indexData(only) {
   const g = new Map();
   const add = (w, m, d) => { const k = w.replace(/\s/g, '').toLowerCase(); if (!g.has(k)) g.set(k, {w, ms: [], d: ''}); const e = g.get(k); if (!e.ms.includes(m)) e.ms.push(m); if (d && !e.d) e.d = d; };
   for (const m of items) if (!only || m.book === only) { m.terms.forEach(([w, d]) => add(w, m, d)); m.topics.forEach(w => add(w, m)); }
-  const CH = 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ';
-  const key = w => { const c = w.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CH[Math.floor(c / 588)] : 'A–Z·숫자'; };
-  const out = {}; [...g.values()].sort((a, b) => a.w.localeCompare(b.w, 'ko')).forEach(e => (out[key(e.w)] ??= []).push(e));
-  return Object.entries(out).sort(([a], [b]) => (a[0] === 'A') - (b[0] === 'A') || a.localeCompare(b, 'ko'));
+  const out = {}; [...g.values()].sort((a, b) => a.w.localeCompare(b.w, 'ko')).forEach(e => (out[firstLetter(e.w)] ??= []).push(e));
+  return Object.entries(out).sort(byLetter);
 }
 const indexHtml = only => `<div class="idx long">${indexData(only).map(([k, l]) => `<section data-k="${k}"><h2>${k}</h2>${l.map(e => `<div data-w="${esc(e.w + e.d)}"><strong>${esc(e.w)}</strong> ${e.ms.map(m => `<a href="#m-${m.id}" title="${esc(m.title)} (${esc(m.author)})">${only ? short(m) : ref(m)}</a>`).join('')}${e.d ? `<p>${esc(e.d)}</p>` : ''}</div>`).join('')}</section>`).join('')}</div>`;
 /* e북의 피드백 표시: 요청의 '지금 원고'에 따옴표로 적힌 글, 또는 '위치'에 적힌 사진·표·박스·영역을 원고에서 찾아 상자를 두릅니다.
@@ -656,6 +656,35 @@ function indexView(b) {
   return `<section class="wrap"><h1>${name} 색인</h1><div class="tabs">${[0, 1, 2].map(k => `<a href="#index-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? '책 ' + k : '전체'}</a>`).join('')}</div><p>${b ? `책 ${b}에 실리는 원고의 낱말만 모았습니다.` : '두 책의 낱말을 함께 모았습니다. 낱말 옆에 몇 권인지 나옵니다.'} 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b ? name + ' ' : ''}원고는 ${n}편입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData(b).map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml(b)}</section>`;
 }
+/* 본문 박스 보기: #boxes-1, #boxes-2, #boxes-all. 두 편 이상에 나오는 용어가 '겹침'이고, onlySame이면 그것만 보입니다. */
+let BOXES = {boxes: [], near: []}, onlySame = false;
+const wkey = w => w.replace(/\s/g, '').toLowerCase();
+function boxData(b) {
+  const g = new Map();
+  for (const x of BOXES.boxes) { const m = byId[x.m]; if (!m || b && m.book !== b) continue;
+    for (const w of x.w) { const k = wkey(w); if (!g.has(k)) g.set(k, {w, l: []}); g.get(k).l.push({m, x}); } }
+  return [...g.values()].map(e => ({...e, same: new Set(e.l.map(q => q.m)).size > 1})).sort((a, b) => a.w.localeCompare(b.w, 'ko'));
+}
+function boxesView(b) {
+  const l = boxData(b), same = l.filter(e => e.same), by = new Map(l.map(e => [wkey(e.w), e])), near = BOXES.near.filter(n => n.w.every(w => by.has(wkey(w)))), ids = new Set(BOXES.boxes.filter(x => byId[x.m] && (!b || byId[x.m].book === b)).map(x => x.m + x.n)).size;
+  const rows = e => `<ul>${e.l.map(({m, x}) => `<li><a href="#m-${m.id}-box${x.n}"><b>${b ? short(m) : ref(m)}</b> ${esc(m.author)}</a>${wkey(x.t.replace(/\s*[(（].*/, '')) === wkey(e.w.replace(/\s*\(.*/, '')) ? '' : ` <span>박스 제목: ${esc(x.t)}</span>`}</li>`).join('')}</ul>`;
+  const item = e => { const n = near.filter(n => n.w.some(w => wkey(w) === wkey(e.w))); return `<div class="${e.same ? 'same' : ''}" data-w="${esc([e.w, ...e.l.flatMap(({m, x}) => [x.t, m.author, m.title])].join(' '))}"><strong>${esc(e.w)}</strong>${e.same ? ' <em>겹침</em>' : ''}${rows(e)}${n.map(n => `<p>함께 볼 박스: ${esc(n.w.filter(w => wkey(w) !== wkey(e.w)).join(', '))}</p>`).join('')}</div>`; };
+  const g = {}; (onlySame ? same : l).forEach(e => (g[firstLetter(e.w)] ??= []).push(e)); const ks = Object.entries(g).sort(byLetter);
+  return `<section class="wrap boxes"><h1>본문 박스</h1><div class="tabs">${[0, 1, 2].map(k => `<a href="#boxes-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? '책 ' + k : '전체'}</a>`).join('')}</div>
+  <p>${b ? `책 ${b}의` : '두 책의'} 본문 박스 <strong>${ids}개</strong>를 다루는 용어로 모았습니다. 서로 다른 원고 두 편 이상에 나오는 용어는 <strong>${same.length}개</strong>이고 ‘겹침’이라고 표시했습니다. 이름을 누르면 그 박스로 갑니다. 제목이 질문이거나 긴 박스는 다루는 용어를 원고실에서 정하고, 원래 제목을 옆에 적었습니다.</p>
+  <div class="tools"><input type="search" id="find" placeholder="박스 찾기" aria-label="박스 찾기"><button type="button" class="btn" aria-pressed="${onlySame}" data-same>겹치는 박스만 보기</button></div>
+  ${onlySame ? '' : `<div class="jump">${ks.map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div>`}<p id="none" hidden>찾는 박스가 없습니다.</p>
+  ${ks.length ? `<div class="idx${onlySame ? '' : ' long'}">${ks.map(([k, l]) => `<section data-k="${k}"><h2>${k}</h2>${l.map(item).join('')}</section>`).join('')}</div>` : '<p>겹치는 박스가 없습니다.</p>'}
+  ${near.length ? `<h2>내용이 겹칠 수 있는 박스</h2><p>용어는 다르지만 다루는 내용이 비슷해 함께 확인하면 좋은 박스입니다.</p><ul class="near">${near.map(n => `<li><h3>${n.w.map(esc).join(' · ')}</h3><p>${esc(n.why)}</p>${n.w.map(w => rows(by.get(wkey(w)))).join('')}</li>`).join('')}</ul>` : ''}</section>`;
+}
+view.addEventListener('click', e => { if (e.target.closest('[data-same]')) { onlySame = !onlySame; const y = scrollY; route().then(() => { scrollTo(0, y); view.querySelector('[data-same]').focus({preventScroll: true}); }); } });
+/* #m-p107-box2: 그 원고의 두 번째 박스로 갑니다. 제목 글자로 찾습니다. */
+function goBox(m, n) {
+  const t = BOXES.boxes.find(x => x.m === m.id && x.n === n)?.t, k = t && flat(t); if (!k) return;
+  const e = [...view.querySelectorAll('.pg-body .box,.pg-box .box,.pg-body .tbl,.pg-box .tbl')].find(b => flat(words(b)).slice(0, 160).includes(k)); if (!e) return;
+  view.querySelectorAll('.sheet img').forEach(i => i.loading = 'eager'); e.classList.add('found');
+  scrollTo(0, e.getBoundingClientRect().top + scrollY - (narrow.matches ? 180 : 140));
+}
 /* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청(data/requests.json). id가 비면 책 전체에 해당합니다.
    date(추가일)가 처음 모은 날보다 뒤면 '새로 추가'입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
 let ASKS = [];
@@ -707,13 +736,14 @@ function markFig(n) {
 }
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
-  const fig = h.match(/^m-(p\d+)-(fig|r)(\d+)$/), who = h.match(/^person-(\d+)(?:-(p\d+)(?:-r(\d+))?)?$/); // #m-p141-fig2: 그림 2가 있는 자리로, #m-p107-r3: 세 번째 피드백 요청 자리로, #person-20-p107-r3: 선생님 화면의 그 요청으로
+  const fig = h.match(/^m-(p\d+)-(fig|r|box)(\d+)$/), who = h.match(/^person-(\d+)(?:-(p\d+)(?:-r(\d+))?)?$/); // #m-p141-fig2: 그림 2가 있는 자리로, #m-p107-r3: 세 번째 피드백 요청 자리로, #person-20-p107-r3: 선생님 화면의 그 요청으로
   if ((m = byId[fig ? fig[1] : h.slice(2)]) && h.startsWith('m-') || bk) {
     if (m && !PAGES[m.id]) { PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (PAGES[m.id]) TERMS[m.id] = boldTerms(m, PAGES[m.id]); if (location.hash.slice(1) !== h) return; }
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
+  else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
   else if (/^rules(-|$)/.test(h)) { html = rulesView(); tab = '#rules'; }
@@ -731,6 +761,7 @@ async function route() {
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
   if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
+  if (fig?.[2] === 'box') return goBox(m, +fig[3]);
   const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[3]}(?!\\d)`).test(e.textContent));
   if (at) { const f = at.closest('figure') || at, img = [...view.querySelectorAll('.sheet img')]; img.forEach(i => i.loading = 'eager'); f.classList.add('here'); markFig(fig[3]); f.scrollIntoView({block: 'center'}); }
 }
@@ -777,7 +808,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { hideTip(); closeCard(); }
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), ...['notice.md', 'data/how.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, notice, how]) => {
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), ...['notice.md', 'data/how.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, notice, how]) => {
+  BOXES = bx;
   HOW = how; ASKS = asks;
   CODES = c;
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up">수정 원고 업로드 <small>구글 드라이브</small></a>`);

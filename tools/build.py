@@ -65,6 +65,45 @@ def manuscripts(xlsx):
                     "regionBy": src, "regions": regs, "terms": terms.get(cur, [])})
     return {"asOf": "2026-12-22", "chapters": [{"book": int(b[0]), "name": c, "about": a} for b, c, a in chapters], "items": out}
 
+def text(b):
+    """문단이나 표 하나의 글"""
+    return "".join(x[0] for x in b.get("p", [])) or " ".join(text(x) for r in b.get("tbl", []) for c in r for x in c["b"])
+
+def boxes(ms):
+    """본문과 박스 쪽의 박스 제목을 모읍니다. 용어 묶기는 tools/boxes.txt를 따릅니다. 한 박스에 [제목]이 여러 개면 모두 적습니다."""
+    key = lambda t: re.sub(r"[^0-9a-z가-힣]", "", t.lower())
+    bare = lambda t: re.sub(r"^[\s\[<［]+(?!참고\])|[\s\]>］]+$", "", t).strip() if not t.startswith("[참고]") else t
+    terms, skip, near = {}, set(), []
+    for ln in (ROOT / "tools/boxes.txt").read_text(encoding="utf-8").splitlines():
+        if not ln.strip() or ln[0] == "#":
+            continue
+        a, b, *why = ln.split("|")
+        if a == "-": skip.add(key(b))
+        elif a == "=": near.append({"w": b.split(";"), "why": why[0]})
+        else: terms[key(a)] = b.split(";")
+    out = []
+    for m in ms["items"]:
+        n = 0
+        for p in json.loads((ROOT / f"data/pages/{m['id']}.json").read_text(encoding="utf-8")):
+            for b in p["b"] if p["k"] in ("body", "box") else []:
+                if "tbl" not in b:
+                    continue
+                one, ls = len(b["tbl"]) == 1 == len(b["tbl"][0]), [text(x).strip() for x in b["tbl"][0][0]["b"]]
+                ls = [x for x in ls if x]
+                # 첫 줄은 짧으면 괄호가 없어도 제목입니다. 여러 칸인 표는 [제목]이 있을 때만 박스로 봅니다.
+                ts = [bare(x) for i, x in enumerate(ls) if len(x) < 75 and (re.match(r"[\[<［]", x) if i or not one else True)]
+                ts = [t for t in ts if key(t) not in skip]
+                if not ts and one and not any(key(bare(x)) in skip for x in ls[:1]):
+                    print("제목이 없는 박스 (tools/boxes.txt 확인):", m["author"], m["num"], (ls or ["글 없음"])[0][:40])
+                n += bool(ts)
+                for t in ts:
+                    w = terms.get(key(t)) or [re.sub(r"\s*[(（].*", "", t)]
+                    if key(t) not in terms and (len(w[0]) > 14 or "?" in t):
+                        print("용어를 정할 박스 (tools/boxes.txt에 추가):", m["author"], m["num"], t)
+                    out.append({"m": m["id"], "n": n, "t": t, "w": w})
+    known = {key(w) for x in out for w in x["w"]}
+    return {"boxes": out, "near": [x for x in near if all(key(w) in known for w in x["w"])]}
+
 def uploads():
     """tools/uploads.txt: 새로 올라온 파일. '김수민 3|2026-12-23' 또는 확인까지 끝났으면 '김수민 3|2026-12-23|확인함'"""
     f = ROOT / "tools/uploads.txt"
@@ -140,6 +179,8 @@ if __name__ == "__main__":
         if done:
             seen[m["id"]] = max(seen.get(m["id"], ""), d)
     dump("manuscripts.json", ms)
+    bx = boxes(ms); dump("boxes.json", bx)
+    print("박스", len({(x["m"], x["n"]) for x in bx["boxes"]}), "개")
     fb = feedback(sys.argv[2], ms["items"], seen)
     dump("feedback.json", fb)
     b = [sum(m["book"] == n for m in ms["items"]) for n in (1, 2)]
