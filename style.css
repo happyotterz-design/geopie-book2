@@ -201,3 +201,4 @@ figure>.fbtag,.box>.fbtag{margin:0 4px 8px 0}td>.fbtag{display:table;margin:6px 
 .nw{white-space:nowrap}
 .sketch{margin:12px 0 16px}.ask-add.sketch .btn{gap:6px;background:var(--panel);color:var(--pin);border:3px solid var(--pin)}.sketch strong{color:var(--pin);font-weight:800}
 @media(max-width:860px){body:has(#fbcard:not([hidden])){padding-bottom:56vh}}
+.keep{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.keep .btn{border:2px solid var(--k,var(--ink));color:var(--k,var(--ink));font-weight:700;min-height:44px}.keep .btn:hover{background:var(--k,var(--ink));color:var(--bg)}.keep .btn:disabled{opacity:.5}.past .keep .btn{color:var(--ink);border-color:var(--line)}

@@ -107,6 +107,7 @@ def feedback(folder, items, seen):
             if mid:
                 it = dict(zip(["kind", "rule", "where", "now", "fix", "why", "state", "memo"], [x or "" for x in r[3:11]]))
                 it["state"] = str(it["state"]).strip()
+                it["no"] = str(r[0]).strip()
                 it["rule"] = re.sub(r"^[A-Z]-\d+\s*", "", it["rule"])
                 n = re.search(r"\d+", str(r[at["round"]] or "")) if "round" in at else None
                 if n and int(n[0]) > 1:

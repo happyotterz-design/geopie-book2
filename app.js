@@ -8,10 +8,14 @@ const last = m => m.uploads[m.uploads.length - 1];
 /* 처리 칸이 '반영'으로 시작하면 고친 것입니다. 새 파일을 올린 뒤 아직 확인하지 않았으면 'new'입니다. */
 const fixed = x => /^반영/.test(x.state);
 const checked = f => [f.date, f.seen || '', ...f.items.flatMap(x => [x.added || '', x.done || ''])].sort().pop();
+/* 확인·권장 요청은 선생님이 보고 '안 고쳐도 돼요'를 누를 수 있습니다. 누른 결과는 구글 시트(SITE.judge)에 저장되어 모두에게 보입니다. */
+let KEPT = {};
+const kept = x => x.kind !== '필수' && !fixed(x) && x.key in KEPT;
+const open = x => !fixed(x) && !kept(x);
 function status(m) {
   const f = FB[m.id];
   if (!f) return {c: 'none', t: '피드백 준비 중', n: 0, d: 0};
-  const n = f.items.length, d = f.items.filter(fixed).length;
+  const n = f.items.length, d = f.items.filter(x => !open(x)).length;
   if (last(m) > checked(f)) return {c: 'new', t: '수정본 확인 중', n, d};
   if (d >= n) return {c: 'done', t: '수정 완료', n, d};
   return {c: 'wait', t: d ? `남은 곳 ${n - d}개` : `고칠 곳 ${n}개`, n, d};
@@ -107,7 +111,7 @@ function noticeHtml() {
   return list.slice(0, 8).map(one).join('') + (list.length > 8 ? `<details class="old"><summary>지난 공지 ${list.length - 8}개</summary>${list.slice(8).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 추가 피드백(2차부터)이 남은 사람과, 피드백 뒤에 수정본을 올린 사람. 추가 피드백을 다 고치면 목록에서 빠집니다. */
-const more = m => (FB[m.id]?.items || []).filter(x => turn(x) > 1 && !fixed(x));
+const more = m => (FB[m.id]?.items || []).filter(x => turn(x) > 1 && open(x));
 function whoList(pick, line, none) {
   const l = people.map(n => ({n, ms: items.filter(m => m.author === n && pick(m))})).filter(x => x.ms.length).map(x => ({...x, ...line(x)})).sort((a, b) => b.d.localeCompare(a.d));
   return l.length ? `<ul class="who">${l.map(x => `<li><a href="#${person(x.n)}">${esc(x.n)}</a><span>${x.t}</span><time>${day(x.d)}</time></li>`).join('')}</ul>` : `<p class="soft">${none}</p>`;
@@ -119,7 +123,7 @@ const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 �
 /* 메인의 사용법. 순서대로 따라 하면 되고, 각 단계에서 바로 그 탭으로 갑니다. */
 const GUIDE = () => [
   ['내 피드백 보기', '사람별 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
-  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.'],
+  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 확인과 권장은 직접 판단해서 고치지 않아도 되면 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시와 오후 8시 무렵 확인합니다. 고친 것은 ‘고친 내용’으로 내려가고, e북도 새 원고로 바뀝니다.'],
@@ -211,28 +215,29 @@ const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
 function fixSummary(m) {
   const f = FB[m.id]; if (!f) return '';
-  const left = f.items.filter(x => !fixed(x)), done = f.items.length - left.length;
+  const left = f.items.filter(open), done = f.items.filter(fixed).length, no = f.items.filter(kept).length;
   return `<dl class="sum">${KINDS.map(([k, , c]) => {
     const l = left.filter(x => x.kind === k), g = new Map(); if (!l.length) return '';
     for (const x of l) { const t = x.code + '|' + todo(x); g.set(t, [...(g.get(t) || []), x]); }
     return `<div class="${c}"><dt><b>${k}</b> ${l.length}개</dt><dd>${[...g].map(([t, n]) => `<span>${codeLink(n[0].code)}<a href="${askLink(m, n[0])}">${esc(todo(n[0]))}${n.length > 1 ? ` <b class="n">${n.length}개</b>` : ''}</a></span>`).join('')}</dd></div>`;
-  }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}</dl>`;
+  }).join('')}${done ? `<div class="ok"><dt><b>고침</b> ${done}개</dt><dd>목록 아래에 흐리게 모아 두었습니다.</dd></div>` : ''}${no ? `<div class="ok"><dt><b>안 고침</b> ${no}개</dt><dd>선생님이 보고 안 고치기로 했습니다.</dd></div>` : ''}</dl>`;
 }
 const askBody = (x, open) => { const [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   return `<div class="ba"><div><b>지금</b><p>${a}</p></div><div><b>이렇게</b><p>${b}</p></div></div>${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+const keepBtn = (m, x) => !SITE.judge || x.kind === '필수' || fixed(x) ? '' : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
-  const top = lastTurn(f), left = f.items.filter(x => !fixed(x)), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
+  const top = lastTurn(f), left = f.items.filter(open), no = f.items.filter(kept), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
   let n = 0;
   return KINDS.map(([k, say, c]) => {
     const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
     l.sort((a, b) => turn(b) - turn(a));
-    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><h4><i>${++n}</i>${codeLink(x.code)}<a href="${askLink(m, x)}">${esc(todo(x))}</a>${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a></p></li>`).join('')}</ol></details>`;
-  }).join('') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
+    return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><h4><i>${++n}</i>${codeLink(x.code)}<a href="${askLink(m, x)}">${esc(todo(x))}</a>${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a></p>${keepBtn(m, x)}</li>`).join('')}</ol></details>`;
+  }).join('') + (no.length ? `<section class="past"><h4>안 고치기로 한 내용 ${no.length}개</h4><ul>${no.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${KEPT[x.key] ? `<time>${day(KEPT[x.key])} 판단</time>` : ''}</summary>${askBody(x)}${keepBtn(m, x)}</details></li>`).join('')}</ul></section>` : '') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
 }
 /* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
-const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length;
-  return `<p style="margin:10px 0 0">${all.length > 1 ? `<strong>${i + 1}차</strong> ` : ''}고칠 곳 ${l.length}개 가운데 <strong>${d}개</strong>를 고쳤습니다.</p><div class="bar"><i style="width:${d / l.length * 100}%"></i></div>`; }).join('');
+const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length, k = l.filter(kept).length;
+  return `<p style="margin:10px 0 0">${all.length > 1 ? `<strong>${i + 1}차</strong> ` : ''}고칠 곳 ${l.length}개 가운데 <strong>${d}개</strong>를 고쳤${k ? `고, ${k}개는 안 고치기로 했` : ''}습니다.</p><div class="bar"><i style="width:${(d + k) / l.length * 100}%"></i></div>`; }).join('');
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
@@ -435,7 +440,7 @@ const tagOf = (x, i) => `<button type="button" class="fbtag ${kindOf(x)}" data-r
 function placeMarks(m, root) {
   const lost = [];
   (FB[m.id]?.items || []).forEach((x, i) => {
-    if (fixed(x)) return;
+    if (!open(x)) return;
     const ls = lines(root), hits = findText(ls, x), bl = hits.length ? [] : [...new Set(findBlock(root, x).filter(Boolean))];
     if (!hits.length && !bl.length) return void lost.push(i);
     bl.forEach((e, n) => {
@@ -463,7 +468,7 @@ function setMarks(on) {
   closeCard(); view.querySelector('.read')?.classList.toggle('clean', !on);
   view.querySelectorAll('[data-marks]').forEach(b => { b.setAttribute('aria-checked', on); b.querySelector('b').textContent = on ? '켜짐' : '꺼짐'; });
 }
-const asksLeft = m => (FB[m.id]?.items || []).filter(x => !fixed(x)).length;
+const asksLeft = m => (FB[m.id]?.items || []).filter(open).length;
 const askLink = (m, x) => `#m-${m.id}-r${FB[m.id].items.indexOf(x) + 1}`;
 const fbBar = m => asksLeft(m) ? `<div class="fbbar"><button type="button" role="switch" aria-checked="${showFb}" data-marks>피드백 표시 <b>${showFb ? '켜짐' : '꺼짐'}</b></button><a href="#${person(m.author)}-${m.id}"><span class="who">${esc(m.author)} 선생님 </span>피드백 목록</a></div>` : '';
 const lostList = (m, lost) => lost.length ? `<section class="fblost"><h2>원고 전체에 대한 피드백 요청 ${lost.length}개</h2><p class="small">원고의 한 곳에 표시하기 어려운 요청입니다. 누르면 고칠 내용이 나옵니다.</p><ul>${lost.map(i => { const x = FB[m.id].items[i]; return `<li><button type="button" class="${kindOf(x)}" data-r="${i}">${code(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span></button></li>`; }).join('')}</ul></section>` : '';
@@ -479,7 +484,7 @@ function openCard(m, i, spot) {
   const x = FB[m.id].items[i], by = askAt(i), all = [...view.querySelectorAll('.fblost [data-r],.sheets .fbtag')].map(e => +e.dataset.r), at = all.indexOf(i), step = (d, t) => `<button type="button" class="btn" data-step="${all[at + d] ?? ''}"${all[at + d] === undefined ? ' disabled' : ''}>${t}</button>`;
   const spots = view.querySelectorAll(`.sheets .fb.a[data-r=" ${i} "]`).length;
   closeCard(); card.className = kindOf(x);
-  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}${spots > 1 ? ` · 원고에 표시된 곳 ${spots}군데` : ''}</p>${askBody(x, true)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
+  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small"><b>${esc(x.kind)}</b> ${esc(x.where)}${spots > 1 ? ` · 원고에 표시된 곳 ${spots}군데` : ''}</p>${askBody(x, true)}${keepBtn(m, x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
   const r = spot || by.getBoundingClientRect(), h = card.offsetHeight, w = card.offsetWidth, top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 4;
@@ -498,11 +503,26 @@ function goMark(m, i) {
   const box = [...view.querySelectorAll('.sheets [data-r]')].find(e => e.dataset.r.includes(` ${i} `)) || by, y = Math.min(box.getBoundingClientRect().top, by.getBoundingClientRect().top);
   scrollTo(0, y + scrollY - (narrow.matches ? 180 : 190)); openCard(m, i);
 }
+/* 누르면 저장한 뒤 화면을 다시 그립니다. 펼쳐 둔 칸과 보던 자리는 그대로 둡니다. */
+async function judge(b) {
+  const key = b.dataset.keep, m = byId[key.split(':')[0]], x = FB[m.id].items.find(q => q.key === key), say = b.nextElementSibling;
+  b.disabled = true; say.textContent = '저장하는 중입니다.';
+  const res = await fetch(SITE.judge, {method: 'POST', body: JSON.stringify({key, act: kept(x) ? 'undo' : 'keep', who: `${m.author} ${m.num}`, what: `${x.code} ${todo(x)} (${x.where})`})}).then(r => r.json()).catch(() => null);
+  if (!res?.ok) { b.disabled = false; say.textContent = '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'; return; }
+  KEPT = res.kept; await redraw();
+}
+async function redraw() {
+  const id = d => `${d.closest('[id]').id}|${d.className}`, was = new Map([...view.querySelectorAll('details')].map(d => [id(d), d.open])), y = scrollY, h = location.hash;
+  if (/-r\d+$/.test(h)) history.replaceState(null, '', h.replace(/-r\d+$/, ''));
+  await route(); view.querySelectorAll('details').forEach(d => { if (was.has(id(d))) d.open = was.get(id(d)); }); scrollTo(0, y);
+}
+addEventListener('click', e => { const b = e.target.closest?.('[data-keep]'); if (b) judge(b); });
 card.addEventListener('click', e => { const s = e.target.closest('[data-step]'); if (s) goMark(byId[view.querySelector('.sheets').dataset.m], +s.dataset.step); else if (e.target.closest('[data-close]')) closeCard(); });
 view.addEventListener('click', e => {
   if (e.target.closest('[data-marks]')) return setMarks(!showFb);
   const a = e.target.closest('a'); if (a && showFb && e.target.closest('.sheets .fb')) e.preventDefault(); // 표시된 인터넷 주소는 링크 대신 설명을 띄웁니다.
   else if (a) { if (a.hash === location.hash && /-r\d+$/.test(a.hash)) { e.preventDefault(); route(); } return; }
+  if (e.target.closest('[data-keep]')) return;
   const r = e.target.closest('.fblost [data-r],.sheets [data-r]');
   if (!r || !showFb) return closeCard();
   /* 여러 줄에 걸친 글이면 누른 그 줄, 사진이나 박스면 누른 점을 기준으로 합니다. */
@@ -662,6 +682,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   HOW = how; ASKS = asks;
   CODES = c;
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up">수정 원고 업로드 <small>구글 드라이브</small></a>`);
+  for (const [id, q] of Object.entries(f)) for (const x of q.items) x.key = `${id}:${x.no}`;
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));
@@ -669,10 +690,11 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
   document.getElementById('foot').textContent = `패들렛 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;
   addEventListener('hashchange', route); route();
+  if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { KEPT = j.kept || {}; if (Object.keys(KEPT).length && card.hidden) redraw(); }).catch(() => {});
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
 /* 글씨 크기: 고른 크기를 이 기기에 기억합니다. */
 const sizes = document.getElementById('size');
 function setSize(v) { document.documentElement.dataset.size = v; sizes.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === v)); }
 sizes.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSize(b.value); try { localStorage.setItem('size', b.value); } catch {} });
-let kept; try { kept = localStorage.getItem('size'); } catch {}
-setSize(['s', 'm', 'l', 'xl'].includes(kept) ? kept : 'm');
+let size; try { size = localStorage.getItem('size'); } catch {}
+setSize(['s', 'm', 'l', 'xl'].includes(size) ? size : 'm');
