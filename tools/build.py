@@ -7,6 +7,7 @@
 """
 import sys, json, re, glob, datetime, difflib, pathlib
 import openpyxl
+import times
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 norm = lambda s: re.sub(r"[^0-9A-Za-z가-힣]", "", str(s or "")).lower()
@@ -211,5 +212,6 @@ if __name__ == "__main__":
     print("박스", len({(x["m"], x["n"]) for x in bx["boxes"]}), "개")
     fb = feedback(sys.argv[2], ms["items"], seen)
     dump("feedback.json", fb)
+    times.update()
     b = [sum(m["book"] == n for m in ms["items"]) for n in (1, 2)]
     print(len(ms["items"]), "편", b, "/ 피드백", len(fb), "편", sum(len(x["items"]) for x in fb.values()), "건")

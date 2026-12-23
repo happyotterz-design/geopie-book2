@@ -2,9 +2,9 @@ const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = f => fetch('data/' + f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let CODES, SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
+let TIMES = {}, CODES, SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
 
-const last = m => m.uploads[m.uploads.length - 1];
+const last = m => { const d = m.uploads.at(-1), t = (m.revAt || []).at(-1); return t?.startsWith(d) ? t : d; }; // 시각을 알면 시각까지
 /* 처리 칸이 '반영'으로 시작하면 고친 것입니다. 새 파일을 올린 뒤 아직 확인하지 않았으면 'new'입니다. */
 const fixed = x => /^반영/.test(x.state);
 const checked = f => [f.date, f.seen || '', ...f.items.flatMap(x => [x.added || '', x.done || ''])].sort().pop();
@@ -22,7 +22,7 @@ function status(m) {
   const f = FB[m.id];
   if (!f) return {c: 'none', t: '피드백 준비 중', n: 0, d: 0};
   const n = f.items.length, d = f.items.filter(x => !open(x)).length;
-  if (last(m) > checked(f)) return {c: 'new', t: '수정본 확인 중', n, d};
+  if (m.uploads.at(-1) > checked(f)) return {c: 'new', t: '수정본 확인 중', n, d};
   /* 필수와 확인이 남지 않으면 '수정 완료'입니다. 권장은 남아 있어도 되고, 안 고쳐도 된다고 누른 것은 세지 않습니다. */
   const k = must(m).length;
   if (!k) return {c: 'done', t: '수정 완료', n, d};
@@ -41,7 +41,7 @@ const ref = m => `${m.book}권 ${short(m)}`;
 const full = (m, t = m.title) => `<span class="tt">${m.k}. ${esc(t).replace(/([’”)」])(?=[가-힣])/g, '$1\u2060')}</span><span class="sub">${place(m)} <span class="by">${esc(m.author)}</span></span>`;
 const place = m => m.place ? ` <span class="place">(${esc(m.place)})</span>` : '';
 const tag = m => `${m.author} ${m.num}`;
-const row = m => `<li><a class="row" href="#m-${m.id}"><b class="t">${full(m)}</b><span class="d small soft">${day(last(m))}</span>${st(m)}</a></li>`;
+const row = m => `<li><a class="row" href="#m-${m.id}"><b class="t">${full(m)}</b><span class="d small soft">${stampOf(last(m))}</span>${st(m)}</a></li>`;
 const person = n => 'person-' + (people.indexOf(n) + 1);
 const nameList = cur => `<ul class="names">${people.map(n => `<li><a href="#${person(n)}"${n === cur ? ' aria-current="page"' : ''}>${esc(n)} <span>${items.filter(m => m.author === n).length}편</span></a></li>`).join('')}</ul>`;
 
@@ -134,6 +134,10 @@ const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : re
 const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', left: '고칠 곳 남음', redo: '재수정 요청', done: '수정 완료'};
 const stageText = m => STAGE[stage(m)] + (stage(m) === 'done' && redoOpt(m) ? ', 재수정 요청(권장)' : '');
 const clock = at => { const [d, t] = at.split(' '), [h, n] = t.split(':'); return `${day(d)} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${n}`; };
+const stampOf = at => at.includes(' ') ? clock(at) : day(at);
+/* 피드백을 더하고 고친 시각(data/times.json). 엑셀의 날짜와 다르면 날짜만 씁니다. */
+const timeOf = (x, k, d) => { const t = TIMES[x.key]?.[k]; return d && t?.startsWith(d) ? t : d; };
+const addedAt = x => timeOf(x, 'a', x.added), doneAt = x => timeOf(x, 'd', x.done);
 /* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
    비밀번호를 넣어야 열립니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
 let leadPw = ''; try { leadPw = sessionStorage.getItem('lead') || ''; } catch {}
@@ -253,7 +257,7 @@ function peopleView() { return `<section class="wrap"><h1>내 원고 수정</h1>
 function keptList() {
   const l = people.map(n => ({n, xs: items.filter(m => m.author === n).sort((a, b) => a.num - b.num).flatMap(m => (FB[m.id]?.items || []).filter(kept).map(x => ({m, x})))})).filter(p => p.xs.length), sum = l.reduce((s, p) => s + p.xs.length, 0);
   return `<section class="kepts" id="kept"><h2>안 고치기로 한 피드백${sum ? ` ${sum}개` : ''}</h2>${sum ? '<p>선생님이 ‘확인했어요, 안 고쳐도 돼요’를 누른 피드백입니다. 이름을 누르면 펼쳐지고, 피드백을 누르면 그 자리로 갑니다.</p>' : '<p class="soft">아직 없습니다. 선생님이 피드백에서 ‘확인했어요, 안 고쳐도 돼요’를 누르면 여기에 이름별로 모입니다.</p>'}
-  ${l.map(p => `<details id="kept-${people.indexOf(p.n) + 1}"><summary><b>${esc(p.n)}</b> ${p.xs.length}개</summary><ul>${p.xs.map(({m, x}) => `<li><a href="#${person(p.n)}-${m.id}-r${FB[m.id].items.indexOf(x) + 1}">${m.num}번 ${code(x.code)}${esc(todo(x))}</a> <span>${esc(x.kind)} · ${esc(x.where)}</span>${KEPT[x.key] ? `<time>${day(KEPT[x.key])}</time>` : ''}</li>`).join('')}</ul></details>`).join('')}</section>`;
+  ${l.map(p => `<details id="kept-${people.indexOf(p.n) + 1}"><summary><b>${esc(p.n)}</b> ${p.xs.length}개</summary><ul>${p.xs.map(({m, x}) => `<li><a href="#${person(p.n)}-${m.id}-r${FB[m.id].items.indexOf(x) + 1}">${m.num}번 ${code(x.code)}${esc(todo(x))}</a> <span>${esc(x.kind)} · ${esc(x.where)}</span>${KEPT[x.key] ? `<time>${stampOf(KEPT[x.key])}</time>` : ''}</li>`).join('')}</ul></details>`).join('')}</section>`;
 }
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
 const firstNote = (m, t) => esc(t).replace(/^(\d+)번과 같이/, (x, n) => { const o = items.find(y => y.author === m.author && y.num === +n); return o && o !== m ? `<a href="#m-${o.id}">${esc(tag(o))}번</a>과 같이` : x; });
@@ -263,20 +267,25 @@ function feedbackDays(m) {
   const f = FB[m.id]; if (!f) return [];
   const l = f.items.filter(x => x.kind !== '권장'), at = x => x.added || '', end = x => fixed(x) ? x.done || '' : kept(x) ? KEPT[x.key] || '' : null;
   const firstDay = f.items.map(at).sort()[0] || '', more = [...new Set(l.map(at))].filter(a => a > firstDay).sort();
+  const first = d => { const t = f.items.filter(x => at(x) === d).map(addedAt).filter(t => t?.includes(' ')).sort()[0]; return t || d; };
+  const ended = o => { const t = o && l.filter(x => end(x) === o).map(x => fixed(x) ? doneAt(x) : KEPT[x.key]); return t && t.length && t.every(v => v.includes(' ')) ? t.sort().pop() : o; }; // 그날 고친 시각을 다 알 때만
   const over = xs => { const e = xs.map(end); return !e.length || e.includes(null) ? null : e.includes('') ? '' : e.sort().pop(); };
   const ev = [];
-  more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: o, t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: a, t: '새 피드백', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
-  ev.unshift({d: ev.length && firstDay ? firstDay : f.date, t: '피드백', c: 'fb'});
+  more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: ended(o), t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: first(a), t: '새 피드백', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
+  ev.unshift({d: firstDay || f.date, t: '피드백', c: 'fb'});
   redos(m).forEach(q => ev.push({d: q.at, t: q === redo(m) && redoOpt(m) ? '재수정 요청(권장)' : '재수정 요청', c: 'fb'}));
-  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok', end: !redoOpt(m)}); }
+  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: ended(o) || '', t: '수정 완료', c: 'ok', end: !redoOpt(m)}); }
   return ev;
 }
 /* 원고가 올라온 날과 피드백, 재수정 요청, 수정 완료를 날짜 차례로 늘어놓은 줄 */
 function progress(m) {
-  const ev = m.uploads.map((d, i) => ({d, up: revs(m).lastIndexOf(d) + 1, t: revs(m).includes(d) ? `${revs(m).lastIndexOf(d) + 1}차 수정` : i ? '다시 올림' : '처음 올림'}));
+  const ev = m.uploads.filter(d => !revs(m).includes(d)).map((d, i) => ({d, t: i ? '다시 올림' : '처음 올림'}));
+  ev.push(...upAt(m).map((d, i) => ({d, up: i + 1, t: `${i + 1}차 수정`})));
   ev.push(...feedbackDays(m));
-  const by = e => (e.d || '9') + (e.end ? 'z' : e.up && redos(m).some(q => q.at.startsWith(e.d) && q.n < e.up) ? 'y' : ''); ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0); // 날짜를 모르는 완료는 맨 뒤에 둡니다.
-  return `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? e.d.includes(' ') ? clock(e.d) : day(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
+  /* 시각이 있으면 시각 차례. 날짜만 알면 그날 맨 앞, 수정 완료는 그날 맨 뒤에 둡니다. */
+  const by = e => !e.d ? '9' : e.d.includes(' ') ? e.d : e.d + (e.c === 'ok' ? ' 99' : e.up && redos(m).some(q => q.at.startsWith(e.d) && q.n < e.up) ? ' 98' : ' 00');
+  ev.sort((a, b) => by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0);
+  return `<ol class="line">${ev.map(e => `<li${e.c ? ` class="${e.c}"` : ''}><strong>${e.d ? stampOf(e.d) : e.t}</strong>${e.d ? e.t : ''}</li>`).join('')}</ol>`;
 }
 /* 수정 요청: 항목마다 할 일을 짧은 말로 앞세웁니다. 규칙 이름과 요청 문장에서 고릅니다. */
 const say = {
@@ -349,7 +358,7 @@ const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? '<p class="k
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
   const top = lastTurn(f), by = t => KINDS.flatMap(([k]) => f.items.filter(x => t(x) && x.kind === k)), left = by(open), no = by(kept), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
-  const one = x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details class="one"><summary><b>${esc(todo(x))}</b> <span>${esc(x.where)}</span>${open(x) && top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${open(x) && x.state ? ` <em>${esc(x.state)}</em>` : ''}${fixed(x) && x.done ? ` <time>${day(x.done)} 고침</time>` : ''}${kept(x) && KEPT[x.key] ? ` <time>${day(KEPT[x.key])} 판단</time>` : ''}<i>${esc(x.code || '')}</i></summary>
+  const one = x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details class="one"><summary><b>${esc(todo(x))}</b> <span>${esc(x.where)}</span>${open(x) && top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + stampOf(addedAt(x)) : ''}</em>` : ''}${open(x) && x.state ? ` <em>${esc(x.state)}</em>` : ''}${fixed(x) && x.done ? ` <time>${stampOf(doneAt(x))} 고침</time>` : ''}${kept(x) && KEPT[x.key] ? ` <time>${stampOf(KEPT[x.key])} 판단</time>` : ''}<i>${esc(x.code || '')}</i></summary>
     <div>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a>${x.code ? ` <a href="#rules-${esc(x.code)}">공통 규칙 ${esc(x.code)} 보기</a>` : ''}</p>${keepBtn(m, x)}</div></details></li>`;
   const list = (l, c, name, say) => l.length ? `<section class="grp ${c}"><h4>${name} ${l.length}개 <span>${say}</span></h4><ol class="fix">${l.map(one).join('')}</ol></section>` : '';
   const all = (t, c, l) => `<p class="${c}">${l.map(k => `<button type="button" class="btn" data-all="${k}">${t[k]}</button>`).join('')}</p>`, name = ['전체 닫기', '전체 펼치기'];
@@ -363,7 +372,7 @@ function brief(m) {
   const note = [!f ? '피드백을 준비하고 있습니다. 나오면 이 자리에 표시됩니다.' : '', s.c === 'new' ? '새로 올린 원고를 확인하고 있습니다. 끝나면 고친 곳과 새 요청이 여기에 나옵니다.' : '',
     f?.first && !d ? `<b>먼저 볼 점</b> ${firstNote(m, f.first)}` : '', d || k ? `${n}개 중 ${[d && `<b>${d}개 고침</b>`, k && `${k}개는 안 고치기로 함`].filter(Boolean).join(', ')}` : ''].filter(Boolean);
   return `<article class="card brief${s.c !== 'new' && redo(m) ? ' again' : ''}" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3><p class="cnt">${badge}${KINDS.filter(([k]) => rest(m, k).length).map(([k, , c]) => `<span class="${c}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</p></div>
-  ${note.map(t => `<p>${t}</p>`).join('')}${f ? `<details class="more"><summary><span class="btn${left ? '' : ' soft'}">${left ? '고칠 내용 보기' : '고친 내용 보기'}</span><span class="btn">접기</span><small>마지막 업로드 ${day(last(m))}</small></summary>${fixes(m)}<details class="days"><summary>올린 날짜와 피드백 날짜 모두 보기</summary>${progress(m)}</details></details>` : `<p class="small soft">마지막 업로드 ${day(last(m))}</p>`}</article>`;
+  ${note.map(t => `<p>${t}</p>`).join('')}${f ? `<details class="more"><summary><span class="btn${left ? '' : ' soft'}">${left ? '고칠 내용 보기' : '고친 내용 보기'}</span><span class="btn">접기</span><small>마지막 업로드 ${stampOf(last(m))}</small></summary>${fixes(m)}<details class="days"><summary>올린 날짜와 피드백 날짜 모두 보기</summary>${progress(m)}</details></details>` : `<p class="small soft">마지막 업로드 ${stampOf(last(m))}</p>`}</article>`;
 }
 /* 이름 밑의 개별 안내사항: 재수정 요청이 열린 원고마다 한 줄. 메인의 재수정 요청과 같은 자료를 씁니다. */
 const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00'), [h, n] = (t || '').split(':'); return `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})${t ? ` ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${+n ? ` ${+n}분` : ''}` : ''}`; };
@@ -783,7 +792,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${stampOf(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}</div>`;
     page = PAGES[m.id] ? `${fbBar(m)}<div class="sheets" data-m="${m.id}">${sheets(m, PAGES[m.id])}</div>` : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();
@@ -968,14 +977,14 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { hideTip(); closeCard(); }
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), ...['notice.md', 'data/how.md', 'data/answers.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, notice, how, answers]) => {
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), get('times.json').catch(() => ({})), ...['notice.md', 'data/how.md', 'data/answers.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, tm, notice, how, answers]) => {
   ANSWERS = answers;
   BOXES = bx;
   HOW = how; ASKS = asks;
   CODES = c;
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('header').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up"><span class="sm">수정 </span>원고 업로드 <small>구글 드라이브</small></a>`);
   for (const [id, q] of Object.entries(f)) for (const x of q.items) x.key = `${id}:${x.no}`;
-  D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
+  TIMES = tm; D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   /* ‘이렇게’에서 빈 줄 아래는 꼭 지킬 규정입니다. 따로 떼어 상자로 보여 주고, 제목과 표시 자리를 정할 때는 쓰지 않습니다. */
   for (const g of Object.values(f)) for (const x of g?.items || []) { const i = x.fix.indexOf('\n\n'); if (i > 0) { x.must = x.fix.slice(i).trim(); x.fix = x.fix.slice(0, i); } }
   items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
