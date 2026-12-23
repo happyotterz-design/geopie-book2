@@ -26,9 +26,9 @@ function status(m) {
   /* 필수와 확인이 남지 않으면 '수정 완료'입니다. 권장은 남아 있어도 되고, 안 고쳐도 된다고 누른 것은 세지 않습니다. */
   const k = must(m).length;
   if (!k) return {c: 'done', t: '수정 완료', n, d};
-  return {c: 'wait', t: asked2(m) ? `재수정 요청 ${k}개` : `고칠 곳 ${n - d}개`, n, d};
+  return {c: 'wait', t: asked2(m) ? `재수정 요청 ${rest(m).length}개` : `고칠 곳 ${n - d}개`, n, d};
 }
-const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
+const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>${s.c === 'done' && redoOpt(m) ? '<span class="st wait">재수정 요청(권장)</span>' : ''}`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
    ref는 '1권 Ⅰ-3', full은 첫 줄 '3. 제목', 둘째 줄 '(지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 내 원고 수정 화면과 원고 화면에만 씁니다. */
 /* 제목은 모두 물음표 하나로 끝냅니다. '무슨 색일까?: 달빛 시리즈'처럼 물음표 뒤에 부제가 있으면 그대로 둡니다. */
@@ -122,12 +122,17 @@ function noticeHtml() {
 const revs = m => m.revs || [];
 const rest = (m, k) => (FB[m.id]?.items || []).filter(x => open(x) && (!k || x.kind === k));
 const must = m => rest(m).filter(x => x.kind !== '권장');
-/* 재수정 요청: 방장이 공개한 원고만 나옵니다. 다음 수정본이 올라오거나 수정 완료가 되면 메인과 개별 안내사항에서 빠지고, 날짜 줄에는 남습니다. */
+/* 재수정 요청: 방장이 공개한 원고만 나옵니다. 권장만 남은 원고도 됩니다.
+   끄거나, 다음 수정본이 올라오거나, 남은 피드백이 하나도 없으면 메인과 개별 안내사항에서 빠지고, 날짜 줄에는 남습니다.
+   권장만으로 요청한 원고(redoOpt)는 수정 완료 그대로 두고 '재수정 요청(권장)'을 옆에 덧붙입니다. */
 const redos = m => (REDO || SITE.redo)?.[m.id] || [];
 const asked2 = m => { const q = redos(m).at(-1); return q && q.n === revs(m).length ? q : null; };
-const redo = m => asked2(m) && must(m).length ? asked2(m) : null;
+const redo = m => rest(m).length ? asked2(m) : null;
+const redoOpt = m => !must(m).length && !!redo(m);
+const counts = m => KINDS.filter(([k]) => rest(m, k).length).map(([k]) => `${k} ${rest(m, k).length}개`).join(', ');
 const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : redo(m) ? 'redo' : revs(m).length ? 'left' : 'yet';
 const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', left: '고칠 곳 남음', redo: '재수정 요청', done: '수정 완료'};
+const stageText = m => STAGE[stage(m)] + (stage(m) === 'done' && redoOpt(m) ? ', 재수정 요청(권장)' : '');
 const clock = at => { const [d, t] = at.split(' '), [h, n] = t.split(':'); return `${day(d)} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${n}`; };
 /* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
    비밀번호를 넣어야 열립니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
@@ -139,14 +144,14 @@ function leadView() {
   if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="off" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
   const l = items.filter(m => revs(m).length).sort((a, b) => upAt(b).at(-1).localeCompare(upAt(a).at(-1)) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
   const ups = l.reduce((s, m) => s + revs(m).length, 0), names = new Set(l.map(m => m.author)).size;
-  const line = m => { const q = asked2(m), f = FB[m.id]?.items || [], left = must(m).length;
+  const line = m => { const q = asked2(m), f = FB[m.id]?.items || [], left = rest(m).length;
     return `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}번</a><span class="soft small">${esc(m.title)}</span></th>
     <td><ul>${upAt(m).map((d, i) => `<li><b>${i + 1}차</b> ${when(d)}</li>`).reverse().join('')}</ul></td>
-    <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${STAGE[stage(m)]}</td>
+    <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${stageText(m)}</td>
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</td>
-    <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 필수·확인이 없어서 메인에는 나오지 않습니다. 고칠 내용을 먼저 올려야 합니다.'}` : ''}</span></td></tr>`; };
+    <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 피드백이 없어서 아직 메인에 나오지 않습니다. 고칠 내용이 올라오면 저절로 나옵니다.'}` : ''}</span></td></tr>`; };
   return `<section class="wrap"><h1>방장</h1><p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
-  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 끄면 사라지고, 다음 수정본이 올라오거나 수정 완료가 되면 저절로 내려갑니다.</p>
+  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있고, 이때 ‘수정 완료’는 그대로 둡니다. 끄면 사라지고, 다음 수정본이 올라오면 저절로 내려갑니다.</p>
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
@@ -175,11 +180,11 @@ function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
   const nos = l => l.reduce((s, m) => s + (FB[m.id]?.items || []).filter(kept).length, 0);
-  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 재수정 요청 <strong>${n('redo')}편</strong>, 수정 완료 <strong>${n('done')}편</strong>입니다.${nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
-  <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}</ul>
+  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 수정 완료 <strong>${n('done')}편</strong>, 재수정 요청 <strong>${items.filter(redo).length}편</strong>입니다.${items.some(redoOpt) ? ` 재수정 요청 가운데 ${items.filter(redoOpt).length}편은 권장만 남아 수정 완료에도 들어 있습니다.` : ''}${nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
+  <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}${items.some(redoOpt) ? '<li><i class="done opt"></i>수정 완료, 재수정 요청(권장)</li>' : ''}</ul>
   <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 필수와 확인 피드백이 남지 않으면 ‘수정 완료’입니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
   <table><thead><tr><th scope="col">이름</th><th scope="col">수정본 올린 원고</th><th scope="col">원고별 몇 차 수정</th><th scope="col">남은 피드백</th></tr></thead><tbody>${people.map(p => { const l = items.filter(m => m.author === p).sort((a, b) => a.num - b.num);
-    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${STAGE[stage(m)]}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${STAGE[stage(m)]}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<a class="no" href="#kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}${stage(m) === 'done' && redoOpt(m) ? ' opt' : ''}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${stageText(m)}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${stageText(m)}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<a class="no" href="#kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const rest0 = l => l.reduce((s, m) => s + rest(m).length, 0);
 const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
@@ -199,7 +204,7 @@ const whoLine = (m, t, at) => `<li><span><a href="#${person(m.author)}-${m.id}">
 const rollList = (l, name) => `<div class="roll" tabindex="0" role="group" aria-label="${name}"><ul class="who">${l.join('')}</ul></div>`;
 function redoList() {
   const l = items.filter(redo).sort((a, b) => redo(b).at.localeCompare(redo(a).at));
-  return l.length ? rollList(l.map(m => whoLine(m, `필수·확인 ${must(m).length}개`, redo(m).at)), '재수정 요청 목록') : '<p class="soft">지금은 없습니다. 요청하면 이름과 요청한 시간이 나옵니다.</p>';
+  return l.length ? rollList(l.map(m => whoLine(m, counts(m), redo(m).at)), '재수정 요청 목록') : '<p class="soft">지금은 없습니다. 요청하면 이름과 요청한 시간이 나옵니다.</p>';
 }
 /* 수정본 하나가 한 줄입니다. */
 function upList() {
@@ -275,8 +280,8 @@ function feedbackDays(m) {
   const ev = [];
   more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: o, t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: a, t: '새 피드백', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
   ev.unshift({d: ev.length && firstDay ? firstDay : f.date, t: '피드백', c: 'fb'});
-  redos(m).forEach(q => ev.push({d: q.at, t: '재수정 요청', c: 'fb'}));
-  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok', end: 1}); }
+  redos(m).forEach(q => ev.push({d: q.at, t: q === redo(m) && redoOpt(m) ? '재수정 요청(권장)' : '재수정 요청', c: 'fb'}));
+  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: o || '', t: '수정 완료', c: 'ok', end: !redoOpt(m)}); }
   return ev;
 }
 function progress(m) {
@@ -375,7 +380,12 @@ const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x
 const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00'), [h, n] = (t || '').split(':'); return `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})${t ? ` ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${+n ? ` ${+n}분` : ''}` : ''}`; };
 function personal(l) {
   const q = l.filter(redo); if (!q.length) return '';
-  return `<section class="personal"><h2>[개별 안내사항]</h2><ul>${q.map(m => `<li><p><strong>${longDay(upAt(m).at(-1))}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 새 피드백이 있어 재수정을 요청드립니다.</p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p><a class="btn" href="#${person(m.author)}-${m.id}">${m.num}번 원고 피드백 보기</a></li>`).join('')}</ul></section>`;
+  const up = m => longDay(upAt(m).at(-1)), same = q.every(m => up(m) === up(q[0])), go = m => `#${person(m.author)}-${m.id}`;
+  const note = q.some(redoOpt) ? `<p class="opt">${q.every(redoOpt) ? '' : '권장만 있는 원고는 '}‘수정 완료’ 그대로입니다. 권장은 고치시거나 ‘안 고쳐도 돼요’를 눌러 주세요.</p>` : '';
+  if (q.length === 1) { const [m] = q; return `<section class="personal"><h2>[개별 안내사항]</h2><p><strong>${up(m)}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 피드백이 있어 재수정을 요청드립니다. <strong>${counts(m)}</strong></p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p>${note}<a class="btn" href="${go(m)}">${m.num}번 원고 피드백 보기</a></section>`; }
+  /* 여러 편이면 원고마다 두 줄로 줄여 적습니다. */
+  return `<section class="personal"><h2>[개별 안내사항]</h2><p>${same ? `<strong>${up(q[0])}</strong>에 올리신` : '올리신'} 원고 <strong>${q.length}편</strong>의 재수정을 요청드립니다. 원고를 누르면 고칠 내용이 나옵니다.</p>${note}
+  <ul>${q.map(m => `<li><a href="${go(m)}">${m.num}번 ${esc(m.title)}</a> <b>${counts(m)}</b><p class="small">${same ? '' : `<span>올린 시간 ${up(m)}</span> `}<span>요청 시간 ${longDay(redo(m).at)}</span></p></li>`).join('')}</ul></section>`;
 }
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
