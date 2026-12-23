@@ -127,13 +127,13 @@ const GUIDE = () => [
   ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 확인과 권장은 직접 판단해서 고치지 않아도 되면 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
-  ['결과 확인하기', '매일 오전 8시와 오후 8시 무렵 확인합니다. 고친 것은 ‘고친 내용’으로 내려가고, e북도 새 원고로 바뀝니다.'],
+  ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 메인의 ‘수정본 올린 사람’에 이름이 나옵니다. 고친 것은 ‘고친 내용’으로 내려가고, e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 자세히 적고, ' + (SITE.sketch ? `손이나 AI로 간단히 스케치해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '간단히 스케치해 주세요.')]];
 function home() {
   return `<div class="hero"><section class="wrap"><div class="notice"><h1>공지사항</h1>${noticeHtml()}<p class="torules"><a href="#rules">반드시 지켜야 할 공통 규칙 보기</a></p></div>
   ${SITE.on ? `<p class="drive"><a class="btn up" href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드 <small>구글 드라이브</small></a> ${esc(SITE.note)}</p>` : ''}
   <div class="whos"><section><h2>추가 피드백 있는 사람</h2>${whoList(m => more(m).length, x => ({d: x.ms.flatMap(m => more(m).map(q => q.added || FB[m.id].date)).sort().pop(), t: `고칠 곳 ${x.ms.reduce((n, m) => n + more(m).length, 0)}개`}), '아직 없습니다. 수정본을 확인한 뒤 새로 고칠 곳이 있으면 이름이 나옵니다.')}</section>
-  <section><h2>수정본 올린 사람</h2>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 피드백을 받은 뒤 새 파일을 올리면 이름이 나옵니다.')}</section></div>
+  <section><h2>수정본 올린 사람</h2>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 새 파일을 올리면 다음 확인이 끝난 뒤에 이름이 나옵니다.')}</section></div>
   <div class="guide"><h2>원고실 사용법</h2><p>1차 수정은 2026년 12월 말까지입니다.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
   <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div></section></div>`;
 }
