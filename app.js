@@ -92,7 +92,7 @@ function mapSvg(kr, ps, plain, half) {
 /* 규칙과 공지 글: [글자](#m-p141)이나 [글자](https://…)는 링크, **글자**는 굵게, 줄바꿈은 그대로 */
 const rich = t => t.split(/(\[[^\]]+\]\((?:#[\w-]+|https:\/\/[^\s)]+)\))/).map((s, i) => { if (!(i % 2)) return link(s); const [, a, u] = s.match(/^\[(.+)\]\((.+)\)$/); return `<a href="${esc(u)}"${u[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${esc(a)}</a>`; }).join('').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 /* 그림 번호 규칙의 설명과 예시. 규칙 문장은 codes.json에 있습니다. */
-const CAPTION = '한 군데라도 번호로 가리키면 그 원고의 사진, 그림, 표에 모두 번호를 붙입니다. [번호 예시: 유동한 선생님 원고의 그림 2](#m-p141-fig2)';
+const CAPTION = '한 군데라도 번호로 가리키면 그 원고의 사진, 그림, 표에 모두 번호를 붙입니다. [번호를 붙인 원고 보기](#m-p141-fig2)';
 /* 공지 본문: '1.'이나 '-'로 시작하는 줄은 들여쓴 목록, 그 아래 줄은 같은 항목, '▲'나 '>'로 시작하는 줄은 예시 상자, 빈 줄은 문단 나눔 */
 function noticeBody(s) {
   let out = '', list = '', li = false, p = [];
@@ -195,7 +195,7 @@ const GUIDE = () => [
   ['내 피드백 보기', '‘내 원고 수정’ 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
   ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
-  ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
+  ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “장인형 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 자세히 적고, ' + (SITE.sketch ? `손이나 AI로 간단히 스케치해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '간단히 스케치해 주세요.')]];
 /* 최근 24시간 안이면 NEW. at은 한국 시간이고, 화면을 그릴 때마다 지금 시각과 견줍니다. */
@@ -212,20 +212,26 @@ function upList() {
   return l.length ? rollList(l.map(u => whoLine(u.m, `${u.n}차 수정`, u.at)), '수정본 올린 목록') : '<p class="soft">아직 없습니다. 새 파일을 올리면 다음 확인 뒤에 나옵니다.</p>';
 }
 /* 다섯 줄까지만 보이고, 여섯 줄부터는 천천히 위로 돌아 처음으로 이어집니다.
-   마우스를 올리거나 만지거나 키보드로 들어가면 멈추고 직접 넘길 수 있습니다. 움직임 줄이기를 켠 기기에서는 돌지 않습니다. */
+   기기에서 움직임 줄이기(윈도우의 애니메이션 효과 끄기)를 켰으면 미끄러지지 않고 3초마다 한 줄씩 바뀝니다.
+   마우스를 올리거나 만지거나 키보드로 들어가면 멈추고 직접 넘길 수 있고, '멈춤' 단추를 누르면 다시 누를 때까지 멈춥니다. */
 const ROLL = 5, still = matchMedia('(prefers-reduced-motion:reduce)');
+let halt = false; try { halt = localStorage.getItem('rollstop') === '1'; } catch {}
+const haltText = () => document.querySelectorAll('.rollbtn').forEach(b => { b.textContent = halt ? '▶ 움직이기' : '❚❚ 멈춤'; });
 function roll(box) {
   const ul = box.firstElementChild; if (ul.children.length <= ROLL) return box.removeAttribute('tabindex');
   const fit = () => { box.style.height = ul.children[ROLL].offsetTop - ul.children[0].offsetTop + 'px'; };
   fit(); new ResizeObserver(fit).observe(ul);
-  if (still.matches) return;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'rollbtn'; box.before(btn); haltText();
+  btn.addEventListener('click', () => { halt = !halt; try { localStorage.setItem('rollstop', halt ? '1' : ''); } catch {} haltText(); });
   const copy = ul.cloneNode(true); copy.inert = true; copy.setAttribute('aria-hidden', 'true'); box.append(copy);
-  let at = 0, was = 0, rest = 0; const hold = () => { rest = performance.now() + 4000; };
+  let at = 0, was = 0, rest = 0, turn = performance.now(); const hold = () => { rest = performance.now() + 4000; };
   ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'keydown'].forEach(k => box.addEventListener(k, hold, {passive: true}));
   (function step(now) {
     if (!box.isConnected) return;
     const len = copy.offsetTop - ul.offsetTop, move = Math.min(now - was, 100) * .02; was = now; // 1초에 20픽셀
-    if (now < rest || box.matches(':hover,:focus-within')) at = box.scrollTop; else at += move;
+    if (halt || now < rest || box.matches(':hover,:focus-within')) { at = box.scrollTop; turn = now; }
+    else if (!still.matches) at += move;
+    else if (now - turn > 3000) { turn = now; const tops = [...ul.children].map(li => li.offsetTop - ul.offsetTop); at = tops.find(t => t > box.scrollTop + 2) ?? len; }
     if (at >= len) at -= len;
     if (Math.abs(box.scrollTop - at) >= 1) box.scrollTop = at;
     requestAnimationFrame(step);
@@ -836,7 +842,7 @@ function asksView() {
   <ol class="asks">${l.map(line).join('')}</ol>`;
   if (!SITE.ask) return `<section class="wrap"><h1>요청 사항</h1>${list}</section>`;
   return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener"><span aria-hidden="true">+</span> 요청 사항 추가하기</a> <span>누르면 구글 시트가 새 창으로 열립니다. <strong>마지막 줄 바로 아래 빈 줄</strong>에 적어 주세요. 아래 표에 바로 적어도 됩니다.</span></p>
-  ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 되도록 원하는 부분을 <strong>강조해서 자세히</strong> 적어 주시고, 손이나 AI로 <strong>간단히 스케치해서</strong> 이 폴더에 올려 주세요.<br>파일 이름: <strong>(이소연) 원고2_요청11</strong></span></p>` : ''}
+  ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 되도록 원하는 부분을 <strong>강조해서 자세히</strong> 적어 주시고, 손이나 AI로 <strong>간단히 스케치해서</strong> 이 폴더에 올려 주세요.<br>파일 이름: <strong>(장인형) 원고2_요청11</strong></span></p>` : ''}
   <iframe class="gsheet" src="${esc(SITE.ask)}?rm=minimal" title="요청 사항 구글 시트" allow="clipboard-read; clipboard-write"></iframe>
   <details><summary>원고로 바로 가는 요청 목록 ${l.length}개</summary><p class="soft">시트를 옮겨 적은 목록이라 새로 적은 요청은 다음 확인 때 나옵니다. 제목을 누르면 그 원고가 열립니다.</p>${list}</details></section>`;
 }
