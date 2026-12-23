@@ -537,7 +537,7 @@ function bookView(b, p) {
   let page, stamp = '';
   if (m) {
     const f = FB[m.id], s = status(m);
-    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · 패들렛 ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}${noTerms(m)}${tailNote(m)}</div>`;
+    stamp = `<div class="stamp"><div class="head"><span><strong>${ref(m)}</strong> · ${m.again ? '구글 드라이브' : '패들렛'} ${day(last(m))} 파일</span>${st(m)}</div>${f ? `<details><summary>${s.d ? `고친 곳 ${s.d}개, 남은 곳 ${s.n - s.d}개` : `고칠 곳 ${s.n}개`} 확인하기</summary>${fixSummary(m)}${fixes(m)}</details>` : ''}<p class="small" style="margin:6px 0 0"><a href="#${person(m.author)}">${esc(m.author)} 선생님 원고 모두 보기</a> (피드백 엑셀 번호: ${esc(tag(m))})</p>${termNote(m)}${noTerms(m)}${tailNote(m)}</div>`;
     page = PAGES[m.id] ? `${fbBar(m)}<div class="sheets" data-m="${m.id}">${sheets(m, PAGES[m.id])}</div>` : '<article class="page"><p>원고를 불러오지 못했습니다. 새로고침해 주세요.</p></article>';
   } else if (p === 'toc') page = `<article class="page"><h1>목차</h1><ul class="contents"><li><a href="#book${b}-how"><span>사진을 보고 어떻게 질문할까요?</span></a></li><li><a href="#book${b}-korea"><span>이 책이 다루는 곳</span></a></li></ul>${cs.map(c => `<h2>${part(c)}. ${esc(c.name)}</h2><ul class="contents">${items.filter(x => x.chapter === c.name).map(x => `<li><a href="#m-${x.id}"><span>${full(x)}</span></a></li>`).join('')}</ul>`).join('')}</article>`;
   else if (p === 'how') page = howPages();
@@ -688,7 +688,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   chapters.forEach(c => items.filter(m => m.chapter === c.name).forEach((m, i) => m.k = i + 1));
   byId = Object.fromEntries(items.map(x => [x.id, x]));
   people = [...new Set(items.map(x => x.author))].sort((a, b) => a.localeCompare(b, 'ko'));
-  document.getElementById('foot').textContent = `패들렛 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;
+  document.getElementById('foot').textContent = `원고 업로드 ${day(d.asOf)} 기준입니다. 지도: Natural Earth, 통계청 행정구역 경계(2018).`;
   addEventListener('hashchange', route); route();
   if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { KEPT = j.kept || {}; if (Object.keys(KEPT).length && card.hidden) redraw(); }).catch(() => {});
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });

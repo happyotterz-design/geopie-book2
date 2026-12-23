@@ -12,12 +12,14 @@ import hwp
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARK = [("qa", r"질문(과|및)예시답변"), ("q", r"질문"), ("a", r"(예시)?답변(-미완성)?"), ("body", r"설명"),
-        ("tail", r"색인용?용어설명|위치|지도표기대상지역|다루(는|고있는)지역.*|참고자료|보조자료|자료출처|출처:")]
+        ("tail", r"색인용?용어(설명)?|위치|지도표기대상지역|다루(는|고있는)지역.*|참고자료|보조자료|자료출처|출처:")]
 text = lambda b: "".join(t[0] for t in b.get("p", [])).strip()
 one = lambda b: len(b.get("tbl", [])) == 1 and len(b["tbl"][0]) == 1
 
 def mark(b, top):
     t = text(b)
+    if re.match(r"\[\s*(지도 표기 대상|(원고에서 )?다루(는|고 있는)) 지역\s*\]", t):
+        return "tail"  # 제목과 같은 줄에 지역을 이어 쓴 경우
     if not t or len(t) > 24 or not (t[0] == "[" or top):
         return None
     t = re.sub(r"[\[\]\s]", "", t)
