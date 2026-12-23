@@ -2,7 +2,7 @@
  * 지오피 2 원고실의 저장 프로그램입니다. 이 시트 하나만 읽고 씁니다.
  * 1) '안 고쳐도 돼요' 단추를 누른 결과: '판단 기록' 시트
  * 2) 방장이 공개한 재수정 요청: '재수정 요청' 시트 (없으면 스스로 만듭니다)
- * 방장 비밀번호는 프로젝트 설정 > 스크립트 속성의 '비밀번호'에만 적습니다(8자 이상). 이 코드에 적지 마세요.
+ * 방장 비밀번호는 프로젝트 설정 > 스크립트 속성의 '비밀번호'에만 적습니다(4자 이상). 이 코드에 적지 마세요.
  * @OnlyCurrentDoc
  */
 function doGet() { return reply(all()); }
@@ -33,14 +33,14 @@ function judge(d) {
   return reply(all());
 }
 
-/* 비밀번호가 맞으면 빈 값, 아니면 까닭을 돌려줍니다. 10분 안에 10번 틀리면 모두 잠시 막습니다. */
+/* 비밀번호가 맞으면 빈 값, 아니면 까닭을 돌려줍니다. 짧은 비밀번호도 되므로, 한 시간 안에 5번 틀리면 그 시간이 끝날 때까지 막습니다. */
 function refuse(pw) {
   const right = PropertiesService.getScriptProperties().getProperty('비밀번호') || '';
-  if (right.length < 8) return 'unset';
-  const c = CacheService.getScriptCache(), [n, from] = (c.get('틀림') || '0 0').split(' ').map(Number), t = Date.now(), old = t - from > 600000;
-  if (!old && n >= 10) return 'wait';
+  if (right.length < 4) return 'unset';
+  const c = CacheService.getScriptCache(), [n, from] = (c.get('틀림') || '0 0').split(' ').map(Number), t = Date.now(), old = t - from > 3600000;
+  if (!old && n >= 5) return 'wait';
   if (String(pw) === right) return '';
-  c.put('틀림', old ? `1 ${t}` : `${n + 1} ${from}`, 600);
+  c.put('틀림', old ? `1 ${t}` : `${n + 1} ${from}`, 3600);
   return 'wrong';
 }
 
