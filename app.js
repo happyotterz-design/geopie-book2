@@ -381,7 +381,7 @@ const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00')
 function personal(l) {
   const q = l.filter(redo); if (!q.length) return '';
   const up = m => longDay(upAt(m).at(-1)), same = q.every(m => up(m) === up(q[0])), go = m => `#${person(m.author)}-${m.id}`;
-  const note = q.some(redoOpt) ? `<p class="opt">${q.every(redoOpt) ? '' : '권장만 있는 원고는 '}‘수정 완료’ 그대로입니다. 권장은 고치시거나 ‘안 고쳐도 돼요’를 눌러 주세요.</p>` : '';
+  const note = q.some(redoOpt) ? `<p class="opt">${q.every(redoOpt) ? '‘수정 완료’ 상태는 그대로입니다.' : '권장만 있는 원고는 ‘수정 완료’ 그대로입니다.'} 권장은 고치시거나 ‘안 고쳐도 돼요’를 눌러 주세요.</p>` : '';
   if (q.length === 1) { const [m] = q; return `<section class="personal"><h2>[개별 안내사항]</h2><p><strong>${up(m)}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 피드백이 있어 재수정을 요청드립니다. <strong>${counts(m)}</strong></p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p>${note}<a class="btn" href="${go(m)}">${m.num}번 원고 피드백 보기</a></section>`; }
   /* 여러 편이면 원고마다 두 줄로 줄여 적습니다. */
   return `<section class="personal"><h2>[개별 안내사항]</h2><p>${same ? `<strong>${up(q[0])}</strong>에 올리신` : '올리신'} 원고 <strong>${q.length}편</strong>의 재수정을 요청드립니다. 원고를 누르면 고칠 내용이 나옵니다.</p>${note}
