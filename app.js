@@ -234,7 +234,7 @@ function fixes(m) {
     const l = left.filter(x => x.kind === k), open = !n; if (!l.length) return '';
     l.sort((a, b) => turn(b) - turn(a));
     return `<details class="grp ${c}"${open ? ' open' : ''}><summary><b>${k} ${l.length}개</b> <span>${say}</span></summary><ol class="fix">${l.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><h4><i>${++n}</i>${codeLink(x.code)}<a href="${askLink(m, x)}">${esc(todo(x))}</a>${top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${x.state ? ` <em>${esc(x.state)}</em>` : ''}<span>${esc(x.where)}</span></h4>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a></p>${keepBtn(m, x)}</li>`).join('')}</ol></details>`;
-  }).join('') + (no.length ? `<section class="past"><h4>안 고치기로 한 내용 ${no.length}개</h4><ul>${no.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${KEPT[x.key] ? `<time>${day(KEPT[x.key])} 판단</time>` : ''}</summary>${askBody(x)}${keepBtn(m, x)}</details></li>`).join('')}</ul></section>` : '') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
+  }).join('') + (no.length ? `<section class="past"><h4>안 고치기로 한 내용 ${no.length}개</h4><ul>${no.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${KEPT[x.key] ? `<time>${day(KEPT[x.key])} 판단</time>` : ''}</summary>${askBody(x)}${keepBtn(m, x)}</details></li>`).join('')}</ul></section>` : '') + (done.length ? `<section class="past"><h4>고친 내용 ${done.length}개</h4><ul>${done.map(x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details><summary>${codeLink(x.code)}${esc(todo(x))} <span>${esc(x.where)}</span>${x.done ? `<time>${day(x.done)} 고침</time>` : ''}</summary>${askBody(x)}</details></li>`).join('')}</ul></section>` : '');
 }
 /* 진행 막대는 회차마다 따로 그려, 새 요청이 생겨도 앞서 고친 만큼이 그대로 보입니다. */
 const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x => turn(x) === i + 1)).map((l, i, all) => { if (!l.length) return ''; const d = l.filter(fixed).length, k = l.filter(kept).length;
@@ -513,7 +513,7 @@ async function judge(b) {
   setKept(res.kept); await redraw();
 }
 async function redraw() {
-  const id = d => `${d.closest('[id]').id}|${d.className}`, was = new Map([...view.querySelectorAll('details')].map(d => [id(d), d.open])), y = scrollY, h = location.hash;
+  const id = d => `${d.closest('[id]').id}|${d.className}|${d.firstElementChild.textContent.replace(/\d+개/g, '')}`, was = new Map([...view.querySelectorAll('details')].map(d => [id(d), d.open])), y = scrollY, h = location.hash;
   if (/-r\d+$/.test(h)) history.replaceState(null, '', h.replace(/-r\d+$/, ''));
   await route(); view.querySelectorAll('details').forEach(d => { if (was.has(id(d))) d.open = was.get(id(d)); }); scrollTo(0, y);
 }
