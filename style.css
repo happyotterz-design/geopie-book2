@@ -6,7 +6,8 @@
 html{--head:60px;scroll-padding-top:calc(var(--head) + 20px);font-size:112.5%}html[data-size=xs]{font-size:87.5%}html[data-size=s]{font-size:100%}html[data-size=l]{font-size:125%}html[data-size=xl]{font-size:143%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 1.062rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.005em;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 h1,h2,h3{line-height:1.25;font-weight:800;margin:0;text-wrap:balance}
-/* 마지막 줄에 한 낱말만 남지 않게 합니다. */
+/* 안내 글: 칸 너비를 다 쓰고(max-width를 두지 않습니다), 문장 단위로 줄을 바꾸고(app.js bySentence), 마지막 줄에 한 낱말만 남지 않게 합니다. */
+.sen{display:inline-block}
 p,li,dd{text-wrap:pretty}.sheet p,.sheet li{text-wrap:wrap}
 h1{font-size:clamp(1.667rem,4.6vw,2.556rem);line-height:1.12}h2{font-size:1.625rem}h3{font-size:1.188rem}
 a{color:inherit}button,input,select{font:inherit;color:inherit}
@@ -40,7 +41,7 @@ footer{background:var(--ink);color:var(--bg);padding-block:20px;font-size:0.969r
 .notice{margin-bottom:16px;padding:18px 26px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.notice h1{margin:0;font-size:1.312rem}.notice h3{font-size:1.062rem}.hero .notice p{max-width:none;margin:4px 0 0}
 .whos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:20px}@media(max-width:640px){.notice{padding:16px}}
 .whos section{padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:6px}.whos h2{font-size:1.25rem}
-.who{list-style:none;margin:8px 0 0;padding:0}.who li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px;padding:7px 0;border-top:1px solid var(--line)}.who a{font-weight:700}.who p{width:100%;margin:0}.who b{margin-left:6px;white-space:nowrap}.who time{color:var(--soft)}
+.who{list-style:none;margin:8px 0 0;padding:0}.who li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px;padding:7px 0;border-top:1px solid var(--line)}.who a{font-weight:700}.who p{width:100%;margin:0}.who b{margin-left:6px;white-space:nowrap}.who .new{padding:1px 7px;border-radius:3px;background:var(--pin);color:var(--bg);font-size:.82em;font-weight:800}.roll{position:relative;overflow-y:auto;scrollbar-width:thin;margin-top:8px}.roll .who{margin:0}.who time{color:var(--soft)}
 /* 목록 */
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 input[type=search]{flex:1 1 240px;min-height:46px;padding:8px 14px;font-size:1rem;background:var(--panel);border:1px solid var(--soft);border-radius:4px}

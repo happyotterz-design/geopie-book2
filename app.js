@@ -130,25 +130,23 @@ const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : re
 const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', left: '고칠 곳 남음', redo: '재수정 요청', done: '수정 완료'};
 const clock = at => { const [d, t] = at.split(' '), [h, n] = t.split(':'); return `${day(d)} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${n}`; };
 /* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
-   누구나 볼 수 있는 내용이고, 공개를 바꿀 때만 비밀번호가 필요합니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
+   비밀번호를 넣어야 열립니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
 let leadPw = ''; try { leadPw = sessionStorage.getItem('lead') || ''; } catch {}
 const setPw = v => { leadPw = v; try { v ? sessionStorage.setItem('lead', v) : sessionStorage.removeItem('lead'); } catch {} };
 const upAt = m => m.revAt || revs(m), when = at => at.includes(' ') ? clock(at) : `${day(at)} <span class="soft small">시간 모름</span>`;
-const WHY = {wrong: '비밀번호가 맞지 않습니다.', wait: '비밀번호를 여러 번 틀려서 잠시 막아 두었습니다. 10분 뒤에 다시 해 주세요.', unset: '저장 프로그램에 아직 비밀번호가 정해지지 않았습니다. 8자 이상으로 정해 주세요.'};
+const WHY = {wrong: '비밀번호가 맞지 않습니다.', wait: '비밀번호를 여러 번 틀려서 잠시 막아 두었습니다. 한 시간 뒤에 다시 해 주세요.', unset: '저장 프로그램에 아직 비밀번호가 정해지지 않았습니다. 4자 이상으로 정해 주세요.'};
 function leadView() {
+  if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="current-password" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
   const l = items.filter(m => revs(m).length).sort((a, b) => upAt(b).at(-1).localeCompare(upAt(a).at(-1)) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
   const ups = l.reduce((s, m) => s + revs(m).length, 0), names = new Set(l.map(m => m.author)).size;
-  const login = !REDO ? '<p class="soft">재수정 요청 공개는 아직 준비 중입니다. 저장 프로그램을 새 버전으로 바꾸면 켤 수 있습니다.</p>'
-    : leadPw ? '<p>재수정 요청을 공개하거나 거둘 수 있습니다. <button type="button" class="btn" data-lock>잠그기</button></p>'
-    : '<form id="leadform"><label for="leadpw">재수정 요청을 공개하려면 비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="current-password" required> <button class="btn">확인</button> <span role="status"></span></form>';
   const line = m => { const q = asked2(m), f = FB[m.id]?.items || [], left = must(m).length;
     return `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}번</a><span class="soft small">${esc(m.title)}</span></th>
     <td><ul>${upAt(m).map((d, i) => `<li><b>${i + 1}차</b> ${when(d)}</li>`).reverse().join('')}</ul></td>
     <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${STAGE[stage(m)]}</td>
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</td>
-    <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"${REDO && leadPw ? '' : ' disabled'}><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 필수·확인이 없어서 메인에는 나오지 않습니다. 고칠 내용을 먼저 올려야 합니다.'}` : ''}</span></td></tr>`; };
+    <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 필수·확인이 없어서 메인에는 나오지 않습니다. 고칠 내용을 먼저 올려야 합니다.'}` : ''}</span></td></tr>`; };
   return `<section class="wrap"><h1>방장</h1><p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
-  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 사람별 화면에 나옵니다. 끄면 사라지고, 다음 수정본이 올라오거나 수정 완료가 되면 저절로 내려갑니다.</p>${login}
+  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 사람별 화면에 나옵니다. 끄면 사라지고, 다음 수정본이 올라오거나 수정 완료가 되면 저절로 내려갑니다.</p>
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
@@ -159,18 +157,17 @@ view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') ret
   if (res?.ok) { setPw(pw); setStore(res); return redraw(); }
   b.disabled = false; say.textContent = WHY[res?.why] || '확인하지 못했습니다. 잠시 뒤에 다시 해 주세요.'; });
 view.addEventListener('click', async e => {
-  if (e.target.closest('[data-lock]')) { setPw(''); return redraw(); }
   const b = e.target.closest('[data-redo]'); if (!b) return;
   const m = byId[b.dataset.redo], say = b.nextElementSibling, was = say.innerHTML; b.disabled = true; say.textContent = '저장하는 중입니다.';
   const res = await ask({act: asked2(m) ? 'close' : 'open', id: m.id, n: revs(m).length, who: `${m.author} ${m.num}`, pw: leadPw});
   if (res?.ok) { setStore(res); await redraw(); view.querySelector(`[data-redo="${m.id}"]`)?.focus({preventScroll: true}); return; }
   if (res?.why === 'wrong') { setPw(''); return redraw(); }
   b.disabled = false; say.innerHTML = `${WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'}<br>${was}`; });
-/* 방장 모드를 켜면 메뉴에 방장 탭이 하나 더 생깁니다. */
+/* '방장 모드'를 누르면 비밀번호를 묻고, 맞으면 메뉴에 방장 탭이 생깁니다. 다시 누르면 잠깁니다. */
 const leadBtn = document.getElementById('leadmode');
-function setLead(on) { leadBtn.setAttribute('aria-pressed', on); document.querySelector('nav a[href="#lead"]').hidden = !on; try { localStorage.setItem('leadmode', on ? '1' : ''); } catch {} }
-try { setLead(localStorage.getItem('leadmode') === '1'); } catch { setLead(false); }
-leadBtn.addEventListener('click', () => { const on = leadBtn.getAttribute('aria-pressed') !== 'true'; setLead(on); if (on) location.hash = 'lead'; else if (location.hash === '#lead') location.hash = 'home'; });
+function setLead() { leadBtn.setAttribute('aria-pressed', !!leadPw); document.querySelector('nav a[href="#lead"]').hidden = !leadPw; }
+setLead();
+leadBtn.addEventListener('click', () => { if (leadPw) { setPw(''); setLead(); if (location.hash === '#lead') location.hash = 'home'; } else if (location.hash === '#lead') document.getElementById('leadpw')?.focus(); else location.hash = 'lead'; });
 function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
@@ -193,15 +190,51 @@ const GUIDE = () => [
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “김수민 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 사람별 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 자세히 적고, ' + (SITE.sketch ? `손이나 AI로 간단히 스케치해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '간단히 스케치해 주세요.')]];
-const whoLine = (m, t, at) => `<li><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a><time>${at.includes(' ') ? clock(at) : day(at)}</time><p>${esc(m.title)} <b>${t}</b></p></li>`;
+/* 최근 24시간 안이면 NEW. at은 한국 시간이고, 화면을 그릴 때마다 지금 시각과 견줍니다. */
+const isNew = at => at.includes(' ') && Date.now() - new Date(at.replace(' ', 'T') + ':00+09:00') < 864e5;
+const whoLine = (m, t, at) => `<li><span><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a>${isNew(at) ? '<b class="new">NEW</b>' : ''}</span><time>${at.includes(' ') ? clock(at) : day(at)}</time><p>${esc(m.title)} <b>${t}</b></p></li>`;
+const rollList = (l, name) => `<div class="roll" tabindex="0" role="group" aria-label="${name}"><ul class="who">${l.join('')}</ul></div>`;
 function redoList() {
   const l = items.filter(redo).sort((a, b) => redo(b).at.localeCompare(redo(a).at));
-  return l.length ? `<ul class="who">${l.map(m => whoLine(m, `필수·확인 ${must(m).length}개`, redo(m).at)).join('')}</ul>` : '<p class="soft">지금은 없습니다. 요청하면 이름과 요청한 시간이 나옵니다.</p>';
+  return l.length ? rollList(l.map(m => whoLine(m, `필수·확인 ${must(m).length}개`, redo(m).at)), '재수정 요청 목록') : '<p class="soft">지금은 없습니다. 요청하면 이름과 요청한 시간이 나옵니다.</p>';
 }
-/* 수정본 하나가 한 줄입니다. 새로 올린 여덟 개만 펴 두고 나머지는 접습니다. */
+/* 수정본 하나가 한 줄입니다. */
 function upList() {
-  const l = items.flatMap(m => upAt(m).map((at, i) => ({m, at, n: i + 1}))).sort((a, b) => b.at.localeCompare(a.at)), ul = x => `<ul class="who">${x.map(u => whoLine(u.m, `${u.n}차 수정`, u.at)).join('')}</ul>`;
-  return l.length ? ul(l.slice(0, 8)) + (l.length > 8 ? `<details><summary>앞서 올린 수정본 ${l.length - 8}개</summary>${ul(l.slice(8))}</details>` : '') : '<p class="soft">아직 없습니다. 새 파일을 올리면 다음 확인 뒤에 나옵니다.</p>';
+  const l = items.flatMap(m => upAt(m).map((at, i) => ({m, at, n: i + 1}))).sort((a, b) => b.at.localeCompare(a.at));
+  return l.length ? rollList(l.map(u => whoLine(u.m, `${u.n}차 수정`, u.at)), '수정본 올린 목록') : '<p class="soft">아직 없습니다. 새 파일을 올리면 다음 확인 뒤에 나옵니다.</p>';
+}
+/* 다섯 줄까지만 보이고, 여섯 줄부터는 천천히 위로 돌아 처음으로 이어집니다.
+   마우스를 올리거나 만지거나 키보드로 들어가면 멈추고 직접 넘길 수 있습니다. 움직임 줄이기를 켠 기기에서는 돌지 않습니다. */
+const ROLL = 5, still = matchMedia('(prefers-reduced-motion:reduce)');
+function roll(box) {
+  const ul = box.firstElementChild; if (ul.children.length <= ROLL) return box.removeAttribute('tabindex');
+  const fit = () => { box.style.height = ul.children[ROLL].offsetTop - ul.children[0].offsetTop + 'px'; };
+  fit(); new ResizeObserver(fit).observe(ul);
+  if (still.matches) return;
+  const copy = ul.cloneNode(true); copy.inert = true; copy.setAttribute('aria-hidden', 'true'); box.append(copy);
+  let at = 0, was = 0, rest = 0; const hold = () => { rest = performance.now() + 4000; };
+  ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'keydown'].forEach(k => box.addEventListener(k, hold, {passive: true}));
+  (function step(now) {
+    if (!box.isConnected) return;
+    const len = copy.offsetTop - ul.offsetTop, move = Math.min(now - was, 100) * .02; was = now; // 1초에 20픽셀
+    if (now < rest || box.matches(':hover,:focus-within')) at = box.scrollTop; else at += move;
+    if (at >= len) at -= len;
+    if (Math.abs(box.scrollTop - at) >= 1) box.scrollTop = at;
+    requestAnimationFrame(step);
+  })(performance.now());
+}
+/* 안내 글은 문장 단위로 줄을 바꿉니다. 자리가 모자란 문장은 통째로 다음 줄에서 시작하고, 원고와 피드백 글은 그대로 둡니다. */
+function bySentence() {
+  for (const p of view.querySelectorAll('p')) { // \u2060은 ‘~이다’와 뒤의 조사가 떨어지지 않게 붙입니다.
+    if (p.closest('.page,.stamp,.fix,.card,.toc,.who,.fblost,.asks,.idx,.ms') || p.querySelector('.btn,small') || !/[가-힣”’)][.?!]\s+\S|[)’”][가-힣]/.test(p.textContent)) continue;
+    const out = []; let cur = null; const put = n => { if (!cur) out.push(cur = document.createElement('span')); cur.className = 'sen'; cur.append(n); };
+    for (const n of [...p.childNodes]) {
+      if (n.nodeName === 'BR') { out.push(n); cur = null; continue; }
+      if (n.nodeType !== 3) { put(n); continue; }
+      n.data.replace(/([)’”])(?=[가-힣])/g, '$1\u2060').split(/(?<=[가-힣”’)][.?!])\s+/).forEach((t, i) => { if (i) { cur = null; out.push(' '); } if (t.trim()) put(t); });
+    }
+    p.replaceChildren(...out);
+  }
 }
 function home() {
   return `<div class="hero"><section class="wrap"><div class="notice"><h1>공지사항</h1>${noticeHtml()}<p class="torules"><a href="#rules">반드시 지켜야 할 공통 규칙 보기</a></p></div>
@@ -821,7 +854,7 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
-  else if (h === 'lead') { setLead(true); html = leadView(); tab = '#lead'; }
+  else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
@@ -830,13 +863,14 @@ async function route() {
   else if (h === 'requests') { html = asksView(); tab = '#requests'; }
   else if (h.startsWith('map-')) { html = mapView(h === 'map-korea'); tab = '#map-world'; }
   else html = home();
-  hideTip(); card.hidden = true; view.innerHTML = html; if (m && PAGES[m.id] && view.querySelector('.sheets')) drawMarks(m);
+  hideTip(); card.hidden = true; view.innerHTML = html; bySentence(); view.querySelectorAll('.roll').forEach(roll); if (m && PAGES[m.id] && view.querySelector('.sheets')) drawMarks(m);
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (matchMedia('(max-width:640px)').matches) view.querySelectorAll('.rules details').forEach(d => d.open = false);
   const t = view.querySelector('.toc details');
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
   const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
+  if (h === 'lead') document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
   if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
