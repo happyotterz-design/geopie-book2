@@ -2,7 +2,7 @@ const view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = f => fetch('data/' + f, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const day = d => d.slice(2).replaceAll('-', '. ');
-let TIMES = {}, CODES, SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
+let TIMES = {}, SPOTS = {}, CODES, SITE = {}, NOTICE = '', D, items, byId, FB, MAPS, PAGES = {}, TERMS = {}, people, chapters;
 
 const last = m => { const d = m.uploads.at(-1), t = (m.revAt || []).at(-1); return t?.startsWith(d) ? t : d; }; // 시각을 알면 시각까지
 /* 처리 칸이 '반영'으로 시작하면 고친 것입니다. 새 파일을 올린 뒤 아직 확인하지 않았으면 'new'입니다. */
@@ -578,6 +578,12 @@ function findText(ls, x) {
   return out;
 }
 const NTH = ['첫', '두|둘째', '세|셋째', '네|넷째', '다섯'];
+/* 위치 칸의 말만으로 자리를 정할 수 없는 요청은 data/spots.json에 손으로 적어 둡니다. 숫자는 그림 파일 번호, 나머지는 원고 글입니다. */
+function ownSpot(root, x) {
+  const no = f => f.querySelector('img')?.getAttribute('src').split('/').pop().replace(/^(BIN0*|image)|\.webp.*$/g, '');
+  return (SPOTS[x.key] || []).map(k => /^\d+(-\d+)?$/.test(k) ? [...root.querySelectorAll('.sheet figure')].find(f => !f.querySelector('figure') && no(f) === k)
+    : [...root.querySelectorAll('.sheet p,.sheet h3')].find(e => flat(words(e)).includes(flat(k)))).filter(Boolean);
+}
 /* 글이 없는 요청: 위치가 가리키는 사진, 표, 박스, 질문 영역을 찾습니다. */
 function findBlock(root, x) {
   const w = x.where, figs = [...root.querySelectorAll('.sheet figure')].filter(f => !f.querySelector('figure')), first = figs.filter(f => f.closest('.pg-photo'));
@@ -590,7 +596,7 @@ function findBlock(root, x) {
     for (const a of new Set(areas)) {
       const lab = rows.find(e => { const t = words(e).trim(); return t.length < 60 && new RegExp(a.length > 1 ? `^\\W*${a}` : `^\\W*${a}(?![a-z])|\\(${a}\\)`, 'i').test(t) && !/[?？]/.test(t); });
       const tr = lab?.closest('tr'); if (!tr) continue;
-      if (no && areas.length === 1) { const l = [...tr.querySelectorAll('.ask')], n = l[no[1] - 1]; if (!n) continue; const nx = n.nextElementSibling; out.push(/답변/.test(w) && nx?.matches('.ans') ? nx : n); }
+      if (no && areas.length === 1) { const l = [...tr.querySelectorAll('.ask')], n = l[no[1] - 1]; if (!n) { out.push(tr.querySelector('td:last-child')); continue; } const nx = n.nextElementSibling; out.push(/답변/.test(w) && nx?.matches('.ans') ? nx : n); }
       else out.push(tr.querySelectorAll('td').length > 1 && lab.tagName === 'TD' ? lab : tr.querySelector('td'));
     }
     return out;
@@ -619,7 +625,7 @@ function placeMarks(m, root) {
   /* 안 고치기로 한 요청은 맨 나중에 놓아, 같은 자리에 남은 요청이 있으면 그 색이 보이게 합니다. */
   (FB[m.id]?.items || []).map((x, i) => [x, i]).sort(([a], [b]) => kept(a) - kept(b)).forEach(([x, i]) => {
     if (fixed(x)) return;
-    const ls = lines(root), hits = findText(ls, x), bl = hits.length ? [] : [...new Set(findBlock(root, x).filter(Boolean))];
+    const own = ownSpot(root, x), ls = lines(root), hits = own.length ? [] : findText(ls, x), bl = own.length ? own : hits.length ? [] : [...new Set(findBlock(root, x).filter(Boolean))];
     if (!hits.length && !bl.length) return void lost.push(i);
     bl.forEach((e, n) => {
       if (!e.dataset.r) e.classList.add('fbbox', ...kindOf(x).split(' '));
@@ -674,7 +680,7 @@ function spots(x, root) {
     if (/사진|그림|지도|그래프|(^|\s)표$|표 |포스터|로고|이미지|피라미드/.test(t) && !/(박스|원고) 제목$/.test(t)) {
       const inBox = /박스/.test(t) ? boxOf(t.replace(/박스.*/, '')) : [], pool = inBox.length ? figs.filter(f => inBox.some(b => b.contains(f))) : /첫 쪽/.test(t) ? figs.filter(f => f.closest('.pg-photo')) : /본문|설명\]/.test(t) ? figs.filter(f => f.closest('.pg-body')) : /박스/.test(t) ? figs.filter(f => f.closest('.box')) : figs;
       const all = /(^|\s)표(\s|$)/.test(t) ? [...pool, ...$('.pg-body .tbl,.pg-box .tbl,.pg-photo .tbl')] : pool, hit = best(all, ks, near);
-      out.push(...(hit.length && !(n > hit.length) ? hit : all.length ? all : inBox.length ? inBox : /박스/.test(t) && boxes.length ? boxes : figs)); continue;
+      out.push(...(hit.length && !(n > hit.length) ? hit : all.length ? ks.length && n && n !== all.length && !/전체/.test(t) ? all.slice(0, 1) : all : inBox.length ? inBox : /박스/.test(t) && boxes.length ? boxes : figs)); continue;
     }
     if (/박스/.test(t)) { const hit = boxOf(t); out.push(...(hit.length ? hit : boxes.length ? boxes : [end])); continue; }
     if (/질문|답변|영역|^(See|Think|Wonder|[A-Z](,|\(|\s|$))/.test(t)) { const s = /답변/.test(t) ? a : q; out.push(...(s.length ? s : q)); continue; }
@@ -979,14 +985,14 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { hideTip(); closeCard(); }
   const b = view.querySelectorAll('.turn:first-child .btn'); if (b.length && e.key === 'ArrowLeft') b[0].click(); if (b.length && e.key === 'ArrowRight') b[1].click();
 });
-Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), get('times.json').catch(() => ({})), ...['notice.md', 'data/how.md', 'data/answers.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, tm, notice, how, answers]) => {
+Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), get('codes.json'), get('site.json').catch(() => ({})), get('requests.json').catch(() => []), get('boxes.json').catch(() => BOXES), get('times.json').catch(() => ({})), get('spots.json').catch(() => ({})), ...['notice.md', 'data/how.md', 'data/answers.md'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''))]).then(([d, f, m, c, site, asks, bx, tm, sp, notice, how, answers]) => {
   ANSWERS = answers;
   BOXES = bx;
   HOW = how; ASKS = asks;
   CODES = c;
   SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('header').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up"><span class="sm">수정 </span>원고 업로드 <small>구글 드라이브</small></a>`);
   for (const [id, q] of Object.entries(f)) for (const x of q.items) x.key = `${id}:${x.no}`;
-  TIMES = tm; D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
+  TIMES = tm; SPOTS = sp; D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   /* ‘이렇게’에서 빈 줄 아래는 꼭 지킬 규정입니다. 따로 떼어 상자로 보여 주고, 제목과 표시 자리를 정할 때는 쓰지 않습니다. */
   for (const g of Object.values(f)) for (const x of g?.items || []) { const i = x.fix.indexOf('\n\n'); if (i > 0) { x.must = x.fix.slice(i).trim(); x.fix = x.fix.slice(0, i); } }
   items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
