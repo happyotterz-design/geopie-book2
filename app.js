@@ -18,8 +18,10 @@ function status(m) {
   if (!f) return {c: 'none', t: '피드백 준비 중', n: 0, d: 0};
   const n = f.items.length, d = f.items.filter(x => !open(x)).length;
   if (last(m) > checked(f)) return {c: 'new', t: '수정본 확인 중', n, d};
-  if (d >= n) return {c: 'done', t: '수정 완료', n, d};
-  return {c: 'wait', t: d ? `남은 곳 ${n - d}개` : `고칠 곳 ${n}개`, n, d};
+  /* 필수와 확인이 남지 않으면 '수정 완료'입니다. 권장은 남아 있어도 되고, 안 고쳐도 된다고 누른 것은 세지 않습니다. */
+  const k = must(m).length;
+  if (!k) return {c: 'done', t: '수정 완료', n, d};
+  return {c: 'wait', t: revs(m).length ? `재수정 요청 ${k}개` : `고칠 곳 ${n - d}개`, n, d};
 }
 const st = m => { const s = status(m); return `<span class="st ${s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
@@ -109,7 +111,7 @@ function noticeHtml() {
   /* 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
   const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
-  return list.slice(0, 8).map(one).join('') + (list.length > 8 ? `<details class="old"><summary>지난 공지 ${list.length - 8}개</summary>${list.slice(8).map(x => one(x, 1)).join('')}</details>` : '');
+  return list.slice(0, 10).map(one).join('') + (list.length > 10 ? `<details class="old"><summary>지난 공지 ${list.length - 10}개</summary>${list.slice(10).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 몇 차 수정인지는 피드백 뒤에 올린 수정본의 수입니다(tools/uploads.txt의 줄 수). */
 const revs = m => m.revs || [];
@@ -118,14 +120,14 @@ const must = m => rest(m).filter(x => x.kind !== '권장');
 /* 재수정 요청: 수정본을 확인했는데 필수나 확인이 남은 원고. 권장만 남으면 넣지 않습니다. */
 const redo = m => revs(m).length && status(m).c !== 'new' && must(m).length;
 const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : revs(m).length ? 'redo' : 'yet';
-const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', redo: '재수정 요청', done: '수정 완료(권장만 남은 것 포함)'};
+const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', redo: '재수정 요청', done: '수정 완료'};
 function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
   const nos = l => l.reduce((s, m) => s + (FB[m.id]?.items || []).filter(kept).length, 0);
   return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 재수정 요청 <strong>${n('redo')}편</strong>, 수정 완료 <strong>${n('done')}편</strong>입니다.${nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <strong>${nos(items)}개</strong>입니다.` : ''}</p>
   <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}</ul>
-  <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
+  <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 필수와 확인 피드백이 남지 않으면 ‘수정 완료’입니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
   <table><thead><tr><th scope="col">이름</th><th scope="col">수정본 올린 원고</th><th scope="col">원고별 몇 차 수정</th><th scope="col">남은 피드백</th></tr></thead><tbody>${people.map(p => { const l = items.filter(m => m.author === p).sort((a, b) => a.num - b.num);
     return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${STAGE[stage(m)]}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${STAGE[stage(m)]}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<span class="no">안 고침 <b>${nos(l)}</b></span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
@@ -152,7 +154,7 @@ function home() {
   <div class="whos"><section><h2>재수정 요청</h2><p>피드백을 반영해서 올렸지만 아직 다시 고칠 곳이 있는 원고입니다.</p>${whoList(redo, x => ({d: x.ms.map(m => checked(FB[m.id])).sort().pop(), t: x.ms.map(m => `${m.num}번 ${must(m).length}개`).join(', ')}), '아직 없습니다. 수정본을 확인한 뒤 다시 고칠 곳이 있으면 이름이 나옵니다.')}</section>
   <section><h2>수정본 올린 사람</h2><p>피드백을 받은 뒤 고친 원고를 올린 분들입니다.</p>${whoList(m => m.again, x => ({d: x.ms.map(m => m.again).sort().pop(), t: `${total(x.n)}편 중 ${x.ms.length}편`}), '아직 없습니다. 새 파일을 올리면 다음 확인이 끝난 뒤에 이름이 나옵니다.')}</section></div>
   <p class="toboard"><button type="button" class="btn" onclick="document.querySelector('.board').scrollIntoView()">선생님별 전체 수정 현황 보기</button></p>
-  <div class="guide"><h2>원고실 사용법</h2><p>1차 수정은 2026년 12월 말까지입니다.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
+  <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 고쳐 주세요.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
   <h3>다른 탭</h3><ul><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
   ${board()}</section></div>`;
 }
@@ -261,7 +263,7 @@ const rounds = f => Array.from({length: lastTurn(f)}, (_, i) => f.items.filter(x
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num), t = l.reduce((a, m) => { const s = status(m); a.n += s.n; a.d += s.d; a.f += s.n ? 1 : 0; return a; }, {n: 0, d: 0, f: 0});
-  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 고쳤습니다.` : ''}</p>
+  return `<section class="wrap"><p class="small"><a href="#people">사람별 원고</a></p><h1>${esc(n)} 선생님</h1>${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 ${t.f}편에 피드백이 있습니다.${t.n ? ` 고칠 곳 ${t.n}개 중 ${t.d}개를 마쳤습니다.` : ''} <strong>수정 완료 ${l.length}편 중 ${l.filter(m => status(m).c === 'done').length}편</strong> (마감 12월 30일 수요일)</p>
   ${l.map(m => `<article class="card" id="${m.id}"><div class="head"><h3><span class="num">${m.num}번</span> <a href="#m-${m.id}">${esc(m.title)}${place(m)}</a></h3>${st(m)}</div><p class="soft small" style="margin:4px 0">${ref(m)} · ${esc(m.chapter)}${m.final ? '' : ' · 패들렛 제목에 최종 표시 없음'}</p>${progress(m)}${FB[m.id] ? `${fixSummary(m)}<details><summary>수정 요청 자세히 보기</summary>${fixes(m)}</details>` : ''}</article>`).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
