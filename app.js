@@ -347,8 +347,9 @@ function fixes(m) {
   const one = x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details class="one"><summary><b>${esc(todo(x))}</b> <span>${esc(x.where)}</span>${open(x) && top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + day(x.added) : ''}</em>` : ''}${open(x) && x.state ? ` <em>${esc(x.state)}</em>` : ''}${fixed(x) && x.done ? ` <time>${day(x.done)} 고침</time>` : ''}${kept(x) && KEPT[x.key] ? ` <time>${day(KEPT[x.key])} 판단</time>` : ''}<i>${esc(x.code || '')}</i></summary>
     <div>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a>${x.code ? ` <a href="#rules-${esc(x.code)}">공통 규칙 ${esc(x.code)} 보기</a>` : ''}</p>${keepBtn(m, x)}</div></details></li>`;
   const list = (l, c, name, say) => l.length ? `<section class="grp ${c}"><h4>${name} ${l.length}개 <span>${say}</span></h4><ol class="fix">${l.map(one).join('')}</ol></section>` : '';
-  return KINDS.map(([k, say, c]) => list(left.filter(x => x.kind === k).sort((a, b) => turn(b) - turn(a)), c, k, say)).join('')
-    + list(no, 'past', '안 고치기로 한 내용', '선생님이 보고 안 고쳐도 된다고 판단한 피드백입니다') + list(done, 'past', '고친 내용', '');
+  const all = (t, c, l) => `<p class="${c}">${l.map(k => `<button type="button" class="btn" data-all="${k}">${t[k]}</button>`).join('')}</p>`, name = ['전체 닫기', '전체 펼치기'];
+  return (f.items.length > 1 ? all(name, 'all', [1, 0]) : '') + KINDS.map(([k, say, c]) => list(left.filter(x => x.kind === k).sort((a, b) => turn(b) - turn(a)), c, k, say)).join('')
+    + list(no, 'past', '안 고치기로 한 내용', '선생님이 보고 안 고쳐도 된다고 판단한 피드백입니다') + list(done, 'past', '고친 내용', '') + (f.items.length > 1 ? all(name, 'all end', [0]) : '');
 }
 /* 선생님 화면의 원고 한 편: 제목, 남은 개수, 먼저 볼 점만 보이고 나머지는 '고칠 내용 보기'를 누르면 나옵니다(인형, 2026-12-23). */
 function brief(m) {
@@ -732,6 +733,12 @@ async function redraw() {
 addEventListener('click', e => { const b = e.target.closest?.('[data-keep]'); if (b) judge(b); });
 card.addEventListener('click', e => { const g = e.target.closest('[data-spot]'); if (g) { const by = view.querySelector('.fblost .hot,.sheets .fbtag.hot'); return jump(byId[view.querySelector('.sheets').dataset.m], +by.dataset.r, +g.dataset.spot); }
   const s = e.target.closest('[data-step]'); if (s) goMark(byId[view.querySelector('.sheets').dataset.m], +s.dataset.step); else if (e.target.closest('[data-close]')) closeCard(); });
+/* 전체 펼치기, 전체 닫기: 그 원고의 피드백을 한 번에 여닫습니다. 목록 끝의 '전체 닫기'는 목록 처음으로 데려갑니다. */
+view.addEventListener('click', e => {
+  const b = e.target.closest('[data-all]'); if (!b) return;
+  const box = b.closest('details'), end = b.parentNode.matches('.end'); box.querySelectorAll('.one').forEach(d => d.open = b.dataset.all === '1');
+  if (end) { (b.closest('.brief') || box).scrollIntoView(); box.querySelector('[data-all]').focus({preventScroll: true}); }
+});
 view.addEventListener('click', e => {
   if (e.target.closest('[data-marks]')) return setMarks(!showFb);
   const a = e.target.closest('a'); if (a && showFb && e.target.closest('.sheets .fb')) e.preventDefault(); // 표시된 인터넷 주소는 링크 대신 설명을 띄웁니다.

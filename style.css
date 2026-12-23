@@ -254,3 +254,4 @@ header .up .sm{white-space:pre}
 /* 넓은 화면에서는 단추를 '먼저 볼 점' 줄 오른쪽에 두어 카드 높이를 줄입니다. */
 @media(min-width:900px){.brief>p:has(~.more){padding-right:20.5rem}.brief>p+.more>summary{width:fit-content;margin:-2.1rem 0 0 auto;padding:0}.more>summary small{order:-1}}
 .brief.here{border-color:var(--pin);box-shadow:0 0 0 2px var(--pin)}
+.all{display:flex;gap:8px;margin:16px 0 0}.all .btn{min-height:42px;padding:6px 16px;font-weight:700}.all+.grp{margin-top:14px}.all.end{display:none}:has(>.grp .one[open])>.all.end{display:flex}
