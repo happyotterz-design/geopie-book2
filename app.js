@@ -284,6 +284,7 @@ const say = {
   body: x => /^\[설명\] 표시/.test(x.now) ? '[설명] 표시 넣기' : /박스가 없음/.test(x.now) ? '용어 박스 만들기' : /줄여|합쳐|합치|빼|삭제|지워|남겨/.test(x.fix) ? '본문·박스 정리하기' : /넣어|더해|만들어/.test(x.fix) ? '내용 넣기' : '본문·박스 고치기',
 };
 const lacks = x => x.kind === '필수' && /^주어가 빠져|‘[^’]+’이 빠져/.test(x.why); // 낱말이 빠져 뜻이 통하지 않는 문장
+const names = x => x.code === 'B-5' && /영역 이름/.test(x.where) && /“[NEWS]\(/.test(x.fix); // N, E, W, S만 있고 뜻이 없음
 const DO = {
   'A-1': x => /없음|없습/.test(x.now) ? '출처 넣기' : /출처/.test(x.now) && /출처:/.test(x.fix) ? '출처 형식 맞추기' : '출처 고치기',
   'A-2': x => /검은색으로 바꿔/.test(x.fix) ? '빨간 글씨를 검은색으로 바꾸기' : '작업 흔적 지우기',
@@ -293,7 +294,7 @@ const DO = {
   'B-2': x => /더 넣|늘려|추가|채워/.test(x.fix) ? '질문 더 넣기' : /줄여|합치|합쳐|남겨/.test(x.fix) ? '질문 줄이기' : /삭제|빼|지워/.test(x.fix) ? '겹치는 질문 지우기' : '질문 수 맞추기',
   'B-3': x => /똑같이|맞춰|맞추|한 문장으로 통일/.test(x.fix) ? '질문과 답변 짝 맞추기' : /답(변)?을? ?(하나 더 )?넣/.test(x.fix) ? '빠진 답변 채우기' : '질문과 답변 고치기',
   'B-4': () => '답변 짧게 줄이기',
-  'B-5': x => /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
+  'B-5': x => names(x) ? '영역 이름에 뜻 적기' : /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
   'B-6': () => '서로 다른 답 2개 넣기',
   'C-1': say.graph, 'C-2': say.graph,
   'C-3': () => '제작·구입 요청 정리하기',
@@ -533,6 +534,8 @@ function seek(ls, q) {
 function findText(ls, x) {
   const inside = region(x.where), all = /전체|곳|\[질문\]과 \[예시 답변\]/.test(x.where), qs = [...x.now.matchAll(/“([^”]+)”/g)].flatMap(m => m[1].split(/\n|\s\/\s/));
   if (!qs.length && flat(x.now).length > 5) qs.push(x.now);
+  /* 영역 이름에 뜻을 적어 달라는 요청은 뜻 없이 글자만 있는 영역을 모두 표시합니다. */
+  if (names(x)) { const l = ls.filter(l => /^(q|a|qa)$/.test(l.pg) && /^[NEWS]$/.test(l.t)); if (l.length) return l.map(l => ({l, from: 0, to: 1})); }
   /* 원고 끝의 “용어: 설명”과 “[다루는 지역] 이름”은 e북에서 줄이 나뉘어 있어 원고 끝 쪽에서만 나누어 찾습니다. */
   const got = [], end = ls.filter(l => l.pg === 'terms');
   if (/원고 끝|색인용/.test(x.where)) qs.splice(0, qs.length, ...qs.filter(q => {
