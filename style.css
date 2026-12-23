@@ -232,9 +232,8 @@ header .up small{display:none}
 header .up .sm{white-space:pre}
 /* 날짜 줄의 수정 완료 */
 .line li.ok{font-weight:800}.line li.ok::after{content:"✓";top:-5px;width:20px;height:20px;background:var(--ink);color:var(--bg);font-size:13px;line-height:20px;text-align:center}
-#leadmode{min-height:40px;padding:0 10px;border:1px solid currentColor;border-radius:4px;background:none;color:inherit;font:600 16px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer}#leadmode[aria-pressed=true]{background:var(--bg);color:var(--ink)}
-#leadmode{margin-left:auto}
-@media(max-width:640px){#leadmode{margin-top:6px;padding:0 8px}#leadmode span{display:none}}@media(max-width:430px){.brand span{display:none}}
+#leadmode{margin-left:auto;min-height:32px;padding:0 6px;border:0;background:none;color:inherit;font:inherit;font-size:13px;opacity:.75;white-space:nowrap;cursor:pointer}#leadmode:hover,#leadmode:focus-visible{opacity:1;text-decoration:underline}
+@media(max-width:640px){#leadmode{margin-top:6px;padding:0 2px}}@media(max-width:430px){.brand span{display:none}}
 .board.lead td ul{margin:0;padding:0;list-style:none}.board.lead td:nth-child(2) li{white-space:nowrap}.board.lead th[scope=row]{white-space:normal}.board.lead th span{display:block;font-weight:500}.board.lead td:nth-child(3){white-space:nowrap}
 .tg button{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.tg button:disabled{opacity:.55;cursor:default}.tg i{position:relative;width:48px;height:28px;border:2px solid var(--ink);border-radius:14px}.tg i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:18px;border-radius:50%;background:var(--ink)}.tg [aria-checked=true] i{background:var(--pin);border-color:var(--pin)}.tg [aria-checked=true] i::after{left:23px;background:#fff}.tg>span{display:block}
 #leadform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0}#leadform input{min-height:44px;width:200px;padding:0 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:inherit;font:inherit}

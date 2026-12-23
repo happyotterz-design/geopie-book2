@@ -136,7 +136,7 @@ const setPw = v => { leadPw = v; try { v ? sessionStorage.setItem('lead', v) : s
 const upAt = m => m.revAt || revs(m), when = at => at.includes(' ') ? clock(at) : `${day(at)} <span class="soft small">시간 모름</span>`;
 const WHY = {wrong: '비밀번호가 맞지 않습니다.', wait: '비밀번호를 여러 번 틀려서 잠시 막아 두었습니다. 한 시간 뒤에 다시 해 주세요.', unset: '저장 프로그램에 아직 비밀번호가 정해지지 않았습니다. 4자 이상으로 정해 주세요.'};
 function leadView() {
-  if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="current-password" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
+  if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="off" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
   const l = items.filter(m => revs(m).length).sort((a, b) => upAt(b).at(-1).localeCompare(upAt(a).at(-1)) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
   const ups = l.reduce((s, m) => s + revs(m).length, 0), names = new Set(l.map(m => m.author)).size;
   const line = m => { const q = asked2(m), f = FB[m.id]?.items || [], left = must(m).length;
@@ -163,11 +163,14 @@ view.addEventListener('click', async e => {
   if (res?.ok) { setStore(res); await redraw(); view.querySelector(`[data-redo="${m.id}"]`)?.focus({preventScroll: true}); return; }
   if (res?.why === 'wrong') { setPw(''); return redraw(); }
   b.disabled = false; say.innerHTML = `${WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'}<br>${was}`; });
-/* '방장 모드'를 누르면 비밀번호를 묻고, 맞으면 메뉴에 방장 탭이 생깁니다. 다시 누르면 잠깁니다. */
+/* '방장 모드'를 누르면 비밀번호를 묻고, 맞으면 메뉴에 방장 탭이 생기고 단추가 '로그아웃'으로 바뀝니다.
+   로그아웃하면 이 기기에 둔 비밀번호를 지우고, 함께 열어 둔 다른 창도 잠급니다. */
 const leadBtn = document.getElementById('leadmode');
-function setLead() { leadBtn.setAttribute('aria-pressed', !!leadPw); document.querySelector('nav a[href="#lead"]').hidden = !leadPw; }
+function setLead() { leadBtn.textContent = leadPw ? '로그아웃' : '방장 모드'; document.querySelector('nav a[href="#lead"]').hidden = !leadPw; }
+function logout() { setPw(''); setLead(); if (location.hash === '#lead') location.hash = 'home'; }
 setLead();
-leadBtn.addEventListener('click', () => { if (leadPw) { setPw(''); setLead(); if (location.hash === '#lead') location.hash = 'home'; } else if (location.hash === '#lead') document.getElementById('leadpw')?.focus(); else location.hash = 'lead'; });
+leadBtn.addEventListener('click', () => { if (leadPw) { logout(); try { localStorage.setItem('leadout', Date.now()); } catch {} } else if (location.hash === '#lead') document.getElementById('leadpw')?.focus(); else location.hash = 'lead'; });
+addEventListener('storage', e => { if (e.key === 'leadout') logout(); });
 function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
