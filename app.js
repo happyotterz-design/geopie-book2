@@ -735,7 +735,11 @@ card.addEventListener('click', e => { const g = e.target.closest('[data-spot]');
 view.addEventListener('click', e => {
   if (e.target.closest('[data-marks]')) return setMarks(!showFb);
   const a = e.target.closest('a'); if (a && showFb && e.target.closest('.sheets .fb')) e.preventDefault(); // 표시된 인터넷 주소는 링크 대신 설명을 띄웁니다.
-  else if (a) { if (a.hash === location.hash && /-r\d+$/.test(a.hash)) { e.preventDefault(); route(); } return; }
+  else if (a) { // 지금 주소와 같은 링크를 다시 누르면 브라우저는 아무 일도 하지 않으므로 직접 그 자리로 갑니다.
+    const p = a.hash === location.hash && a.hash.match(/^#person-\d+-(p\d+)(?:-r(\d+))?$/);
+    if (p) { e.preventDefault(); goCard(p[1], p[2]); } else if (a.hash === location.hash && /-(r|box|fig)\d+$|^#(rules|kept|example)-/.test(a.hash)) { e.preventDefault(); route(); }
+    return;
+  }
   if (e.target.closest('[data-keep]')) return;
   const r = e.target.closest('.fblost [data-r],.sheets [data-r]');
   if (!r || !showFb) return closeCard();
@@ -852,6 +856,13 @@ function markFig(n) {
 }
 /* 원고 예시: data/example.html을 그대로 보여 줍니다. #example-index, #example-place, #example-box는 그 안의 자리로 갑니다. */
 let EXAMPLE = '';
+/* 선생님 화면에서 원고 카드(p107)나 피드백 하나(p107의 r3)를 펼치고 그 자리로 갑니다. */
+function goCard(id, r) {
+  const c = document.getElementById(id), q = r && document.getElementById(`${id}-r${r}`), to = q || c; if (!to) return;
+  for (let d = to.querySelector('details'); d; d = d.parentNode.closest('details')) d.open = true;
+  view.querySelectorAll('.brief.here,.fix>.back').forEach(e => e.classList.remove('here', 'back'));
+  c.classList.add('here'); q?.classList.add('back'); to.scrollIntoView();
+}
 async function route() {
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
   const fig = h.match(/^m-(p\d+)-(fig|r|box)(\d+)$/), who = h.match(/^person-(\d+)(?:-(p\d+)(?:-r(\d+))?)?$/); // #m-p141-fig2: 그림 2가 있는 자리로, #m-p107-r3: 세 번째 피드백 요청 자리로, #person-20-p107-r3: 선생님 화면의 그 요청으로
@@ -880,7 +891,7 @@ async function route() {
   if (h === 'lead') document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
-  if (who?.[2]) { const c = document.getElementById(who[2]), q = who[3] && document.getElementById(`${who[2]}-r${who[3]}`); for (let d = q?.closest('details'); d; d = d.parentNode.closest('details')) d.open = true; const one = q ? q.querySelector('details') : c?.querySelector('details'); if (one) one.open = true; q?.classList.add('back'); (q || c)?.scrollIntoView(); }
+  if (who?.[2]) goCard(who[2], who[3]);
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
   if (fig?.[2] === 'box') return goBox(m, +fig[3]);
   const at = fig && [...view.querySelectorAll('.sheet figcaption,.sheet .capt')].find(e => new RegExp(`(그림|사진|표|지도)\\s*${fig[3]}(?!\\d)`).test(e.textContent));

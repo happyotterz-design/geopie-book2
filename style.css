@@ -253,3 +253,4 @@ header .up .sm{white-space:pre}
 .fix>li{padding:0}.brief .cnt{align-items:baseline}.brief .cnt .st{font-size:1rem}
 /* 넓은 화면에서는 단추를 '먼저 볼 점' 줄 오른쪽에 두어 카드 높이를 줄입니다. */
 @media(min-width:900px){.brief>p:has(~.more){padding-right:20.5rem}.brief>p+.more>summary{width:fit-content;margin:-2.1rem 0 0 auto;padding:0}.more>summary small{order:-1}}
+.brief.here{border-color:var(--pin);box-shadow:0 0 0 2px var(--pin)}
