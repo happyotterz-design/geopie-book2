@@ -558,6 +558,7 @@ function drawMarks(m) {
   box.insertAdjacentHTML('beforebegin', lostList(m, placeMarks(m, box))); view.querySelector('.read').classList.toggle('clean', !showFb);
 }
 /* 표시를 누르면 뜨는 설명 칸. 이전/다음은 원고에 나오는 차례입니다. */
+const headH = () => document.querySelector('header').offsetHeight, barH = () => headH() + (view.querySelector('.fbbar')?.offsetHeight || 0); // 화면 위에 붙어 있는 칸의 높이
 const card = document.getElementById('fbcard'), narrow = matchMedia('(max-width:860px)');
 const askAt = i => view.querySelector(`.fblost [data-r="${i}"],.sheets .fbtag[data-r="${i}"]`);
 /* spot: 누른 자리(화면 좌표). 한 요청이 여러 곳에 표시되므로 이름표가 아니라 누른 자리에 맞춰 화면 안에 띄웁니다. */
@@ -568,7 +569,7 @@ function targets(m, i) {
 }
 function jump(m, i, n) {
   if (!showFb) setMarks(true);
-  const e = targets(m, i).els[n], top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 24;
+  const e = targets(m, i).els[n], top = barH() + 24;
   view.querySelectorAll('.sheet img').forEach(g => g.loading = 'eager');
   scrollTo(0, e.getBoundingClientRect().top + scrollY - top);
   /* 한 쪽 전체처럼 긴 자리는 윗부분을 기준으로 창을 띄웁니다. */
@@ -584,7 +585,7 @@ function openCard(m, i, spot, seen = -1) {
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
   const r = spot || by.getBoundingClientRect(); card.style.maxHeight = seen < 0 || narrow.matches ? '' : `${Math.max(260, innerHeight - r.bottom - 24)}px`; // 바로 간 자리 아래에 창이 다 보이게 합니다.
-  const h = card.offsetHeight, w = card.offsetWidth, top = document.querySelector('header').offsetHeight + (view.querySelector('.fbbar')?.offsetHeight || 0) + 4;
+  const h = card.offsetHeight, w = card.offsetWidth, top = barH() + 4;
   if (narrow.matches) { card.style.left = card.style.top = ''; const over = r.bottom + 16 - (innerHeight - h); if (over > 0) scrollBy(0, Math.min(over, r.top - top - 8)); return; }
   /* 누른 글 아래, 자리가 없으면 위에 둡니다. 둘 다 좁으면 글이 가려지지 않게 화면을 조금 올립니다. */
   const above = r.top - top >= h + 14 && innerHeight - r.bottom < h + 18, move = above ? 0 : Math.max(0, Math.min(r.bottom + h + 18 - innerHeight, r.top - top - 8));
@@ -598,7 +599,7 @@ function goMark(m, i) {
   const by = askAt(i); if (!by) return;
   view.querySelectorAll('.sheet img').forEach(e => e.loading = 'eager');
   const box = [...view.querySelectorAll('.sheets [data-r]')].find(e => e.dataset.r.includes(` ${i} `)) || by, y = Math.min(box.getBoundingClientRect().top, by.getBoundingClientRect().top);
-  scrollTo(0, y + scrollY - (narrow.matches ? 180 : 190)); openCard(m, i);
+  scrollTo(0, y + scrollY - barH() - (narrow.matches ? 22 : 76)); openCard(m, i);
 }
 /* 누르면 저장한 뒤 화면을 다시 그립니다. 펼쳐 둔 칸과 보던 자리는 그대로 둡니다. */
 async function judge(b) {
@@ -683,7 +684,7 @@ function goBox(m, n) {
   const t = BOXES.boxes.find(x => x.m === m.id && x.n === n)?.t, k = t && flat(t); if (!k) return;
   const e = [...view.querySelectorAll('.pg-body .box,.pg-box .box,.pg-body .tbl,.pg-box .tbl')].find(b => flat(words(b)).slice(0, 160).includes(k)); if (!e) return;
   view.querySelectorAll('.sheet img').forEach(i => i.loading = 'eager'); e.classList.add('found');
-  scrollTo(0, e.getBoundingClientRect().top + scrollY - (narrow.matches ? 180 : 140));
+  scrollTo(0, e.getBoundingClientRect().top + scrollY - barH() - 24);
 }
 /* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청(data/requests.json). id가 비면 책 전체에 해당합니다.
    date(추가일)가 처음 모은 날보다 뒤면 '새로 추가'입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
@@ -752,7 +753,6 @@ async function route() {
   else html = home();
   hideTip(); card.hidden = true; view.innerHTML = html; if (m && PAGES[m.id] && view.querySelector('.sheets')) drawMarks(m);
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  const now = document.querySelector('nav [aria-current]'); if (now) now.parentNode.scrollLeft = now.offsetLeft - now.parentNode.offsetLeft - 60;
   if (matchMedia('(max-width:640px)').matches) view.querySelectorAll('.rules details').forEach(d => d.open = false);
   const t = view.querySelector('.toc details');
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
@@ -812,7 +812,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   BOXES = bx;
   HOW = how; ASKS = asks;
   CODES = c;
-  SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('nav').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up">수정 원고 업로드 <small>구글 드라이브</small></a>`);
+  SITE = site; NOTICE = notice; if (SITE.on) document.querySelector('header').insertAdjacentHTML('beforeend', `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener" class="up">수정 원고 업로드 <small>구글 드라이브</small></a>`);
   for (const [id, q] of Object.entries(f)) for (const x of q.items) x.key = `${id}:${x.no}`;
   D = d; items = d.items; chapters = d.chapters; FB = f; MAPS = m;
   items.forEach(m => { m.title = asked(m.title); m.regions.filter(r => r.kr).forEach(setSido); });
@@ -823,9 +823,7 @@ Promise.all([get('manuscripts.json'), get('feedback.json'), get('maps.json'), ge
   addEventListener('hashchange', route); route();
   if (SITE.judge) fetch(SITE.judge).then(r => r.json()).then(j => { const was = JSON.stringify(KEPT); setKept(j.kept); if (JSON.stringify(KEPT) !== was && card.hidden) redraw(); }).catch(() => {});
 }).catch(() => { view.innerHTML = '<p class="wrap">자료를 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
-/* 글씨 크기: 고른 크기를 이 기기에 기억합니다. */
-const sizes = document.getElementById('size');
-function setSize(v) { document.documentElement.dataset.size = v; sizes.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === v)); }
-sizes.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSize(b.value); try { localStorage.setItem('size', b.value); } catch {} });
-let size; try { size = localStorage.getItem('size'); } catch {}
-setSize(['s', 'm', 'l', 'xl'].includes(size) ? size : 'm');
+/* 예전에 골라 둔 글씨 크기는 지웁니다. */
+try { localStorage.removeItem('size'); } catch {}
+/* 위쪽 메뉴의 높이에 맞춰, 따라 내려오는 칸의 자리를 정합니다. */
+new ResizeObserver(() => document.documentElement.style.setProperty('--head', headH() + 'px')).observe(document.querySelector('header'));
