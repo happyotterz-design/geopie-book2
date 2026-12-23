@@ -92,7 +92,7 @@ def boxes(ms):
                 ls = [x for x in ls if x]
                 # 첫 줄은 짧으면 괄호가 없어도 제목입니다. 여러 칸인 표는 [제목]이 있을 때만 박스로 봅니다.
                 ts = [bare(x) for i, x in enumerate(ls) if len(x) < 75 and (re.match(r"[\[<［]", x) if i or not one else True)]
-                ts = [t for t in ts if key(t) not in skip]
+                ts = [t for t in ts if key(t) not in skip and not re.match(r"[^\]]*제작 요청\]", t)]  # "[지도 제작 요청] …"은 제목이 아닙니다
                 if not ts and one and not any(key(bare(x)) in skip for x in ls[:1]):
                     print("제목이 없는 박스 (tools/boxes.txt 확인):", m["author"], m["num"], (ls or ["글 없음"])[0][:40])
                 n += bool(ts)

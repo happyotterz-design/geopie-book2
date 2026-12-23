@@ -290,6 +290,8 @@ class Hwpx:
                 e = {"img": s.bins[im.get("binaryItemIDRef")], "w": w}
                 if cl is not None: e["crop"] = [int(cl.get(a, 0)) for a in ("left", "top", "right", "bottom")]
                 if dm is not None: e["dim"] = [int(dm.get("dimwidth", 0)), int(dm.get("dimheight", 0))]
+                ro = one("rotationInfo"); turn = round(int(ro.get("angle", 0)) / 90) % 4 if ro is not None else 0
+                if turn: e["turn"] = turn  # 한글에서 돌려 놓은 사진 (시계 방향 90도 단위)
                 o = [e]
         elif t in ("rect", "ellipse", "polygon", "container"):
             for x in k:

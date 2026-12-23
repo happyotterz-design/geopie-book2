@@ -77,7 +77,7 @@ class Maker:
         if not f.exists():
             return None
         crop, dim = b.get("crop"), b.get("dim")
-        key = (b["img"], tuple(crop or ()))
+        turn = b.get("turn", 0); key = (b["img"], tuple(crop or ()), turn)
         if key not in s.names:
             im = Image.open(f); W, H = im.size
             box = (0, 0, W, H)
@@ -91,8 +91,8 @@ class Maker:
             name = b["img"] + ("-%d" % (n + 1) if n else "") + ".webp"
             s.dst.mkdir(parents=True, exist_ok=True)
             cut = max(box[0], box[1], W - box[2], H - box[3]) > 3
-            if cut:
-                im = im.crop(box); im.save(s.dst / name, quality=84, method=6)
+            if cut or turn:
+                im = im.crop(box).rotate(-90 * turn, expand=True); im.save(s.dst / name, quality=84, method=6)
             else:
                 shutil.copyfile(f, s.dst / name)
             s.names[key] = (name, im.size)
