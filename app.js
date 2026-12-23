@@ -349,8 +349,8 @@ function pair(now, fix, whole) {
 /* 회차: 새로 올린 원고에서 나온 요청은 2차, 3차로 셉니다. 가장 최근 회차에 '새로 추가'를 붙입니다. */
 const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
-/* 피드백 속 “이름”(주소)는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
-const named = h => h.replace(/“([^“”]+)”\((https:\/\/[^\s<>"()]+)\)/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”');
+/* 피드백 속 “이름”(주소)와 “이름” 주소는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
+const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”');
 const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/^[^\n①]+(?=\n)/, '<strong>$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말입니다.
