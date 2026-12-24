@@ -445,7 +445,7 @@ const DO = {
   'B-5': x => names(x) ? '영역 이름에 뜻 적기' : /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
   'B-6': () => '서로 다른 답 2개 넣기',
   'C-1': say.graph, 'C-2': x => /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : say.graph(x),
-  'C-3': () => '제작·구입 요청 정리하기',
+  'C-3': x => x.fix.startsWith('구입할 사진의 링크') ? '구입할 사진의 링크 찾아 적기' : '제작·구입 요청 정리하기',
   'D-1': () => '첫 줄을 질문으로 시작하기',
   'D-2': () => '소제목 빼기',
   'D-3': x => /없/.test(x.now.replace(/“[^”]*”/g, '')) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
@@ -488,7 +488,7 @@ function pair(now, fix, whole) {
 const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
 /* 피드백 속 “이름”(주소)와 “이름” 주소, 한 줄에 쓴 '이름: 주소'는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
-const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/(^|<br>)([^<:“]{2,40}): (https:\/\/[^\s<>"()]+)/g, '$1<a href="$3" target="_blank" rel="noopener">$2 보기</a>');
+const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/위키미디어 공용\((https:\/\/commons\.wikimedia\.org\/?)\)/g, '<a href="$1" target="_blank" rel="noopener">위키미디어 공용</a>').replace(/(^|<br>)([^<:“]{2,40}): (https:\/\/[^\s<>"()]+)/g, '$1<a href="$3" target="_blank" rel="noopener">$2 보기</a>');
 /* 저희가 새로 그린 그림(data/drawn.json, 드라이브 파일 번호로 찾음)의 링크 줄은 그림을 보여 주는 분홍 박스로 바꿉니다. */
 let DRAWN = {};
 const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
