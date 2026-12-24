@@ -164,6 +164,8 @@ function leadView() {
    후보는 비공개 시트의 '권장 후보'에만 있고, 비밀번호가 맞을 때 저장 프로그램이 건네줍니다. 이 저장소에는 넣지 않습니다. */
 let CANDS = null, candAt = '', candShow = '', candWho = '', candKind = '';
 const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
+let saves = Promise.resolve(), saving = 0, saved = 0, saveSay = '';
+const savingText = () => saveSay || (saving ? `${saving}개 저장하는 중입니다. 잠시 창을 닫지 마세요.` : saved ? '모두 저장했습니다.' : '');
 const candList = () => CANDS.filter(c => c.pick === candShow && (!candWho || c.who.startsWith(candWho + ' ')) && (!candKind || c.kind === candKind));
 function pickView() {
   if (!leadPw) return leadView();
@@ -174,7 +176,7 @@ function pickView() {
   const opts = (all, vals, cur) => `<option value="">${all}</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
   const m = c && byId[c.id], x = c && {now: c.now, fix: c.fix, why: c.why, code: c.code, kind: '권장'};
   return `${top}<p>맞춤법, 어색한 문장, 내용에 대한 견해를 하나씩 보고 권장 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 권장으로 올라갑니다.</p>
-  <p>후보 ${CANDS.length}개 가운데 <strong>${CANDS.length - n('')}개</strong>를 정했습니다.</p>
+  <p>후보 ${CANDS.length}개 가운데 <strong>${CANDS.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span></p>
   <div class="tabs">${PICKS.map(([v, s]) => `<button type="button" data-show="${v}" aria-pressed="${v === candShow}">${s} ${n(v)}</button>`).join('')}</div>
   <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => CANDS.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> <label>갈래 <select data-by="kind">${opts('모두', [...new Set(CANDS.map(x => x.kind))], candKind)}</select></label></div>
   ${!c ? `<p class="soft">${!CANDS.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
@@ -182,12 +184,12 @@ function pickView() {
   ${askBody(x, true)}
   <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.memo)}</textarea></p>
   ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">권장에 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
-  <p role="status"></p>
   <div class="picks"><button type="button" class="btn" data-step="-1"${at ? '' : ' disabled'}>이전</button><button type="button" class="btn" data-step="1"${at < l.length - 1 ? '' : ' disabled'}>다음</button></div></article>`}</section>`;
 }
 /* 고르는 동안 화면이 맨 위로 튀지 않게, 보던 높이를 그대로 둡니다. */
 const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySentence(); scrollTo(0, y); };
 async function loadCands() {
+  await saves; saveSay = '';
   const res = await ask({act: 'cands', pw: leadPw});
   if (res?.why === 'wrong') setPw('');
   CANDS = Array.isArray(res?.cands) ? res.cands : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
@@ -199,13 +201,17 @@ view.addEventListener('click', async e => {
   if ('show' in b.dataset) { candShow = b.dataset.show; candAt = ''; return drawPick(); }
   const l = candList(), i = l.findIndex(c => c.key === candAt), c = l[i];
   if ('step' in b.dataset) { candAt = l[i + +b.dataset.step].key; return drawPick(); }
-  const say = view.querySelector('article [role=status]'), all = view.querySelectorAll('.pick button,.pick select,.pick textarea'), off = [...all].filter(x => x.disabled);
-  const body = {act: 'pick', key: c.key, v: b.dataset.pick, memo: document.getElementById('memo').value.trim(), pw: leadPw};
-  all.forEach(x => x.disabled = true); say.textContent = '저장하는 중입니다.';
-  const res = await ask(body);
-  if (res?.ok) { c.pick = body.v; c.memo = body.memo; candAt = (l[i + 1] || l[i - 1] || c).key; if (location.hash === '#lead-pick') drawPick(); return; }
-  if (res?.why === 'wrong') { setPw(''); CANDS = null; return redraw(); }
-  all.forEach(x => x.disabled = off.includes(x)); say.textContent = WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'; });
+  /* 저장을 기다리지 않고 바로 다음 후보를 보여 주고, 저장은 뒤에서 누른 차례대로 합니다. 저장하지 못한 것은 되돌리고 알려 줍니다. */
+  const was = {pick: c.pick, memo: c.memo}, body = {act: 'pick', key: c.key, v: b.dataset.pick, memo: document.getElementById('memo').value.trim()};
+  c.pick = body.v; c.memo = body.memo; candAt = (l[i + 1] || l[i - 1] || c).key; saving++; saveSay = ''; drawPick();
+  saves = saves.then(async () => {
+    const res = leadPw ? await ask({...body, pw: leadPw}) : null; saving--; saved++;
+    if (!res?.ok) { Object.assign(c, was); saveSay = `${c.key}(${c.who}번)을 저장하지 못했습니다. ${WHY[res?.why] || '잠시 뒤에 다시 눌러 주세요.'}`; if (res?.why === 'wrong') setPw(''); }
+    if (location.hash !== '#lead-pick') return;
+    if (!res?.ok) return res?.why === 'wrong' ? redraw() : drawPick();
+    const e = document.getElementById('saving'); if (e) e.textContent = savingText();
+  }); });
+addEventListener('beforeunload', e => { if (saving) e.preventDefault(); });
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
 view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') return; e.preventDefault();
   const b = e.target.querySelector('button'), say = e.target.querySelector('[role=status]'), pw = document.getElementById('leadpw').value;
