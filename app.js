@@ -162,13 +162,15 @@ function leadView() {
 }
 /* 권장 후보 고르기(#lead-pick): 피드백으로 넣을지 아직 정하지 않은 후보를 하나씩 보고 정합니다.
    후보는 비공개 시트의 '권장 후보'에만 있고, 비밀번호가 맞을 때 저장 프로그램이 건네줍니다. 이 저장소에는 넣지 않습니다. */
+/* 이유가 이 말로 시작하면 취향 차이뿐인 후보입니다. */
+const SKIP = '[빼도 됨]', skipTag = c => c.skip ? ' <span class="kind skip">빼도 됨</span>' : '';
 let CANDS = null, candAt = '', asList = false, candShow = '', candWho = '', candKind = '', candTab = '맞춤법';
 /* 맞춤법은 넣으면 '확인', 맥락(어색한 문장, 내용 견해)은 '권장'이 됩니다. */
 const spell = c => c.kind === '맞춤법', inTab = c => spell(c) === (candTab === '맞춤법');
 const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
 let saves = Promise.resolve(), saving = 0, saved = 0, saveSay = '';
 const savingText = () => saveSay || (saving ? `${saving}개 저장하는 중입니다. 잠시 창을 닫지 마세요.` : saved ? '모두 저장했습니다.' : '');
-const candList = () => CANDS.filter(c => inTab(c) && c.pick === candShow && (!candWho || c.who.startsWith(candWho + ' ')) && (!candKind || c.kind === candKind));
+const candList = () => CANDS.filter(c => inTab(c) && c.pick === candShow && (!candWho || c.who.startsWith(candWho + ' ')) && (!candKind || (candKind === '빼도 됨' ? c.skip : c.kind === candKind)));
 function pickView() {
   if (!leadPw) return leadView();
   const top = `<section class="wrap pick"><h1>방장</h1>${leadTabs(true)}`;
@@ -179,11 +181,11 @@ function pickView() {
   const m = c && byId[c.id], x = c && {now: c.now, fix: c.fix, why: c.why, code: c.code, kind: as};
   return `${top}<p>후보를 하나씩 보고 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 올라갑니다.</p>
   <div class="tabs">${[['맞춤법', '맞춤법'], ['맥락', '맥락']].map(([v, s]) => { const l = CANDS.filter(c => spell(c) === (v === '맞춤법')); return `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${s} ${l.length}</button>`; }).join('')}</div>
-  <p>${candTab === '맞춤법' ? '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.' : '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span></p>
+  <p>${candTab === '맞춤법' ? '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.' : '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span> <button type="button" class="again" data-again>후보 새로 불러오기</button></p>
   <div class="tabs">${PICKS.map(([v, s]) => `<button type="button" data-show="${v}" aria-pressed="${v === candShow}">${s} ${n(v)}</button>`).join('')}</div>
-  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => mine.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> ${candTab === '맞춤법' ? '' : `<label>갈래 <select data-by="kind">${opts('모두', [...new Set(mine.map(x => x.kind))], candKind)}</select></label>`} <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
+  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => mine.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> ${candTab === '맞춤법' ? '' : `<label>갈래 <select data-by="kind">${opts('모두', [...new Set(mine.map(x => x.kind)), ...(mine.some(x => x.skip) ? ['빼도 됨'] : [])], candKind)}</select></label>`} <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
   ${c && asList ? pickRows(l) : !c ? `<p class="soft">${!mine.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
-  <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span></h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
+  <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span>${skipTag(c)}</h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
   <p><button type="button" class="btn" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></p>
   ${askBody(x, true)}
   <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.draft ?? c.memo)}</textarea></p>
@@ -200,7 +202,7 @@ function showSeek() {
   if (!hits.length) marks.forEach(e => e.classList.add('seekbox'));
   view.querySelectorAll('.sheet img').forEach(e => e.loading = 'eager');
   const [a, b] = pair(c.now, c.fix, false);
-  view.insertAdjacentHTML('beforeend', `<aside class="seekbar"><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}${hits.length ? '' : marks.length ? '<br>글자가 똑같은 문장을 찾지 못해 가까운 자리를 보여 드립니다.' : '<br>원고에서 이 문장을 찾지 못했습니다.'}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><div class="picks">${c.done ? '' : `<button type="button" class="btn yes" data-seekpick="넣기">${as}으로 넣기</button><button type="button" class="btn" data-seekpick="빼기">빼기</button>`}<button type="button" class="btn" data-back>고르던 곳으로 돌아가기</button></div></aside>`);
+  view.insertAdjacentHTML('beforeend', `<aside class="seekbar"><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}${skipTag(c)}${hits.length ? '' : marks.length ? '<br>글자가 똑같은 문장을 찾지 못해 가까운 자리를 보여 드립니다.' : '<br>원고에서 이 문장을 찾지 못했습니다.'}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><div class="picks">${c.done ? '' : `<button type="button" class="btn yes" data-seekpick="넣기">${as}으로 넣기</button><button type="button" class="btn" data-seekpick="빼기">빼기</button>`}<button type="button" class="btn" data-back>고르던 곳으로 돌아가기</button></div></aside>`);
   if (marks[0]) { const go = () => { if (!marks[0].isConnected) return; const r = marks[0].getBoundingClientRect(), free = innerHeight - headH() - view.querySelector('.seekbar').offsetHeight; scrollTo(0, r.top + scrollY - headH() - Math.max(60, (free - r.height) / 2)); }; go(); setTimeout(go, 400); }
 }
 view.addEventListener('click', e => { const b = e.target.closest('.seekbar button'); if (!b) return;
@@ -211,7 +213,7 @@ async function loadCands() {
   await saves; saveSay = '';
   const res = await ask({act: 'cands', pw: leadPw});
   if (res?.why === 'wrong') setPw('');
-  CANDS = Array.isArray(res?.cands) ? res.cands : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
+  CANDS = Array.isArray(res?.cands) ? res.cands.map(c => ({...c, skip: c.why.startsWith(SKIP), why: c.why.replace(SKIP, '').trim()})) : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
   if (location.hash === '#lead-pick') { drawPick(); setLead(); }
 }
 function savePick(c, v, memo) {
@@ -228,7 +230,7 @@ function savePick(c, v, memo) {
 function pickRows(l) {
   const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${candTab === '맞춤법' ? '확인' : '권장'}으로 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
   return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
-    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why)}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
+    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why)}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
 }
 function countPicked() {
   const on = view.querySelectorAll('.cands input:checked').length, all = view.querySelector('[data-every]'), can = view.querySelectorAll('.cands input:enabled').length;
@@ -240,7 +242,8 @@ view.addEventListener('change', e => { if (!e.target.closest('.pick') || e.targe
   countPicked(); });
 view.addEventListener('change', e => { const by = e.target.dataset.by; if (!by) return; if (by === 'who') candWho = e.target.value; else candKind = e.target.value; candAt = ''; drawPick(); view.querySelector(`[data-by=${by}]`).focus(); });
 view.addEventListener('click', async e => {
-  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick],.pick [data-mode],.pick [data-tab],.pick [data-seek],.pick [data-see],.pick [data-bulk]'); if (!b) return;
+  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick],.pick [data-mode],.pick [data-tab],.pick [data-seek],.pick [data-again],.pick [data-see],.pick [data-bulk]'); if (!b) return;
+  if ('again' in b.dataset) { b.disabled = true; b.textContent = '불러오는 중입니다.'; return loadCands(); }
   if ('seek' in b.dataset) { const c = CANDS.find(c => c.key === b.dataset.seek), memo = document.getElementById('memo'); if (memo) c.draft = memo.value; if (!asList) candAt = c.key; SEEK = {c, y: scrollY, on: [...view.querySelectorAll('.cands input:checked')].map(x => x.value)}; location.hash = `m-${c.id}`; return; }
   if ('tab' in b.dataset) { candTab = b.dataset.tab; candKind = candAt = ''; if (candWho && !CANDS.some(c => inTab(c) && c.who.startsWith(candWho + ' '))) candWho = ''; return drawPick(); }
   if ('mode' in b.dataset) { asList = b.dataset.mode === 'list'; return drawPick(); }
