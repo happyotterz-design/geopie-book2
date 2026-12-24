@@ -73,7 +73,7 @@ const candSheet = () => SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ê¶
 function cands() {
   const s = candSheet(), n = s ? s.getLastRow() - 1 : 0;
   return n < 1 ? [] : s.getRange(2, 1, n, 13).getDisplayValues().filter(r => /^R\d+$/.test(r[0]))
-    .map(([key, id, who, kind, code, where, now, fix, why, pick, , memo, done]) => ({key, id, who, kind, code, where, now, fix, why, pick, memo, done}));
+    .map(([key, id, who, kind, code, where, now, fix, why, pick, , memo, done]) => ({key, id, who, kind, code, where, now, fix, why, pick, memo: memo.replace(/^'/, ''), done}));
 }
 function choose(d) {
   const s = candSheet(), n = s ? s.getLastRow() - 1 : 0; if (n < 1) return false;
