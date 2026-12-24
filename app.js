@@ -444,7 +444,7 @@ const DO = {
   'B-4': () => '답변 짧게 줄이기',
   'B-5': x => names(x) ? '영역 이름에 뜻 적기' : /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
   'B-6': () => '서로 다른 답 2개 넣기',
-  'C-1': say.graph, 'C-2': x => /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : say.graph(x),
+  'C-1': say.graph, 'C-2': say.graph,
   'C-3': x => /구입할 사진의 링크|사진 번호를 요청 사항 시트/.test(x.fix.split('\n')[0]) ? '구입할 사진의 링크 찾아 적기' : '제작·구입 요청 정리하기',
   'D-1': () => '첫 줄을 질문으로 시작하기',
   'D-2': () => '소제목 빼기',
@@ -457,7 +457,7 @@ const DO = {
   'E-4': () => '저작권 확인하기',
   'E-5': () => '겹치는 주제 조정하기',
 };
-const todo = x => DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
+const todo = x => /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
 const code = c => c ? `<b class="code" title="${esc(CODES.codes.find(r => r.code === c)?.rule.replace(/\[([^\]]+)\]\(.*?\)/g, '$1'))}">${esc(c)}</b> ` : '';
 const codeLink = c => c ? `<a class="rulelink" href="#rules-${esc(c)}">${code(c).trim()}</a> ` : '';
 const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
