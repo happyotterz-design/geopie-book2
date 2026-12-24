@@ -184,13 +184,29 @@ function pickView() {
   <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => mine.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> ${candTab === '맞춤법' ? '' : `<label>갈래 <select data-by="kind">${opts('모두', [...new Set(mine.map(x => x.kind))], candKind)}</select></label>`} <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
   ${c && asList ? pickRows(l) : !c ? `<p class="soft">${!mine.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
   <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span></h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
+  <p><button type="button" class="btn" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></p>
   ${askBody(x, true)}
-  <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.memo)}</textarea></p>
+  <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.draft ?? c.memo)}</textarea></p>
   ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">${as}으로 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
   <div class="picks"><button type="button" class="btn" data-step="-1"${at ? '' : ' disabled'}>이전</button><button type="button" class="btn" data-step="1"${at < l.length - 1 ? '' : ' disabled'}>다음</button></div></article>`}</section>`;
 }
 /* 고르는 동안 화면이 맨 위로 튀지 않게, 보던 높이를 그대로 둡니다. */
 const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySentence(); scrollTo(0, y); };
+/* 후보의 문장을 원고 화면에서 보여 주고, 아래 칸에서 바로 정하거나 고르던 자리로 돌아갑니다. */
+let SEEK = null;
+function showSeek() {
+  const {c} = SEEK, x = {now: c.now, fix: c.fix, where: c.where, code: '', kind: ''}, root = view.querySelector('.sheets'), as = spell(c) ? '확인' : '권장'; if (!root) return;
+  const hits = findText(lines(root), x), marks = hits.length ? hits.reverse().flatMap(h => paint(h, 'seek')[0]).reverse() : [...new Set([...findBlock(root, x), ...(spots(x, root).els || [])].filter(Boolean))].slice(0, 1);
+  if (!hits.length) marks.forEach(e => e.classList.add('seekbox'));
+  view.querySelectorAll('.sheet img').forEach(e => e.loading = 'eager');
+  const [a, b] = pair(c.now, c.fix, false);
+  view.insertAdjacentHTML('beforeend', `<aside class="seekbar"><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}${hits.length ? '' : marks.length ? '<br>글자가 똑같은 문장을 찾지 못해 가까운 자리를 보여 드립니다.' : '<br>원고에서 이 문장을 찾지 못했습니다.'}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><div class="picks">${c.done ? '' : `<button type="button" class="btn yes" data-seekpick="넣기">${as}으로 넣기</button><button type="button" class="btn" data-seekpick="빼기">빼기</button>`}<button type="button" class="btn" data-back>고르던 곳으로 돌아가기</button></div></aside>`);
+  if (marks[0]) { const go = () => { if (!marks[0].isConnected) return; const r = marks[0].getBoundingClientRect(), free = innerHeight - headH() - view.querySelector('.seekbar').offsetHeight; scrollTo(0, r.top + scrollY - headH() - Math.max(60, (free - r.height) / 2)); }; go(); setTimeout(go, 400); }
+}
+view.addEventListener('click', e => { const b = e.target.closest('.seekbar button'); if (!b) return;
+  const {c} = SEEK;
+  if (b.dataset.seekpick) { const l = candList(), i = l.indexOf(c); if (!asList) candAt = (l[i + 1] || l[i - 1] || c).key; savePick(c, b.dataset.seekpick, (c.draft ?? c.memo).trim()); }
+  location.hash = 'lead-pick'; });
 async function loadCands() {
   await saves; saveSay = '';
   const res = await ask({act: 'cands', pw: leadPw});
@@ -199,7 +215,7 @@ async function loadCands() {
   if (location.hash === '#lead-pick') { drawPick(); setLead(); }
 }
 function savePick(c, v, memo) {
-  const was = {pick: c.pick, memo: c.memo}; c.pick = v; c.memo = memo; saving++; saveSay = '';
+  const was = {pick: c.pick, memo: c.memo}; delete c.draft; c.pick = v; c.memo = memo; saving++; saveSay = '';
   saves = saves.then(async () => {
     const res = leadPw ? await ask({act: 'pick', key: c.key, v, memo, pw: leadPw}) : null; saving--; saved++;
     if (!res?.ok) { Object.assign(c, was); saveSay = `${c.key}(${c.who}번)을 저장하지 못했습니다. ${WHY[res?.why] || '잠시 뒤에 다시 눌러 주세요.'}`; if (res?.why === 'wrong') setPw(''); }
@@ -212,7 +228,7 @@ function savePick(c, v, memo) {
 function pickRows(l) {
   const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${candTab === '맞춤법' ? '확인' : '권장'}으로 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
   return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
-    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why)}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button></div></li>`; }).join('')}</ul>`;
+    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why)}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
 }
 function countPicked() {
   const on = view.querySelectorAll('.cands input:checked').length, all = view.querySelector('[data-every]'), can = view.querySelectorAll('.cands input:enabled').length;
@@ -224,7 +240,8 @@ view.addEventListener('change', e => { if (!e.target.closest('.pick') || e.targe
   countPicked(); });
 view.addEventListener('change', e => { const by = e.target.dataset.by; if (!by) return; if (by === 'who') candWho = e.target.value; else candKind = e.target.value; candAt = ''; drawPick(); view.querySelector(`[data-by=${by}]`).focus(); });
 view.addEventListener('click', async e => {
-  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick],.pick [data-mode],.pick [data-tab],.pick [data-see],.pick [data-bulk]'); if (!b) return;
+  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick],.pick [data-mode],.pick [data-tab],.pick [data-seek],.pick [data-see],.pick [data-bulk]'); if (!b) return;
+  if ('seek' in b.dataset) { const c = CANDS.find(c => c.key === b.dataset.seek), memo = document.getElementById('memo'); if (memo) c.draft = memo.value; if (!asList) candAt = c.key; SEEK = {c, y: scrollY, on: [...view.querySelectorAll('.cands input:checked')].map(x => x.value)}; location.hash = `m-${c.id}`; return; }
   if ('tab' in b.dataset) { candTab = b.dataset.tab; candKind = candAt = ''; if (candWho && !CANDS.some(c => inTab(c) && c.who.startsWith(candWho + ' '))) candWho = ''; return drawPick(); }
   if ('mode' in b.dataset) { asList = b.dataset.mode === 'list'; return drawPick(); }
   if ('see' in b.dataset) { candAt = b.dataset.see; asList = false; drawPick(); return view.querySelector('.pick article').scrollIntoView(); }
@@ -702,6 +719,12 @@ function findBlock(root, x) {
 }
 const kindOf = x => (KINDS.find(k => k[0] === x.kind)?.[2] || 'm') + (kept(x) ? ' no' : '');
 const tagOf = (x, i) => `<button type="button" class="fbtag ${kindOf(x)}" data-r="${i}">${kept(x) ? '안 고치기로 함' : '피드백 요청'} ${esc(x.code || '')}</button>`;
+/* 찾은 글을 mark로 감쌉니다. 글씨 모양이 달라 마디가 나뉘면 여러 개가 됩니다. */
+function paint(h, cls) {
+  const run = []; for (const [t, p] of h.l.at.slice(h.from, h.to)) { const r = run.at(-1); if (r?.t === t) r.b = p + 1; else run.push({t, a: p, b: p + 1}); }
+  return run.map(({t, a, b}, j) => { const s = t.splitText(a), k = document.createElement('mark'); s.splitText(b - a);
+    k.className = `${cls}${j ? '' : ' a'}${j === run.length - 1 ? ' z' : ''}`; s.replaceWith(k); k.append(s); return k; });
+}
 /* 상자를 그리고, 자리를 찾지 못한 요청의 번호를 돌려줍니다. 한 요청이 여러 곳이면 이름표는 첫 자리에만 답니다. */
 function placeMarks(m, root) {
   const lost = [];
@@ -717,13 +740,8 @@ function placeMarks(m, root) {
     });
     /* 뒤에서부터 감싸야 앞쪽 자리가 밀리지 않습니다. */
     hits.reverse().forEach((h, n) => {
-      const run = []; let tail;
-      for (const [t, p] of h.l.at.slice(h.from, h.to)) { const r = run.at(-1); if (r?.t === t) r.b = p + 1; else run.push({t, a: p, b: p + 1}); }
-      run.forEach(({t, a, b}, j) => {
-        const s = t.splitText(a), k = document.createElement('mark'); s.splitText(b - a);
-        k.className = `fb ${kindOf(x)}${j ? '' : ' a'}${j === run.length - 1 ? ' z' : ''}`; k.dataset.r = ` ${i} `; s.replaceWith(k); k.append(s); tail = k;
-      });
-      if (n === hits.length - 1) tail.insertAdjacentHTML('afterend', tagOf(x, i));
+      const ks = paint(h, `fb ${kindOf(x)}`); ks.forEach(k => k.dataset.r = ` ${i} `);
+      if (n === hits.length - 1) ks.at(-1).insertAdjacentHTML('afterend', tagOf(x, i));
     });
   });
   return lost;
@@ -1001,7 +1019,7 @@ async function route() {
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
   else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); }
-  else if (h === 'lead-pick') { CANDS = null; html = pickView(); tab = '#lead'; setLead(); if (leadPw) loadCands(); }
+  else if (h === 'lead-pick') { const ready = Array.isArray(CANDS); if (!ready) CANDS = null; html = pickView(); tab = '#lead'; setLead(); if (leadPw && !ready) loadCands(); }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
@@ -1017,6 +1035,8 @@ async function route() {
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
   const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
+  if (h === 'lead-pick' && SEEK && Array.isArray(CANDS)) { SEEK.on.forEach(k => { const x = view.querySelector(`.cands input[value="${k}"]`); if (x) x.checked = true; }); if (asList && view.querySelector('.cands')) countPicked(); scrollTo(0, SEEK.y); }
+  if (SEEK && SEEK.c.id === m?.id && h === `m-${m.id}`) showSeek(); else SEEK = null;
   if (h.startsWith('lead')) document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
