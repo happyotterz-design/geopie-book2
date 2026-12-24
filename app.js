@@ -445,7 +445,7 @@ const DO = {
   'B-5': x => names(x) ? '영역 이름에 뜻 적기' : /삭제|빼/.test(x.fix) ? '눈높이에 안 맞는 부분 빼기' : '더 쉽게 쓰기',
   'B-6': () => '서로 다른 답 2개 넣기',
   'C-1': say.graph, 'C-2': x => /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : say.graph(x),
-  'C-3': x => x.fix.startsWith('구입할 사진의 링크') ? '구입할 사진의 링크 찾아 적기' : '제작·구입 요청 정리하기',
+  'C-3': x => /구입할 사진의 링크|사진 번호를 요청 사항 시트/.test(x.fix.split('\n')[0]) ? '구입할 사진의 링크 찾아 적기' : '제작·구입 요청 정리하기',
   'D-1': () => '첫 줄을 질문으로 시작하기',
   'D-2': () => '소제목 빼기',
   'D-3': x => /없/.test(x.now.replace(/“[^”]*”/g, '')) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
@@ -488,7 +488,9 @@ function pair(now, fix, whole) {
 const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
 /* 피드백 속 “이름”(주소)와 “이름” 주소, 한 줄에 쓴 '이름: 주소'는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
-const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/위키미디어 공용\((https:\/\/commons\.wikimedia\.org\/?)\)/g, '<a href="$1" target="_blank" rel="noopener">위키미디어 공용</a>').replace(/(^|<br>)([^<:“]{2,40}): (https:\/\/[^\s<>"()]+)/g, '$1<a href="$3" target="_blank" rel="noopener">$2 보기</a>');
+const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/(위키미디어 공용|셔터스톡|어도비 스톡|게티이미지뱅크|게티이미지|알라미)\((https:\/\/[^\s<>"()]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|<br>)(\[\[)?([^<:“\[]{2,40}): (https:\/\/[^\s<>"()\]]+)/g, (all, br, pink = '', name, url) => `${br}${pink}<a href="${url}" target="_blank" rel="noopener">${name} 보기</a>`);
+/* [[이렇게 감싼 말]]과 '★ '로 시작하는 줄은 분홍 글씨로 보입니다. 여러 줄을 감싸도 됩니다. */
+const pinkText = h => h.replace(/(^|<br>)(★ (?:(?!<br>).)+)/g, '$1<b class="pinktext">$2</b>').replace(/\[\[([\s\S]+?)\]\]/g, '<b class="pinktext">$1</b>');
 /* 저희가 새로 그린 그림(data/drawn.json, 드라이브 파일 번호로 찾음)의 링크 줄은 그림을 보여 주는 분홍 박스로 바꿉니다. */
 let DRAWN = {};
 const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
@@ -499,7 +501,7 @@ const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.c
 const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
-  return `<div class="ba${grave(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${drawnBox(named(b))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
+  return `<div class="ba${grave(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(drawnBox(named(b)))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
 const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
