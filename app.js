@@ -162,7 +162,7 @@ function leadView() {
 }
 /* 권장 후보 고르기(#lead-pick): 피드백으로 넣을지 아직 정하지 않은 후보를 하나씩 보고 정합니다.
    후보는 비공개 시트의 '권장 후보'에만 있고, 비밀번호가 맞을 때 저장 프로그램이 건네줍니다. 이 저장소에는 넣지 않습니다. */
-let CANDS = null, candAt = '', candShow = '', candWho = '', candKind = '';
+let CANDS = null, candAt = '', asList = false, candShow = '', candWho = '', candKind = '';
 const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
 let saves = Promise.resolve(), saving = 0, saved = 0, saveSay = '';
 const savingText = () => saveSay || (saving ? `${saving}개 저장하는 중입니다. 잠시 창을 닫지 마세요.` : saved ? '모두 저장했습니다.' : '');
@@ -178,8 +178,8 @@ function pickView() {
   return `${top}<p>맞춤법, 어색한 문장, 내용에 대한 견해를 하나씩 보고 권장 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 권장으로 올라갑니다.</p>
   <p>후보 ${CANDS.length}개 가운데 <strong>${CANDS.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span></p>
   <div class="tabs">${PICKS.map(([v, s]) => `<button type="button" data-show="${v}" aria-pressed="${v === candShow}">${s} ${n(v)}</button>`).join('')}</div>
-  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => CANDS.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> <label>갈래 <select data-by="kind">${opts('모두', [...new Set(CANDS.map(x => x.kind))], candKind)}</select></label></div>
-  ${!c ? `<p class="soft">${!CANDS.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
+  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => CANDS.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> <label>갈래 <select data-by="kind">${opts('모두', [...new Set(CANDS.map(x => x.kind))], candKind)}</select></label> <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
+  ${c && asList ? pickRows(l) : !c ? `<p class="soft">${!CANDS.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
   <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span></h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
   ${askBody(x, true)}
   <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.memo)}</textarea></p>
@@ -195,22 +195,41 @@ async function loadCands() {
   CANDS = Array.isArray(res?.cands) ? res.cands : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
   if (location.hash === '#lead-pick') { drawPick(); setLead(); }
 }
-view.addEventListener('change', e => { const by = e.target.dataset.by; if (!by) return; if (by === 'who') candWho = e.target.value; else candKind = e.target.value; candAt = ''; drawPick(); view.querySelector(`[data-by=${by}]`).focus(); });
-view.addEventListener('click', async e => {
-  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick]'); if (!b) return;
-  if ('show' in b.dataset) { candShow = b.dataset.show; candAt = ''; return drawPick(); }
-  const l = candList(), i = l.findIndex(c => c.key === candAt), c = l[i];
-  if ('step' in b.dataset) { candAt = l[i + +b.dataset.step].key; return drawPick(); }
-  /* 저장을 기다리지 않고 바로 다음 후보를 보여 주고, 저장은 뒤에서 누른 차례대로 합니다. 저장하지 못한 것은 되돌리고 알려 줍니다. */
-  const was = {pick: c.pick, memo: c.memo}, body = {act: 'pick', key: c.key, v: b.dataset.pick, memo: document.getElementById('memo').value.trim()};
-  c.pick = body.v; c.memo = body.memo; candAt = (l[i + 1] || l[i - 1] || c).key; saving++; saveSay = ''; drawPick();
+function savePick(c, v, memo) {
+  const was = {pick: c.pick, memo: c.memo}; c.pick = v; c.memo = memo; saving++; saveSay = '';
   saves = saves.then(async () => {
-    const res = leadPw ? await ask({...body, pw: leadPw}) : null; saving--; saved++;
+    const res = leadPw ? await ask({act: 'pick', key: c.key, v, memo, pw: leadPw}) : null; saving--; saved++;
     if (!res?.ok) { Object.assign(c, was); saveSay = `${c.key}(${c.who}번)을 저장하지 못했습니다. ${WHY[res?.why] || '잠시 뒤에 다시 눌러 주세요.'}`; if (res?.why === 'wrong') setPw(''); }
     if (location.hash !== '#lead-pick') return;
     if (!res?.ok) return res?.why === 'wrong' ? redraw() : drawPick();
     const e = document.getElementById('saving'); if (e) e.textContent = savingText();
-  }); });
+  });
+}
+/* 목록으로 보기: 여러 개를 골라 한꺼번에 정합니다. 이미 피드백으로 옮긴 것은 고를 수 없습니다. */
+function pickRows(l) {
+  const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
+  return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
+    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why)}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button></div></li>`; }).join('')}</ul>`;
+}
+function countPicked() {
+  const on = view.querySelectorAll('.cands input:checked').length, all = view.querySelector('[data-every]'), can = view.querySelectorAll('.cands input:enabled').length;
+  view.querySelectorAll('[data-bulk]').forEach(b => b.disabled = !on); view.querySelector('.chosen').textContent = on ? `${on}개를 골랐습니다.` : '';
+  all.checked = on > 0 && on === can; all.indeterminate = on > 0 && on < can;
+}
+view.addEventListener('change', e => { if (!e.target.closest('.pick') || e.target.type !== 'checkbox') return;
+  if ('every' in e.target.dataset) view.querySelectorAll('.cands input:enabled').forEach(x => x.checked = e.target.checked);
+  countPicked(); });
+view.addEventListener('change', e => { const by = e.target.dataset.by; if (!by) return; if (by === 'who') candWho = e.target.value; else candKind = e.target.value; candAt = ''; drawPick(); view.querySelector(`[data-by=${by}]`).focus(); });
+view.addEventListener('click', async e => {
+  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick],.pick [data-mode],.pick [data-see],.pick [data-bulk]'); if (!b) return;
+  if ('mode' in b.dataset) { asList = b.dataset.mode === 'list'; return drawPick(); }
+  if ('see' in b.dataset) { candAt = b.dataset.see; asList = false; drawPick(); return view.querySelector('.pick article').scrollIntoView(); }
+  if ('bulk' in b.dataset) { const on = new Set([...view.querySelectorAll('.cands input:checked')].map(x => x.value)); CANDS.filter(c => on.has(c.key)).forEach(c => savePick(c, b.dataset.bulk, c.memo)); return drawPick(); }
+  if ('show' in b.dataset) { candShow = b.dataset.show; candAt = ''; return drawPick(); }
+  const l = candList(), i = l.findIndex(c => c.key === candAt), c = l[i];
+  if ('step' in b.dataset) { candAt = l[i + +b.dataset.step].key; return drawPick(); }
+  /* 저장을 기다리지 않고 바로 다음 후보를 보여 주고, 저장은 뒤에서 누른 차례대로 합니다. 저장하지 못한 것은 되돌리고 알려 줍니다. */
+  candAt = (l[i + 1] || l[i - 1] || c).key; savePick(c, b.dataset.pick, document.getElementById('memo').value.trim()); drawPick(); });
 addEventListener('beforeunload', e => { if (saving) e.preventDefault(); });
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
 view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') return; e.preventDefault();
