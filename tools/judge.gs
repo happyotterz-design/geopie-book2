@@ -3,6 +3,7 @@
  * 1) '안 고쳐도 돼요' 단추를 누른 결과: '판단 기록' 시트
  * 2) 방장이 공개한 재수정 요청: '재수정 요청' 시트 (없으면 스스로 만듭니다)
  * 3) 권장 피드백 후보: '권장 후보' 시트. 비밀번호가 맞을 때만 건네주고, 방장이 정한 결정과 메모를 적습니다.
+ * 4) 방장이 '안 고치기로 한 피드백'을 봤다는 표시: '방장 확인' 시트 (없으면 스스로 만듭니다). 비밀번호가 맞을 때만 건네줍니다.
  * 방장 비밀번호는 프로젝트 설정 > 스크립트 속성의 '비밀번호'에만 적습니다(4자 이상). 이 코드에 적지 마세요.
  * @OnlyCurrentDoc
  */
@@ -15,13 +16,16 @@ function doPost(e) {
   const keep = ['keep', 'undo'].includes(d.act) && /^p\d{1,3}:\d{1,2}-\d{1,3}$/.test(d.key);
   const lead = d.act === 'check' || ['open', 'close'].includes(d.act) && /^p\d{1,3}$/.test(d.id) && Number.isInteger(d.n) && d.n > 0 && d.n < 100;
   const pick = d.act === 'cands' || d.act === 'pick' && /^R\d{1,4}$/.test(d.key) && ['넣기', '빼기', ''].includes(d.v);
-  if (!keep && !lead && !pick) return reply({ok: false});
+  const see = d.act === 'seen' || d.act === 'see' && /^p\d{1,3}:\d{1,2}-\d{1,3}$/.test(d.key) && typeof d.on === 'boolean';
+  if (!keep && !lead && !pick && !see) return reply({ok: false});
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     if (keep) return judge(d);
     const why = refuse(d.pw); if (why) return reply({ok: false, why});
     if (d.act === 'cands') return reply({ok: true, cands: cands()});
     if (d.act === 'pick') return reply({ok: choose(d)});
+    if (d.act === 'see') look(d);
+    if (see) return reply({ok: true, ...seen()});
     if (d.act !== 'check') request(d);
     return reply(all());
   } finally { lock.releaseLock(); }
@@ -81,6 +85,23 @@ function choose(d) {
   if (i < 0 || s.getRange(i + 2, 13).getDisplayValue()) return false; // 이미 피드백으로 옮긴 것은 바꾸지 않습니다.
   s.getRange(i + 2, 10, 1, 3).setValues([[d.v, Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), text(d.memo, 500)]]);
   SpreadsheetApp.flush(); return true;
+}
+
+function look(d) {
+  const s0 = seen(); if (!(d.key in s0.at) || d.key in s0.seen === d.on) return;
+  const book = SpreadsheetApp.getActiveSpreadsheet(); let s = book.getSheetByName('방장 확인');
+  if (!s) { s = book.insertSheet('방장 확인', book.getSheets().length); s.appendRow(['누른 때', '표시', '원고', '번호']); s.setFrozenRows(1); }
+  s.appendRow([new Date(), d.on ? '봤음' : '되돌림', text(d.who, 20), text(d.key, 20)]);
+  SpreadsheetApp.flush();
+}
+/* at: 선생님이 마지막으로 누른 때, seen: 그 뒤에 방장이 본 때. 선생님이 되돌렸다가 다시 누르면 안 본 것이 됩니다. */
+function seen() {
+  const rows = (s, w) => { const n = s ? s.getLastRow() - 1 : 0; return n > 0 ? s.getRange(2, 1, n, w).getValues() : []; }, day = {}, at = {}, out = {};
+  const show = d => Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  rows(sheet(), 5).forEach(([t, act, , , key]) => { if (act === '안 고치기로 함' && t instanceof Date) day[key] = t; else delete day[key]; });
+  rows(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('방장 확인'), 4).forEach(([t, act, , key]) => { if (act === '봤음' && t instanceof Date && key in day && t >= day[key]) out[key] = show(t); else delete out[key]; });
+  Object.keys(day).forEach(k => at[k] = show(day[k]));
+  return {at, seen: out};
 }
 
 function sheet() { const b = SpreadsheetApp.getActiveSpreadsheet(); return b.getSheetByName('판단 기록') || b.getSheets()[0]; }

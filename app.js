@@ -139,7 +139,7 @@ const stampOf = at => at.includes(' ') ? clock(at) : day(at);
 /* 피드백을 더하고 고친 시각(data/times.json). 엑셀의 날짜와 다르면 날짜만 씁니다. */
 const timeOf = (x, k, d) => { const t = TIMES[x.key]?.[k]; return d && t?.startsWith(d) ? t : d; };
 const addedAt = x => timeOf(x, 'a', x.added), doneAt = x => timeOf(x, 'd', x.done);
-const leadTabs = pick => `<div class="tabs"><a href="#lead"${pick ? '' : ' aria-current="page"'}>수정본</a><a href="#lead-pick"${pick ? ' aria-current="page"' : ''}>피드백 후보 고르기</a></div>`;
+const leadTabs = on => `<div class="tabs">${[['', '수정본'], ['pick', '피드백 후보 고르기'], ['kept', '안 고치기로 한 피드백']].map(([v, s]) => `<a href="#lead${v && '-' + v}"${v === (on || '') ? ' aria-current="page"' : ''}>${s}</a>`).join('')}</div>`;
 /* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
    비밀번호를 넣어야 열립니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
 let leadPw = ''; try { leadPw = sessionStorage.getItem('lead') || ''; } catch {}
@@ -187,7 +187,7 @@ const savingText = () => saveSay || (saving ? `${saving}개 저장하는 중입�
 const candList = () => CANDS.filter(c => inTab(c) && c.pick === candShow && (!candWho || c.who.startsWith(candWho + ' ')) && (!candKind || (candKind === '빼도 됨' ? c.skip : c.kind === candKind)));
 function pickView() {
   if (!leadPw) return leadView();
-  const top = `<section class="wrap pick"><h1>방장</h1>${leadTabs(true)}`;
+  const top = `<section class="wrap pick"><h1>방장</h1>${leadTabs('pick')}`;
   if (!Array.isArray(CANDS)) return `${top}<p role="status">${CANDS || '후보를 불러오는 중입니다.'}</p></section>`;
   const l = candList(), at = Math.max(0, l.findIndex(c => c.key === candAt)), c = l[at], mine = CANDS.filter(inTab), n = v => mine.filter(x => x.pick === v).length, as = candTab === '맞춤법' ? '확인' : '권장';
   if (c) candAt = c.key;
@@ -268,7 +268,7 @@ view.addEventListener('click', async e => {
   if ('step' in b.dataset) { candAt = l[i + +b.dataset.step].key; return drawPick(); }
   /* 저장을 기다리지 않고 바로 다음 후보를 보여 주고, 저장은 뒤에서 누른 차례대로 합니다. 저장하지 못한 것은 되돌리고 알려 줍니다. */
   candAt = (l[i + 1] || l[i - 1] || c).key; savePick(c, b.dataset.pick, document.getElementById('memo').value.trim()); drawPick(); });
-addEventListener('beforeunload', e => { if (saving) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (saving || looking) e.preventDefault(); });
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
 view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') return; e.preventDefault();
   const b = e.target.querySelector('button'), say = e.target.querySelector('[role=status]'), pw = document.getElementById('leadpw').value;
@@ -304,11 +304,11 @@ function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
   const nos = l => l.reduce((s, m) => s + (FB[m.id]?.items || []).filter(kept).length, 0);
-  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 수정 완료 <strong>${n('done')}편</strong>, 재수정 요청 <strong>${items.filter(redo).length}편</strong>입니다.${items.some(redoOpt) ? ` 재수정 요청 가운데 ${items.filter(redoOpt).length}편은 권장만 남아 수정 완료에도 들어 있습니다.` : ''}${nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
+  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 수정 완료 <strong>${n('done')}편</strong>, 재수정 요청 <strong>${items.filter(redo).length}편</strong>입니다.${items.some(redoOpt) ? ` 재수정 요청 가운데 ${items.filter(redoOpt).length}편은 권장만 남아 수정 완료에도 들어 있습니다.` : ''}${leadPw && nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#lead-kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
   <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}${items.some(redoOpt) ? '<li><i class="done opt"></i>수정 완료, 재수정 요청(권장)</li>' : ''}</ul>
   <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 필수와 확인 피드백이 남지 않으면 ‘수정 완료’입니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
   <table><thead><tr><th scope="col">이름</th><th scope="col">수정본 올린 원고</th><th scope="col">원고별 몇 차 수정</th><th scope="col">남은 피드백</th></tr></thead><tbody>${people.map(p => { const l = items.filter(m => m.author === p).sort((a, b) => a.num - b.num);
-    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}${stage(m) === 'done' && redoOpt(m) ? ' opt' : ''}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${stageText(m)}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${stageText(m)}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${nos(l) ? `<a class="no" href="#kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}${stage(m) === 'done' && redoOpt(m) ? ' opt' : ''}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${stageText(m)}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${stageText(m)}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${leadPw && nos(l) ? `<a class="no" href="#lead-kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const rest0 = l => l.reduce((s, m) => s + rest(m).length, 0);
 const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
@@ -372,13 +372,32 @@ function chaptersView() {
   ${chapters.map((c, i) => { const l = items.filter(m => m.chapter === c.name);
     return `${i === 0 || chapters[i - 1].book !== c.book ? `<h2 class="chap" id="b${c.book}">${c.book}권 ${c.book === 1 ? '자연·환경편' : '사회·문화편'}</h2>` : ''}<section class="chap" data-chap><h3>${part(c)}. ${esc(c.name)} <span class="soft small">${l.length}편</span></h3><p class="soft">${esc(c.about)}</p><ul class="ms">${l.map(m => row(m)).join('')}</ul></section>`; }).join('')}</section>`;
 }
-function peopleView() { return `<section class="wrap"><h1>내 원고 수정</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}${SITE.judge ? keptList() : ''}</section>`; }
-/* '안 고쳐도 돼요'를 누른 피드백을 선생님별로 모읍니다. #kept-20은 그 선생님 칸을 펼칩니다. */
-function keptList() {
-  const l = people.map(n => ({n, xs: items.filter(m => m.author === n).sort((a, b) => a.num - b.num).flatMap(m => (FB[m.id]?.items || []).filter(kept).map(x => ({m, x})))})).filter(p => p.xs.length), sum = l.reduce((s, p) => s + p.xs.length, 0);
-  return `<section class="kepts" id="kept"><h2>안 고치기로 한 피드백${sum ? ` ${sum}개` : ''}</h2>${sum ? '<p>선생님이 ‘확인했어요, 안 고쳐도 돼요’를 누른 피드백입니다. 이름을 누르면 펼쳐지고, 피드백을 누르면 그 자리로 갑니다.</p>' : '<p class="soft">아직 없습니다. 선생님이 피드백에서 ‘확인했어요, 안 고쳐도 돼요’를 누르면 여기에 이름별로 모입니다.</p>'}
-  ${l.map(p => `<details id="kept-${people.indexOf(p.n) + 1}"><summary><b>${esc(p.n)}</b> ${p.xs.length}개</summary><ul>${p.xs.map(({m, x}) => `<li><a href="#${person(p.n)}-${m.id}-r${FB[m.id].items.indexOf(x) + 1}">${m.num}번 ${code(x.code)}${esc(todo(x))}</a> <span>${esc(x.kind)} · ${esc(x.where)}</span>${KEPT[x.key] ? `<time>${stampOf(KEPT[x.key])}</time>` : ''}</li>`).join('')}</ul></details>`).join('')}</section>`;
+function peopleView() { return `<section class="wrap"><h1>내 원고 수정</h1><p>이름을 누르면 원고마다 업로드한 날짜와 피드백, 수정 상황이 나옵니다.</p>${nameList()}</section>`; }
+/* 안 고치기로 한 피드백(#lead-kept): 방장만 봅니다. '안 고쳐도 돼요'를 누른 것을 선생님별로 모으고, 방장이 아직 안 본 것을 위에 둡니다.
+   #lead-kept-20은 그 선생님 칸으로 갑니다. 본 표시는 저장 프로그램이 비공개 시트의 '방장 확인'에 적습니다. */
+let SEEN = null, seenAt = {}, seenWhy = '', looking = 0, looks = Promise.resolve();
+const keptAll = () => items.flatMap(m => (FB[m.id]?.items || []).filter(kept).map(x => ({m, x}))).sort((a, b) => people.indexOf(a.m.author) - people.indexOf(b.m.author) || a.m.num - b.m.num);
+const lookText = () => seenWhy || (looking ? '저장하는 중입니다.' : '');
+function keptView() {
+  if (!leadPw) return leadView();
+  const all = keptAll(), old = SEEN ? all.filter(({x}) => x.key in SEEN) : [], fresh = all.filter(e => !old.includes(e));
+  const group = (l, done) => people.filter(p => l.some(e => e.m.author === p)).map(p => { const xs = l.filter(e => e.m.author === p);
+    return `<section${done ? '' : ` id="lead-kept-${people.indexOf(p) + 1}"`}><h3>${esc(p)} <span class="soft">${xs.length}개</span></h3><ul>${xs.map(({m, x}) => { const at = seenAt[x.key] || KEPT[x.key];
+      return `<li><details><summary><b>${m.num}번</b> ${code(x.code)}${esc(todo(x))} <span class="soft small">${esc(x.kind)} · ${esc(x.where)}${at ? ` · ${stampOf(at)}에 누름` : ''}</span></summary>${askBody(x, true)}<p><a href="#m-${m.id}-r${FB[m.id].items.indexOf(x) + 1}">원고에서 보기</a></p></details>${SEEN ? `<button type="button" class="btn${done ? '' : ' yes'}" data-look="${esc(x.key)}">${done ? '안 본 것으로' : '봤어요'}</button>` : ''}</li>`; }).join('')}</ul></section>`; }).join('');
+  return `<section class="wrap lookover"><h1>방장</h1>${leadTabs('kept')}<p>선생님이 ‘확인했어요, 안 고쳐도 돼요’를 누른 피드백입니다. 이 목록은 방장만 볼 수 있습니다. 누르면 피드백 내용이 펼쳐집니다.</p>
+  <p id="looking" role="status">${lookText()}</p>
+  <h2>아직 안 본 것 ${fresh.length}개</h2>${fresh.length ? group(fresh) : `<p class="soft">${all.length ? '모두 보셨습니다.' : '아직 누른 피드백이 없습니다.'}</p>`}
+  ${old.length ? `<h2 class="past">본 것 ${old.length}개</h2><div class="past">${group(old, true)}</div>` : ''}</section>`;
 }
+const drawKept = () => { if (!location.hash.startsWith('#lead-kept')) return; const y = scrollY, on = new Set([...view.querySelectorAll('.lookover li > details[open]')].map(d => d.closest('li').querySelector('[data-look]')?.dataset.look)); view.innerHTML = keptView(); bySentence(); view.querySelectorAll('[data-look]').forEach(b => { if (on.has(b.dataset.look)) b.closest('li').querySelector('details').open = true; }); scrollTo(0, y); };
+function setSeen(res) {
+  if (res?.ok && res.seen) { SEEN = res.seen; seenAt = res.at || {}; seenWhy = ''; } else seenWhy = WHY[res?.why] || (res ? '‘봤어요’ 저장은 저장 프로그램을 새 버전으로 바꾸면 쓸 수 있습니다.' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.');
+  if (res?.why === 'wrong') setPw('');
+}
+async function loadSeen(h) { await looks; setSeen(await ask({act: 'seen', pw: leadPw})); if (!leadPw) return redraw(); drawKept(); if (h !== 'lead-kept') document.getElementById(h)?.scrollIntoView({block: 'center'}); }
+view.addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return;
+  const key = b.dataset.look, on = !(key in SEEN), {m} = keptAll().find(e => e.x.key === key); if (on) SEEN[key] = ''; else delete SEEN[key]; looking++; seenWhy = ''; drawKept();
+  looks = looks.then(async () => { const res = await ask({act: 'see', key, on, who: tag(m), pw: leadPw}); looking--; if (!looking || !res?.ok) { if (!res?.ok) { if (on) delete SEEN[key]; else SEEN[key] = ''; } setSeen(res); drawKept(); } if (!leadPw) redraw(); }); });
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
 const firstNote = (m, t) => esc(t).replace(/^(\d+)번과 같이/, (x, n) => { const o = items.find(y => y.author === m.author && y.num === +n); return o && o !== m ? `<a href="#m-${o.id}">${esc(tag(o))}번</a>과 같이` : x; });
 /* 날짜 줄의 피드백, 재수정 요청, 수정 완료. 완료는 끝이 아니라, 뒤에 새 피드백이나 재수정 요청이 이어질 수 있습니다.
@@ -1043,8 +1062,9 @@ async function route() {
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
-  else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
+  else if (h === 'people') { html = peopleView(); tab = '#people'; }
   else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); }
+  else if (/^lead-kept(-\d+)?$/.test(h)) { html = keptView(); tab = '#lead'; setLead(); if (leadPw) loadSeen(h); }
   else if (h === 'lead-pick') { const ready = Array.isArray(CANDS); if (!ready) CANDS = null; html = pickView(); tab = '#lead'; setLead(); if (leadPw && !ready) loadCands(); }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
@@ -1065,7 +1085,6 @@ async function route() {
   if (SEEK && SEEK.c.id === m?.id && h === `m-${m.id}`) showSeek(); else SEEK = null;
   if (h.startsWith('lead')) document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
-  if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
   if (who?.[2]) goCard(who[2], who[3]);
   if (fig?.[2] === 'r') return goMark(m, fig[3] - 1);
   if (fig?.[2] === 'box') return goBox(m, +fig[3]);
