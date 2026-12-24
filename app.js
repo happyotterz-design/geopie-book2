@@ -16,7 +16,8 @@ const setKept = k => { KEPT = k || {}; try { localStorage.setItem('kept', JSON.s
 let REDO = null; try { REDO = JSON.parse(localStorage.getItem('redo')); } catch {}
 const setStore = j => { setKept(j.kept); REDO = j.redo || null; try { localStorage.setItem('redo', JSON.stringify(REDO)); } catch {} };
 const grave = x => x.kind === '필수' && /꼭 다시 써 주세요\.\n/.test(x.fix); // ‘이렇게’ 첫 줄이 이렇게 끝나면 중대한 오류로 강조합니다.
-const must0 = x => x.code === 'D-1' && x.kind === '필수' || grave(x);
+const unify = x => x.kind === '필수' && x.code === 'D-3' && /^[^\n]*꼭 (함께 적어|넣어) 주세요\.\n/.test(x.fix); // 책 전체에서 맞추기로 한 색인용 용어의 한자나 영어. 같은 분홍 상자로 보입니다.
+const must0 = x => x.code === 'D-1' && x.kind === '필수' || grave(x) || unify(x);
 const kept = x => !fixed(x) && !must0(x) && x.key in KEPT;
 const open = x => !fixed(x) && !kept(x);
 function status(m) {
@@ -178,9 +179,11 @@ function leadView() {
    후보는 비공개 시트의 '권장 후보'에만 있고, 비밀번호가 맞을 때 저장 프로그램이 건네줍니다. 이 저장소에는 넣지 않습니다. */
 /* 이유가 이 말로 시작하면 취향 차이뿐인 후보입니다. */
 const SKIP = '[빼도 됨]', skipTag = c => c.skip ? ' <span class="kind skip">빼도 됨</span>' : '';
+const mustTag = c => asOf(tabOf(c)) === '필수' ? ' <span class="kind must">필수 후보</span>' : '';
 let CANDS = null, candAt = '', asList = false, candShow = '', candWho = '', candKind = '', candTab = '맞춤법';
-/* 맞춤법은 넣으면 '확인', 맥락(어색한 문장, 내용 견해)은 '권장'이 됩니다. */
-const spell = c => c.kind === '맞춤법', inTab = c => spell(c) === (candTab === '맞춤법');
+/* 후보의 탭과, 넣으면 되는 종류. 갈래가 맞춤법도 색인용 용어도 아니면(어색한 문장, 내용 견해) 맥락입니다. */
+const TABS = {'맞춤법': ['확인', '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.'], '맥락': ['권장', '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'], '색인용 용어': ['필수', '색인용 용어에 한자나 영어를 함께 적는 후보입니다. 넣으면 <strong>필수</strong>로 올라갑니다.']};
+const tabOf = c => c.kind !== '맥락' && TABS[c.kind] ? c.kind : '맥락', inTab = c => tabOf(c) === candTab, asOf = t => TABS[t][0], into = k => k + (k === '필수' ? '로' : '으로');
 const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
 let saves = Promise.resolve(), saving = 0, saved = 0, saveSay = '';
 const savingText = () => saveSay || (saving ? `${saving}개 저장하는 중입니다. 잠시 창을 닫지 마세요.` : saved ? '모두 저장했습니다.' : '');
@@ -189,21 +192,21 @@ function pickView() {
   if (!leadPw) return leadView();
   const top = `<section class="wrap pick"><h1>방장</h1>${leadTabs('pick')}`;
   if (!Array.isArray(CANDS)) return `${top}<p role="status">${CANDS || '후보를 불러오는 중입니다.'}</p></section>`;
-  const l = candList(), at = Math.max(0, l.findIndex(c => c.key === candAt)), c = l[at], mine = CANDS.filter(inTab), n = v => mine.filter(x => x.pick === v).length, as = candTab === '맞춤법' ? '확인' : '권장';
+  const l = candList(), at = Math.max(0, l.findIndex(c => c.key === candAt)), c = l[at], mine = CANDS.filter(inTab), n = v => mine.filter(x => x.pick === v).length, as = asOf(candTab);
   if (c) candAt = c.key;
   const opts = (all, vals, cur) => `<option value="">${all}</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
   const m = c && byId[c.id], x = c && {now: c.now, fix: c.fix, why: c.why, code: c.code, kind: as};
   return `${top}<p>후보를 하나씩 보고 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 올라갑니다.</p>
-  <div class="tabs">${[['맞춤법', '맞춤법'], ['맥락', '맥락']].map(([v, s]) => { const l = CANDS.filter(c => spell(c) === (v === '맞춤법')); return `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${s} ${l.length}</button>`; }).join('')}</div>
-  <p>${candTab === '맞춤법' ? '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.' : '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span> <button type="button" class="again" data-again>후보 새로 불러오기</button></p>
+  <div class="tabs">${Object.keys(TABS).map(v => `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${v} ${CANDS.filter(c => tabOf(c) === v).length}</button>`).join('')}</div>
+  <p>${TABS[candTab][1]} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span> <button type="button" class="again" data-again>후보 새로 불러오기</button></p>
   <div class="tabs">${PICKS.map(([v, s]) => `<button type="button" data-show="${v}" aria-pressed="${v === candShow}">${s} ${n(v)}</button>`).join('')}</div>
-  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => mine.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> ${candTab === '맞춤법' ? '' : `<label>갈래 <select data-by="kind">${opts('모두', [...new Set(mine.map(x => x.kind)), ...(mine.some(x => x.skip) ? ['빼도 됨'] : [])], candKind)}</select></label>`} <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
+  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => mine.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> ${candTab !== '맥락' ? '' : `<label>갈래 <select data-by="kind">${opts('모두', [...new Set(mine.map(x => x.kind)), ...(mine.some(x => x.skip) ? ['빼도 됨'] : [])], candKind)}</select></label>`} <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
   ${c && asList ? pickRows(l) : !c ? `<p class="soft">${!mine.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
-  <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span>${skipTag(c)}</h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
+  <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span>${mustTag(c)}${skipTag(c)}</h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
   <p><button type="button" class="btn" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></p>
   ${askBody(x, true)}
   <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.draft ?? c.memo)}</textarea></p>
-  ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">${as}으로 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
+  ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">${into(as)} 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
   <div class="picks"><button type="button" class="btn" data-step="-1"${at ? '' : ' disabled'}>이전</button><button type="button" class="btn" data-step="1"${at < l.length - 1 ? '' : ' disabled'}>다음</button></div></article>`}</section>`;
 }
 /* 고르는 동안 화면이 맨 위로 튀지 않게, 보던 높이를 그대로 둡니다. */
@@ -211,12 +214,12 @@ const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySente
 /* 후보의 문장을 원고 화면에서 보여 주고, 아래 칸에서 바로 정하거나 고르던 자리로 돌아갑니다. */
 let SEEK = null;
 function showSeek() {
-  const {c} = SEEK, x = {now: c.now, fix: c.fix, where: c.where, code: '', kind: ''}, root = view.querySelector('.sheets'), as = spell(c) ? '확인' : '권장'; if (!root) return;
+  const {c} = SEEK, x = {now: c.now, fix: c.fix, where: c.where, code: '', kind: ''}, root = view.querySelector('.sheets'), as = asOf(tabOf(c)); if (!root) return;
   const hits = findText(lines(root), x), marks = hits.length ? hits.reverse().flatMap(h => paint(h, 'seek')[0]).reverse() : [...new Set([...findBlock(root, x), ...(spots(x, root).els || [])].filter(Boolean))].slice(0, 1);
   if (!hits.length) marks.forEach(e => e.classList.add('seekbox'));
   view.querySelectorAll('.sheet img').forEach(e => e.loading = 'eager');
   const [a, b] = pair(c.now, c.fix, false);
-  view.insertAdjacentHTML('beforeend', `<aside class="seekbar"><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}${skipTag(c)}${hits.length ? '' : marks.length ? '<br>글자가 똑같은 문장을 찾지 못해 가까운 자리를 보여 드립니다.' : '<br>원고에서 이 문장을 찾지 못했습니다.'}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><div class="picks">${c.done ? '' : `<button type="button" class="btn yes" data-seekpick="넣기">${as}으로 넣기</button><button type="button" class="btn" data-seekpick="빼기">빼기</button>`}<button type="button" class="btn" data-back>고르던 곳으로 돌아가기</button></div></aside>`);
+  view.insertAdjacentHTML('beforeend', `<aside class="seekbar"><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)}${mustTag(c)} · ${esc(c.where)}${skipTag(c)}${hits.length ? '' : marks.length ? '<br>글자가 똑같은 문장을 찾지 못해 가까운 자리를 보여 드립니다.' : '<br>원고에서 이 문장을 찾지 못했습니다.'}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><div class="picks">${c.done ? '' : `<button type="button" class="btn yes" data-seekpick="넣기">${into(as)} 넣기</button><button type="button" class="btn" data-seekpick="빼기">빼기</button>`}<button type="button" class="btn" data-back>고르던 곳으로 돌아가기</button></div></aside>`);
   if (marks[0]) { const go = () => { if (!marks[0].isConnected) return; const r = marks[0].getBoundingClientRect(), free = innerHeight - headH() - view.querySelector('.seekbar').offsetHeight; scrollTo(0, r.top + scrollY - headH() - Math.max(60, (free - r.height) / 2)); }; go(); setTimeout(go, 400); }
 }
 view.addEventListener('click', e => { const b = e.target.closest('.seekbar button'); if (!b) return;
@@ -242,9 +245,9 @@ function savePick(c, v, memo) {
 }
 /* 목록으로 보기: 여러 개를 골라 한꺼번에 정합니다. 이미 피드백으로 옮긴 것은 고를 수 없습니다. */
 function pickRows(l) {
-  const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${candTab === '맞춤법' ? '확인' : '권장'}으로 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
+  const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${into(asOf(candTab))} 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
   return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
-    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why)}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
+    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)}${mustTag(c)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why).replace(/\n/g, '<br>')}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
 }
 function countPicked() {
   const on = view.querySelectorAll('.cands input:checked').length, all = view.querySelector('[data-every]'), can = view.querySelectorAll('.cands input:enabled').length;
@@ -448,7 +451,7 @@ const DO = {
   'C-3': x => /구입할 사진의 링크|사진 번호를 요청 사항 시트/.test(x.fix.split('\n')[0]) ? '구입할 사진의 링크 찾아 적기' : '제작·구입 요청 정리하기',
   'D-1': () => '첫 줄을 질문으로 시작하기',
   'D-2': () => '소제목 빼기',
-  'D-3': x => /없/.test(x.now.replace(/“[^”]*”/g, '')) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
+  'D-3': x => unify(x) && /^[^\n]*함께 적어/.test(x.fix) ? '색인용 용어에 한자나 영어 함께 적기' : /없/.test(x.now.replace(/“[^”]*”/g, '')) ? '볼드와 색인 용어 넣기' : '볼드와 색인 용어 맞추기',
   'D-4': x => /없음/.test(x.now) ? '다루는 지역 적기' : '지역 표기 고치기',
   'D-5': say.body,
   'E-1': x => x.kind === '필수' && /채워/.test(x.fix) ? '문장 속 빠진 수치 채우기' : lacks(x) ? '문장 속 빠진 말 채우기' : x.kind !== '필수' && /확인|출처|근거|자료/.test(x.fix) ? '사실·수치 확인하기' : '사실·수치 바로잡기',
@@ -501,8 +504,8 @@ const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.c
 const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/만들어 봤는데 어떠세요\?/.test(x.fix) ? /^[^\n①]+?\?/ : /^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
-  return `<div class="ba${grave(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(drawnBox(named(b)))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${esc(x.why)}</p></details>` : ''}`; };
-const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
+  return `<div class="ba${grave(x) || unify(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(drawnBox(named(b)))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${br(esc(x.why))}</p></details>` : ''}`; };
+const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : unify(x) ? '책 전체의 통일성을 위해 꼭 넣어야 하는 부분입니다.' : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
