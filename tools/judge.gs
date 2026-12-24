@@ -2,6 +2,7 @@
  * 지오피 2 원고실의 저장 프로그램입니다. 이 시트 하나만 읽고 씁니다.
  * 1) '안 고쳐도 돼요' 단추를 누른 결과: '판단 기록' 시트
  * 2) 방장이 공개한 재수정 요청: '재수정 요청' 시트 (없으면 스스로 만듭니다)
+ * 3) 권장 피드백 후보: '권장 후보' 시트. 비밀번호가 맞을 때만 건네주고, 방장이 정한 결정과 메모를 적습니다.
  * 방장 비밀번호는 프로젝트 설정 > 스크립트 속성의 '비밀번호'에만 적습니다(4자 이상). 이 코드에 적지 마세요.
  * @OnlyCurrentDoc
  */
@@ -13,11 +14,14 @@ function doPost(e) {
   if (!d) return reply({ok: false});
   const keep = ['keep', 'undo'].includes(d.act) && /^p\d{1,3}:\d{1,2}-\d{1,3}$/.test(d.key);
   const lead = d.act === 'check' || ['open', 'close'].includes(d.act) && /^p\d{1,3}$/.test(d.id) && Number.isInteger(d.n) && d.n > 0 && d.n < 100;
-  if (!keep && !lead) return reply({ok: false});
+  const pick = d.act === 'cands' || d.act === 'pick' && /^R\d{1,4}$/.test(d.key) && ['넣기', '빼기', ''].includes(d.v);
+  if (!keep && !lead && !pick) return reply({ok: false});
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     if (keep) return judge(d);
     const why = refuse(d.pw); if (why) return reply({ok: false, why});
+    if (d.act === 'cands') return reply({ok: true, cands: cands()});
+    if (d.act === 'pick') return reply({ok: choose(d)});
     if (d.act !== 'check') request(d);
     return reply(all());
   } finally { lock.releaseLock(); }
@@ -62,6 +66,21 @@ function redos() {
     if (!l.length) delete out[id];
   });
   return out;
+}
+
+/* 권장 후보. 칸: 후보 번호, 원고, 누구, 갈래, 코드, 위치, 지금 원고, 이렇게, 이유, 결정, 정한 때, 메모, 피드백 번호 */
+const candSheet = () => SpreadsheetApp.getActiveSpreadsheet().getSheetByName('권장 후보');
+function cands() {
+  const s = candSheet(), n = s ? s.getLastRow() - 1 : 0;
+  return n < 1 ? [] : s.getRange(2, 1, n, 13).getDisplayValues().filter(r => /^R\d+$/.test(r[0]))
+    .map(([key, id, who, kind, code, where, now, fix, why, pick, , memo, done]) => ({key, id, who, kind, code, where, now, fix, why, pick, memo, done}));
+}
+function choose(d) {
+  const s = candSheet(), n = s ? s.getLastRow() - 1 : 0; if (n < 1) return false;
+  const i = s.getRange(2, 1, n, 1).getDisplayValues().findIndex(r => r[0] === d.key);
+  if (i < 0 || s.getRange(i + 2, 13).getDisplayValue()) return false; // 이미 피드백으로 옮긴 것은 바꾸지 않습니다.
+  s.getRange(i + 2, 10, 1, 3).setValues([[d.v, Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), text(d.memo, 500)]]);
+  SpreadsheetApp.flush(); return true;
 }
 
 function sheet() { const b = SpreadsheetApp.getActiveSpreadsheet(); return b.getSheetByName('판단 기록') || b.getSheets()[0]; }

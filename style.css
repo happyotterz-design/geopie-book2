@@ -262,3 +262,9 @@ header .up .sm{white-space:pre}
 /* 재수정 요청이 열린 원고는 표시를 진한 분홍으로 채우고 카드도 연한 분홍으로 칠합니다(인형, 2026-12-23). */
 .st.redo,.brief .cnt .st.redo{padding:3px 14px;border-radius:999px;background:var(--pin);color:#fff;font-size:1.062rem;font-weight:800}.st.redo::before{content:none}.brief .cnt:has(.redo){align-items:center}.brief.again{border:2px solid var(--pin);background:light-dark(#fdeaf3,#3a1f2f)}.brief.again.here{box-shadow:0 0 0 3px var(--pin)}.brief.again .grp:not(.past) .one>summary em{background:var(--pin);color:#fff}
 @media(min-width:900px){.brief.again>p+.more>summary{margin-top:-1.55rem}}
+
+/* 권장 후보 고르기 */
+.pick .tabs{margin:14px 0}.pickby{display:flex;flex-wrap:wrap;gap:8px 20px}.pickby select{min-height:44px;padding:0 10px;border:1px solid var(--ink);border-radius:4px;background:var(--panel);color:inherit;font:inherit}
+.pick article{margin-top:18px;padding:18px 20px;border:2px solid var(--ink);border-radius:4px;background:var(--panel)}.pick article h2{margin:4px 0}.pick .kind{margin-left:6px;padding:2px 10px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:.75em;vertical-align:middle;white-space:nowrap}
+.pick .memo label{display:block;margin-bottom:6px}.pick .memo{max-width:none}.pick textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);color:inherit;font:inherit}
+.picks{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}.picks .yes{background:#c70d6d;color:#fff;border-color:#c70d6d;font-weight:800}.picks [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}

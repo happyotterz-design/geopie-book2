@@ -139,6 +139,7 @@ const stampOf = at => at.includes(' ') ? clock(at) : day(at);
 /* 피드백을 더하고 고친 시각(data/times.json). 엑셀의 날짜와 다르면 날짜만 씁니다. */
 const timeOf = (x, k, d) => { const t = TIMES[x.key]?.[k]; return d && t?.startsWith(d) ? t : d; };
 const addedAt = x => timeOf(x, 'a', x.added), doneAt = x => timeOf(x, 'd', x.done);
+const leadTabs = pick => `<div class="tabs"><a href="#lead"${pick ? '' : ' aria-current="page"'}>수정본</a><a href="#lead-pick"${pick ? ' aria-current="page"' : ''}>권장 후보 고르기</a></div>`;
 /* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
    비밀번호를 넣어야 열립니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
 let leadPw = ''; try { leadPw = sessionStorage.getItem('lead') || ''; } catch {}
@@ -155,10 +156,56 @@ function leadView() {
     <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${stageText(m)}</td>
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</td>
     <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 피드백이 없어서 아직 메인에 나오지 않습니다. 고칠 내용이 올라오면 저절로 나옵니다.'}` : ''}</span></td></tr>`; };
-  return `<section class="wrap"><h1>방장</h1><p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
+  return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
   <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있고, 이때 ‘수정 완료’는 그대로 둡니다. 끄면 사라지고, 다음 수정본이 올라오면 저절로 내려갑니다.</p>
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
+/* 권장 후보 고르기(#lead-pick): 피드백으로 넣을지 아직 정하지 않은 후보를 하나씩 보고 정합니다.
+   후보는 비공개 시트의 '권장 후보'에만 있고, 비밀번호가 맞을 때 저장 프로그램이 건네줍니다. 이 저장소에는 넣지 않습니다. */
+let CANDS = null, candAt = '', candShow = '', candWho = '', candKind = '';
+const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
+const candList = () => CANDS.filter(c => c.pick === candShow && (!candWho || c.who.startsWith(candWho + ' ')) && (!candKind || c.kind === candKind));
+function pickView() {
+  if (!leadPw) return leadView();
+  const top = `<section class="wrap pick"><h1>방장</h1>${leadTabs(true)}`;
+  if (!Array.isArray(CANDS)) return `${top}<p role="status">${CANDS || '후보를 불러오는 중입니다.'}</p></section>`;
+  const l = candList(), at = Math.max(0, l.findIndex(c => c.key === candAt)), c = l[at], n = v => CANDS.filter(x => x.pick === v).length;
+  if (c) candAt = c.key;
+  const opts = (all, vals, cur) => `<option value="">${all}</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
+  const m = c && byId[c.id], x = c && {now: c.now, fix: c.fix, why: c.why, code: c.code, kind: '권장'};
+  return `${top}<p>맞춤법, 어색한 문장, 내용에 대한 견해를 하나씩 보고 권장 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 권장으로 올라갑니다.</p>
+  <p>후보 ${CANDS.length}개 가운데 <strong>${CANDS.length - n('')}개</strong>를 정했습니다.</p>
+  <div class="tabs">${PICKS.map(([v, s]) => `<button type="button" data-show="${v}" aria-pressed="${v === candShow}">${s} ${n(v)}</button>`).join('')}</div>
+  <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => CANDS.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> <label>갈래 <select data-by="kind">${opts('모두', [...new Set(CANDS.map(x => x.kind))], candKind)}</select></label></div>
+  ${!c ? `<p class="soft">${!CANDS.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
+  <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span></h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
+  ${askBody(x, true)}
+  <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.memo)}</textarea></p>
+  ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">권장에 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
+  <p role="status"></p>
+  <div class="picks"><button type="button" class="btn" data-step="-1"${at ? '' : ' disabled'}>이전</button><button type="button" class="btn" data-step="1"${at < l.length - 1 ? '' : ' disabled'}>다음</button></div></article>`}</section>`;
+}
+/* 고르는 동안 화면이 맨 위로 튀지 않게, 보던 높이를 그대로 둡니다. */
+const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySentence(); scrollTo(0, y); };
+async function loadCands() {
+  const res = await ask({act: 'cands', pw: leadPw});
+  if (res?.why === 'wrong') setPw('');
+  CANDS = Array.isArray(res?.cands) ? res.cands : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
+  if (location.hash === '#lead-pick') { drawPick(); setLead(); }
+}
+view.addEventListener('change', e => { const by = e.target.dataset.by; if (!by) return; if (by === 'who') candWho = e.target.value; else candKind = e.target.value; candAt = ''; drawPick(); view.querySelector(`[data-by=${by}]`).focus(); });
+view.addEventListener('click', async e => {
+  const b = e.target.closest('.pick [data-show],.pick [data-step],.pick [data-pick]'); if (!b) return;
+  if ('show' in b.dataset) { candShow = b.dataset.show; candAt = ''; return drawPick(); }
+  const l = candList(), i = l.findIndex(c => c.key === candAt), c = l[i];
+  if ('step' in b.dataset) { candAt = l[i + +b.dataset.step].key; return drawPick(); }
+  const say = view.querySelector('article [role=status]'), all = view.querySelectorAll('.pick button,.pick select,.pick textarea'), off = [...all].filter(x => x.disabled);
+  const body = {act: 'pick', key: c.key, v: b.dataset.pick, memo: document.getElementById('memo').value.trim(), pw: leadPw};
+  all.forEach(x => x.disabled = true); say.textContent = '저장하는 중입니다.';
+  const res = await ask(body);
+  if (res?.ok) { c.pick = body.v; c.memo = body.memo; candAt = (l[i + 1] || l[i - 1] || c).key; if (location.hash === '#lead-pick') drawPick(); return; }
+  if (res?.why === 'wrong') { setPw(''); CANDS = null; return redraw(); }
+  all.forEach(x => x.disabled = off.includes(x)); say.textContent = WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'; });
 const ask = body => fetch(SITE.judge, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()).catch(() => null);
 view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') return; e.preventDefault();
   const b = e.target.querySelector('button'), say = e.target.querySelector('[role=status]'), pw = document.getElementById('leadpw').value;
@@ -177,7 +224,7 @@ view.addEventListener('click', async e => {
    로그아웃하면 이 기기에 둔 비밀번호를 지우고, 함께 열어 둔 다른 창도 잠급니다. */
 const leadBtn = document.getElementById('leadmode');
 function setLead() { leadBtn.textContent = leadPw ? '로그아웃' : '방장 모드'; document.querySelector('nav a[href="#lead"]').hidden = !leadPw; }
-function logout() { setPw(''); setLead(); if (location.hash === '#lead') location.hash = 'home'; }
+function logout() { setPw(''); CANDS = null; setLead(); if (location.hash.startsWith('#lead')) location.hash = 'home'; }
 setLead();
 leadBtn.addEventListener('click', () => { if (leadPw) { logout(); try { localStorage.setItem('leadout', Date.now()); } catch {} } else if (location.hash === '#lead') document.getElementById('leadpw')?.focus(); else location.hash = 'lead'; });
 addEventListener('storage', e => { if (e.key === 'leadout') logout(); });
@@ -925,6 +972,7 @@ async function route() {
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people' || /^kept(-\d+)?$/.test(h)) { html = peopleView(); tab = '#people'; }
   else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); }
+  else if (h === 'lead-pick') { CANDS = null; html = pickView(); tab = '#lead'; setLead(); if (leadPw) loadCands(); }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }
   else if (h.startsWith('index')) { html = indexView(+h.slice(6) || 0); tab = '#index-all'; }
   else if (h === 'how') { html = howView(); tab = '#how'; }
@@ -940,7 +988,7 @@ async function route() {
   if (t && matchMedia('(min-width:861px)').matches) { t.open = true; const c = t.querySelector('[aria-current]'), box = t.parentNode; if (c) box.scrollTop = c.offsetTop - box.offsetTop - 200; }
   scrollTo(0, 0);
   const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
-  if (h === 'lead') document.getElementById('leadpw')?.focus();
+  if (h.startsWith('lead')) document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (h.startsWith('kept')) { const k = document.getElementById(h) || document.getElementById('kept'); if (k?.matches('details')) k.open = true; k?.scrollIntoView(); }
   if (who?.[2]) goCard(who[2], who[3]);
