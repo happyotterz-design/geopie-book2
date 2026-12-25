@@ -325,7 +325,7 @@ const GUIDE = () => [
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “장인형 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
-  ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 정확히 적어 주세요. ' + (SITE.sketch ? `되도록 예시 지도나 그림에 남기고 싶은 부분을 표시해서 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요.` : '')]];
+  ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 정확히 적어 주세요. ' + (SITE.sketch ? `지도나 그림은 원하는 모습을 손이나 AI로 그린 스케치를 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요. 모두 마치면 시트의 ‘본인 확인’을 눌러 주세요.` : '')]];
 /* 최근 24시간 안이면 NEW. at은 한국 시간이고, 화면을 그릴 때마다 지금 시각과 견줍니다. */
 const isNew = at => at.includes(' ') && Date.now() - new Date(at.replace(' ', 'T') + ':00+09:00') < 864e5;
 const whoLine = (m, t, at) => `<li><span><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a>${isNew(at) ? '<b class="new">NEW</b>' : ''}</span><time>${at.includes(' ') ? clock(at) : day(at)}</time><p>${esc(m.title)} <b>${t}</b></p></li>`;
