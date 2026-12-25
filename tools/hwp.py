@@ -178,6 +178,9 @@ class Hwp:
                     o = {"img": s.bins[i - 1], "w": round(w, 3)}
                     cr = [i32(k.data, 44 + 4 * q) for q in range(4)]
                     o["crop"] = cr
+                    p = 32 if n.data[:4] != n.data[4:8] else 36  # 묶음 안의 개체는 개체 번호가 한 번만 나옵니다.
+                    turn = round(struct.unpack_from("<h", n.data, p + 4)[0] / 90) % 4 if len(n.data) >= p + 6 else 0
+                    if turn: o["turn"] = turn  # 한글에서 돌려 놓은 사진 (시계 방향 90도 단위)
                     if len(k.data) >= 91: o["dim"] = [u32(k.data, 82), u32(k.data, 86)]
                     out.append(o)
             elif k.tag == 76: out += s.shape(k, w)
