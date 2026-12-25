@@ -141,7 +141,10 @@ const stampOf = at => at.includes(' ') ? clock(at) : day(at);
 /* 피드백을 더하고 고친 시각(data/times.json). 엑셀의 날짜와 다르면 날짜만 씁니다. */
 const timeOf = (x, k, d) => { const t = TIMES[x.key]?.[k]; return d && t?.startsWith(d) ? t : d; };
 const addedAt = x => timeOf(x, 'a', x.added), doneAt = x => timeOf(x, 'd', x.done);
-const leadTabs = on => `<div class="tabs">${[['', '수정본'], ['pick', '피드백 후보 고르기'], ['kept', '안 고치기로 한 피드백']].map(([v, s]) => `<a href="#lead${v && '-' + v}"${v === (on || '') ? ' aria-current="page"' : ''}>${s}</a>`).join('')}</div>`;
+const leadTabs = on => `<div class="tabs">${[['', '수정본'], ['pick', '피드백 후보 고르기'], ['kept', '안 고치기로 한 피드백']].map(([v, s]) => `<a href="#lead${v && '-' + v}"${v === (on || '') ? ' aria-current="page"' : ''}>${s}${v === 'pick' ? todoTag(pend()) : ''}</a>`).join('')}</div>`;
+/* 아직 정하지 않은 후보. 색인용 용어는 보류 중이라 세지 않습니다. 새 수정본에서 새로 보인 피드백이 여기에 올라옵니다. */
+const pend = who => Array.isArray(CANDS) ? CANDS.filter(c => !c.pick && !c.done && tabOf(c) !== '색인용 용어' && (!who || c.who === who)) : [];
+const todoTag = l => l.length ? ` <b class="todo">정할 것 ${l.length}</b>` : '';
 /* 방장 탭(#lead): 올라온 수정본을 새것부터 모두 보고, 원고마다 재수정 요청을 공개하거나 거둡니다.
    비밀번호를 넣어야 열립니다. 비밀번호는 저장 프로그램이 확인하고 사이트에는 적지 않습니다. */
 let leadPw = ''; try { leadPw = sessionStorage.getItem('lead') || ''; } catch {}
@@ -169,9 +172,10 @@ function leadView() {
     return `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}번</a><span class="soft small">${esc(m.title)}</span></th>
     <td><ul>${upAt(m).map((d, i) => `<li><b>${i + 1}차</b> ${when(d)}</li>`).reverse().join('')}</ul></td>
     <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${stageText(m)}</td>
-    <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}</td>
+    <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}${(n => n ? `<a class="todo" href="#lead-pick" data-todo="${esc(tag(m))}">새 후보 ${n}개 고르기</a>` : '')(pend(tag(m)).length)}</td>
     <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 피드백이 없어서 아직 메인에 나오지 않습니다. 고칠 내용이 올라오면 저절로 나옵니다.'}` : ''}</span></td></tr>`; };
   return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
+  ${pend().length ? `<p>새 수정본에서 새로 보인 피드백 가운데 아직 정하지 않은 후보가 <strong>${pend().length}개</strong> 있습니다. 표의 ‘새 후보 고르기’를 누르면 넣을지 뺄지 정할 수 있습니다.</p>` : ''}
   <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있고, 이때 ‘수정 완료’는 그대로 둡니다. 끄면 사라지고, 다음 수정본이 올라오면 저절로 내려갑니다.</p>
   ${l.length ? allRedo(l) : ''}
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
@@ -198,7 +202,7 @@ function pickView() {
   const opts = (all, vals, cur) => `<option value="">${all}</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
   const m = c && byId[c.id], x = c && {now: c.now, fix: c.fix, why: c.why, code: c.code, kind: as};
   return `${top}<p>후보를 하나씩 보고 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 올라갑니다.</p>
-  <div class="tabs">${Object.keys(TABS).map(v => `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${v} ${CANDS.filter(c => tabOf(c) === v).length}</button>`).join('')}</div>
+  <div class="tabs">${Object.keys(TABS).map(v => `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${v} ${CANDS.filter(c => tabOf(c) === v).length}${todoTag(pend().filter(c => tabOf(c) === v))}</button>`).join('')}</div>
   <p>${TABS[candTab][1]} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span> <button type="button" class="again" data-again>후보 새로 불러오기</button></p>
   <div class="tabs">${PICKS.map(([v, s]) => `<button type="button" data-show="${v}" aria-pressed="${v === candShow}">${s} ${n(v)}</button>`).join('')}</div>
   <div class="pickby"><label>선생님 <select data-by="who">${opts('모두', people.filter(p => mine.some(x => x.who.startsWith(p + ' '))), candWho)}</select></label> ${candTab !== '맥락' ? '' : `<label>갈래 <select data-by="kind">${opts('모두', [...new Set(mine.map(x => x.kind)), ...(mine.some(x => x.skip) ? ['빼도 됨'] : [])], candKind)}</select></label>`} <div class="tabs">${[['', '하나씩'], ['list', '목록']].map(([v, s]) => `<button type="button" data-mode="${v}" aria-pressed="${!!v === asList}">${s}</button>`).join('')}</div></div>
@@ -233,7 +237,9 @@ async function loadCands() {
   if (res?.why === 'wrong') setPw('');
   CANDS = Array.isArray(res?.cands) ? res.cands.map(c => ({...c, skip: c.why.startsWith(SKIP), why: c.why.replace(SKIP, '').trim()})) : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
   if (location.hash === '#lead-pick') { drawPick(); setLead(); }
+  if (location.hash === '#lead') { const y = scrollY; view.innerHTML = leadView(); bySentence(); setLead(); scrollTo(0, y); }
 }
+view.addEventListener('click', e => { const b = e.target.closest('[data-todo]'); if (!b) return; const l = pend(b.dataset.todo); candShow = candKind = ''; candWho = b.dataset.todo.split(' ')[0]; candTab = tabOf(l[0]); candAt = l[0].key; });
 function savePick(c, v, memo) {
   const was = {pick: c.pick, memo: c.memo}; delete c.draft; c.pick = v; c.memo = memo; saving++; saveSay = '';
   saves = saves.then(async () => {
@@ -1070,7 +1076,7 @@ async function route() {
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
   else if (who) { html = personView(+who[1]); tab = '#people'; }
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
-  else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); }
+  else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); if (leadPw && !Array.isArray(CANDS)) loadCands(); }
   else if (/^lead-kept(-\d+)?$/.test(h)) { html = keptView(); tab = '#lead'; setLead(); if (leadPw) loadSeen(h); }
   else if (h === 'lead-pick') { const ready = Array.isArray(CANDS); if (!ready) CANDS = null; html = pickView(); tab = '#lead'; setLead(); if (leadPw && !ready) loadCands(); }
   else if (h.startsWith('boxes')) { html = boxesView(+h.slice(6) || 0); tab = '#boxes-all'; }

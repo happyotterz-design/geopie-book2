@@ -278,3 +278,7 @@ header .up .sm{white-space:pre}
 .lookover h2{margin:26px 0 6px}.lookover h3{margin:18px 0 4px}.lookover ul{margin:0;padding:0;list-style:none}.lookover li{display:flex;align-items:flex-start;gap:10px 16px;padding:10px 0;border-top:1px solid var(--line)}.lookover details{flex:1;min-width:0;margin:0;padding:0;border:0}.lookover summary{cursor:pointer;min-height:44px;padding:8px 0}.lookover .btn{flex:none;white-space:nowrap}.lookover .yes{background:#c70d6d;border-color:#c70d6d;color:#fff;font-weight:800}.lookover div.past summary{opacity:.7}.lookover h2.past{margin-top:44px;padding-top:20px;border-top:2px solid var(--ink)}@media(max-width:640px){.lookover li{flex-direction:column}}
 .ba>div:last-child .pinktext,.ba>div:last-child .pinktext :is(a,b,strong){display:inline;margin:0;color:var(--pin);font-size:inherit;font-weight:800}
 .sheetwrap>.law{margin:14px 0 18px}
+
+/* 방장 탭: 아직 정하지 않은 후보 */
+b.todo{display:inline-block;margin-left:4px;padding:1px 10px;border-radius:999px;background:var(--pin);color:#fff;font-size:.9em;font-weight:800}
+a.todo{display:block;width:fit-content;margin-top:8px;padding:6px 14px;border-radius:6px;background:var(--pin);color:#fff;font-weight:800;text-decoration:none}
