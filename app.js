@@ -26,12 +26,11 @@ function status(m) {
   if (!f) return {c: 'none', t: '피드백 준비 중', n: 0, d: 0};
   const n = f.items.length, d = f.items.filter(x => !open(x)).length;
   if (m.uploads.at(-1) > checked(f)) return {c: 'new', t: '수정본 확인 중', n, d};
-  /* 필수와 확인이 남지 않으면 '수정 완료'입니다. 권장은 남아 있어도 되고, 안 고쳐도 된다고 누른 것은 세지 않습니다. */
-  const k = must(m).length;
-  if (!k) return {c: 'done', t: '수정 완료', n, d};
+  /* 필수, 확인, 권장이 모두 0개여야 '수정 완료'입니다(인형, 2026-12-26). 안 고쳐도 된다고 누른 것은 세지 않습니다. */
+  if (!rest(m).length) return {c: 'done', t: '수정 완료', n, d};
   return {c: 'wait', t: asked2(m) ? `재수정 요청 ${rest(m).length}개` : `고칠 곳 ${n - d}개`, n, d};
 }
-const st = m => { const s = status(m); return `<span class="st ${s.c === 'wait' && asked2(m) ? 'redo' : s.c}">${s.t}</span>${s.c === 'done' && redoOpt(m) ? '<span class="st redo">재수정 요청(권장)</span>' : ''}`; };
+const st = m => { const s = status(m); return `<span class="st ${s.c === 'wait' && asked2(m) ? 'redo' : s.c}">${s.t}</span>`; };
 /* 책 번호는 분류표 순서에서 나옵니다. 챕터는 권마다 Ⅰ부터, 원고는 챕터마다 1부터.
    ref는 '1권 Ⅰ-3', full은 첫 줄 '3. 제목', 둘째 줄 '(지역) 이름'. 피드백 엑셀의 번호(tag, '장인형 1')는 내 원고 수정 화면과 원고 화면에만 씁니다. */
 /* 제목은 모두 물음표 하나로 끝냅니다. '무슨 색일까?: 달빛 시리즈'처럼 물음표 뒤에 부제가 있으면 그대로 둡니다. */
@@ -124,18 +123,15 @@ function noticeHtml() {
 /* 몇 차 수정인지는 피드백 뒤에 올린 수정본의 수입니다(tools/uploads.txt의 줄 수). */
 const revs = m => m.revs || [];
 const rest = (m, k) => (FB[m.id]?.items || []).filter(x => open(x) && (!k || x.kind === k));
-const must = m => rest(m).filter(x => x.kind !== '권장');
 /* 재수정 요청: 방장이 공개한 원고만 나옵니다. 권장만 남은 원고도 됩니다.
-   끄거나, 다음 수정본이 올라오거나, 남은 피드백이 하나도 없으면 메인과 개별 안내사항에서 빠지고, 날짜 줄에는 남습니다.
-   권장만으로 요청한 원고(redoOpt)는 수정 완료 그대로 두고 '재수정 요청(권장)'을 옆에 덧붙입니다. */
+   끄거나, 다음 수정본이 올라오거나, 남은 피드백이 하나도 없으면 메인과 개별 안내사항에서 빠지고, 날짜 줄에는 남습니다. */
 const redos = m => (REDO || SITE.redo)?.[m.id] || [];
 const asked2 = m => { const q = redos(m).at(-1); return q && q.n === revs(m).length ? q : null; };
 const redo = m => rest(m).length ? asked2(m) : null;
-const redoOpt = m => !must(m).length && !!redo(m);
 const counts = m => KINDS.filter(([k]) => rest(m, k).length).map(([k]) => `${k} ${rest(m, k).length}개`).join(', ');
-const stage = m => status(m).c === 'new' ? 'new' : !must(m).length ? 'done' : redo(m) ? 'redo' : revs(m).length ? 'left' : 'yet';
+const stage = m => status(m).c === 'new' ? 'new' : !rest(m).length ? 'done' : redo(m) ? 'redo' : revs(m).length ? 'left' : 'yet';
 const STAGE = {yet: '아직 수정본 없음', new: '수정본 확인 중', left: '고칠 곳 남음', redo: '재수정 요청', done: '수정 완료'};
-const stageText = m => STAGE[stage(m)] + (stage(m) === 'done' && redoOpt(m) ? ', 재수정 요청(권장)' : '');
+const stageText = m => STAGE[stage(m)];
 const clock = at => { const [d, t] = at.split(' '), [h, n] = t.split(':'); return `${day(d)} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${n}`; };
 const stampOf = at => at.includes(' ') ? clock(at) : day(at);
 /* 피드백을 더하고 고친 시각(data/times.json). 엑셀의 날짜와 다르면 날짜만 씁니다. */
@@ -153,7 +149,7 @@ const upAt = m => m.revAt || revs(m), when = at => at.includes(' ') ? clock(at) 
 const WHY = {wrong: '비밀번호가 맞지 않습니다.', wait: '비밀번호를 여러 번 틀려서 잠시 막아 두었습니다. 한 시간 뒤에 다시 해 주세요.', unset: '저장 프로그램에 아직 비밀번호가 정해지지 않았습니다. 4자 이상으로 정해 주세요.'};
 /* 재수정 요청을 한꺼번에: 남은 피드백이 있는 원고만 대상입니다. 누르면 어느 원고인지 먼저 보여 주고, 한 번 더 눌러야 저장합니다. */
 let redoAsk = '', redoSoft = true, redoRun = '';
-const redoable = l => l.filter(m => rest(m).length), softOnly = m => !must(m).length;
+const redoable = l => l.filter(m => rest(m).length), softOnly = m => rest(m).every(x => x.kind === '권장');
 const redoPick = l => redoAsk === 'close' ? l.filter(asked2) : redoable(l).filter(m => !asked2(m) && (redoSoft || !softOnly(m)));
 function allRedo(l) {
   const can = redoable(l), on = can.filter(asked2).length, full = can.length && on === can.length, go = redoPick(l), soft = redoable(l).filter(m => !asked2(m) && softOnly(m)).length;
@@ -176,7 +172,7 @@ function leadView() {
     <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 피드백이 없어서 아직 메인에 나오지 않습니다. 고칠 내용이 올라오면 저절로 나옵니다.'}` : ''}</span></td></tr>`; };
   return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
   ${pend().length ? `<p>새 수정본에서 새로 보인 피드백 가운데 아직 정하지 않은 후보가 <strong>${pend().length}개</strong> 있습니다. 표의 ‘새 후보 고르기’를 누르면 넣을지 뺄지 정할 수 있습니다.</p>` : ''}
-  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있고, 이때 ‘수정 완료’는 그대로 둡니다. 끄면 사라지고, 다음 수정본이 올라오면 저절로 내려갑니다.</p>
+  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있습니다. 끄면 사라지고, 다음 수정본이 올라오면 저절로 내려갑니다.</p>
   ${l.length ? allRedo(l) : ''}
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
@@ -314,11 +310,11 @@ function board() {
   const up = items.filter(m => revs(m).length).length, n = c => items.filter(m => stage(m) === c).length;
   const cell = (x, k) => { const c = x.reduce((s, m) => s + rest(m, k).length, 0); return `<span class="${KINDS.find(q => q[0] === k)[2]}${c ? '' : ' zero'}">${k} <b>${c}</b></span>`; };
   const nos = l => l.reduce((s, m) => s + (FB[m.id]?.items || []).filter(kept).length, 0);
-  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 수정 완료 <strong>${n('done')}편</strong>, 재수정 요청 <strong>${items.filter(redo).length}편</strong>입니다.${items.some(redoOpt) ? ` 재수정 요청 가운데 ${items.filter(redoOpt).length}편은 권장만 남아 수정 완료에도 들어 있습니다.` : ''}${leadPw && nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#lead-kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
-  <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}${items.some(redoOpt) ? '<li><i class="done opt"></i>수정 완료, 재수정 요청(권장)</li>' : ''}</ul>
-  <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 필수와 확인 피드백이 남지 않으면 ‘수정 완료’입니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
+  return `<div class="board"><h2>전체 수정 현황</h2><p>원고 ${items.length}편 가운데 <strong>${up}편</strong>에 수정본이 올라왔습니다. 수정 완료 <strong>${n('done')}편</strong>, 재수정 요청 <strong>${items.filter(redo).length}편</strong>입니다.${leadPw && nos(items) ? ` 선생님이 안 고치기로 한 피드백은 <a href="#lead-kept"><strong>${nos(items)}개</strong></a>입니다.` : ''}</p>
+  <ul class="key">${Object.entries(STAGE).map(([k, t]) => `<li><i class="${k}"></i>${t}</li>`).join('')}</ul>
+  <p class="soft small">0차는 피드백을 받고 아직 수정본을 올리지 않은 원고, 1차는 수정본을 한 번 올린 원고입니다. 필수, 확인, 권장이 모두 0개가 되면 ‘수정 완료’입니다. 고치지 않을 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러야 0개가 됩니다. 번호를 누르면 그 원고의 피드백으로 갑니다.</p>
   <table><thead><tr><th scope="col">이름</th><th scope="col">수정본 올린 원고</th><th scope="col">원고별 몇 차 수정</th><th scope="col">남은 피드백</th></tr></thead><tbody>${people.map(p => { const l = items.filter(m => m.author === p).sort((a, b) => a.num - b.num);
-    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}${stage(m) === 'done' && redoOpt(m) ? ' opt' : ''}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${stageText(m)}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${stageText(m)}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${leadPw && nos(l) ? `<a class="no" href="#lead-kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><th scope="row"><a href="#${person(p)}">${esc(p)}</a></th><td><span class="lab">수정본</span> ${l.length}편 중 <b>${l.filter(m => revs(m).length).length}편</b></td><td class="mss">${l.map(m => `<a class="${stage(m)}" href="#${person(p)}-${m.id}" title="${esc(asked(m.title))} · ${stageText(m)}">${m.num}번 <b>${revs(m).length}차</b><span class="vh"> ${stageText(m)}</span></a>`).join('')}</td><td class="left">${rest0(l) ? KINDS.map(([k]) => cell(l, k)).join('') : '모두 끝났습니다'}${leadPw && nos(l) ? `<a class="no" href="#lead-kept-${people.indexOf(p) + 1}">안 고침 <b>${nos(l)}</b></a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const rest0 = l => l.reduce((s, m) => s + rest(m).length, 0);
 const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 지켜야 할 공통 규칙</h1>
@@ -327,7 +323,7 @@ const rulesView = () => `<section class="wrap"><div class="must"><h1>반드시 �
 /* 메인의 사용법. 순서대로 따라 하면 되고, 각 단계에서 바로 그 탭으로 갑니다. */
 const GUIDE = () => [
   ['내 피드백 보기', '‘내 원고 수정’ 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
-  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 눌러 주세요. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
+  ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 꼭 눌러 주세요. 누르지 않으면 남은 피드백으로 계속 셉니다. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “장인형 3_제목.hwp”처럼 씁니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
@@ -371,7 +367,7 @@ function home() {
   <div class="whos"><section><h2>재수정 요청</h2><p>한 번 더 고쳐 주실 원고입니다. 이름을 누르면 고칠 내용이 나옵니다.</p>${redoList()}</section>
   <section><h2>수정본 올린 사람</h2><p>수정본을 올린 시간입니다. 새로 올린 것부터 나옵니다.</p>${upList()}</section></div>
   <p class="toboard"><button type="button" class="btn" onclick="document.querySelector('.board').scrollIntoView()">선생님별 전체 수정 현황 보기</button></p>
-  <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 고쳐 주세요.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
+  <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 부탁드립니다. 필수, 확인, 권장이 모두 0개가 되면 ‘수정 완료’입니다.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
   <h3>다른 탭</h3><ul><li><a href="#example">원고 예시</a> 공통 규칙을 모두 지킨 원고의 모습을 봅니다.</li><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#boxes-all">본문 박스</a> 박스에서 다룬 용어를 모아 원고끼리 겹치는 박스를 찾습니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
   ${board()}</section></div>`;
 }
@@ -411,10 +407,10 @@ view.addEventListener('click', e => { const b = e.target.closest('[data-look]');
 /* '1번과 같이'처럼 다른 원고를 가리키는 말에 그 원고 링크를 겁니다. */
 const firstNote = (m, t) => esc(t).replace(/^(\d+)번과 같이/, (x, n) => { const o = items.find(y => y.author === m.author && y.num === +n); return o && o !== m ? `<a href="#m-${o.id}">${esc(tag(o))}번</a>과 같이` : x; });
 /* 날짜 줄의 피드백, 재수정 요청, 수정 완료. 완료는 끝이 아니라, 뒤에 새 피드백이나 재수정 요청이 이어질 수 있습니다.
-   완료한 날은 필수와 확인이 모두 고쳐졌거나 안 고치기로 된 마지막 날이고, 모르면 날짜 없이 적습니다. */
+   완료한 날은 필수, 확인, 권장이 모두 고쳐졌거나 안 고치기로 된 마지막 날이고, 모르면 날짜 없이 적습니다. */
 function feedbackDays(m) {
   const f = FB[m.id]; if (!f) return [];
-  const l = f.items.filter(x => x.kind !== '권장'), at = x => x.added || '', end = x => fixed(x) ? x.done || '' : kept(x) ? KEPT[x.key] || '' : null;
+  const l = f.items, at = x => x.added || '', end = x => fixed(x) ? x.done || '' : kept(x) ? KEPT[x.key] || '' : null;
   const firstDay = f.items.map(at).sort()[0] || '', more = [...new Set(l.map(at))].filter(a => a > firstDay).sort();
   const first = d => { const t = f.items.filter(x => at(x) === d).map(addedAt).filter(t => t?.includes(' ')).sort()[0]; return t || d; };
   const ended = o => { const t = o && l.filter(x => end(x) === o).map(x => fixed(x) ? doneAt(x) : KEPT[x.key]); return t && t.length && t.every(v => v.includes(' ')) ? t.sort().pop() : o; }; // 그날 고친 시각을 다 알 때만
@@ -422,8 +418,8 @@ function feedbackDays(m) {
   const ev = [];
   more.forEach(a => { const o = over(l.filter(x => at(x) < a)), was = o && o < a; if (was) ev.push({d: ended(o), t: '수정 완료', c: 'ok'}); if (was || revs(m).some(d => d <= a)) ev.push({d: first(a), t: '새 피드백', c: 'fb'}); }); // 고치기 전에 더 넣은 요청은 첫 피드백에 속합니다.
   ev.unshift({d: firstDay || f.date, t: '피드백', c: 'fb'});
-  redos(m).forEach(q => ev.push({d: q.at, t: q === redo(m) && redoOpt(m) ? '재수정 요청(권장)' : '재수정 요청', c: 'fb'}));
-  if (!must(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: ended(o) || '', t: '수정 완료', c: 'ok', end: !redoOpt(m)}); }
+  redos(m).forEach(q => ev.push({d: q.at, t: '재수정 요청', c: 'fb'}));
+  if (!rest(m).length) { const o = over(l); if (o || status(m).c === 'done') ev.push({d: ended(o) || '', t: '수정 완료', c: 'ok'}); }
   return ev;
 }
 /* 원고가 올라온 날과 피드백, 재수정 요청, 수정 완료를 날짜 차례로 늘어놓은 줄 */
@@ -549,16 +545,15 @@ function personal(l) {
 function again(l) {
   const q = l.filter(redo); if (!q.length) return '';
   const up = m => longDay(upAt(m).at(-1)), same = q.every(m => up(m) === up(q[0])), go = m => `#${person(m.author)}-${m.id}`;
-  const note = q.some(redoOpt) ? `<p class="opt">${q.every(redoOpt) ? '‘수정 완료’ 상태는 그대로입니다.' : '권장만 있는 원고는 ‘수정 완료’ 그대로입니다.'} 권장은 고치시거나 ‘안 고쳐도 돼요’를 눌러 주세요.</p>` : '';
-  if (q.length === 1) { const [m] = q; return `<div><p><strong>${up(m)}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 피드백이 있어 재수정을 요청드립니다. <strong>${counts(m)}</strong></p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p>${note}<a class="btn" href="${go(m)}">${m.num}번 원고 피드백 보기</a></div>`; }
+  if (q.length === 1) { const [m] = q; return `<div><p><strong>${up(m)}</strong>에 올리신 <strong>${m.num}번 원고 “${esc(m.title)}”</strong>에 피드백이 있어 재수정을 요청드립니다. <strong>${counts(m)}</strong></p><p>요청 시간: <strong>${longDay(redo(m).at)}</strong></p><a class="btn" href="${go(m)}">${m.num}번 원고 피드백 보기</a></div>`; }
   /* 여러 편이면 원고마다 두 줄로 줄여 적습니다. */
-  return `<div><p>${same ? `<strong>${up(q[0])}</strong>에 올리신` : '올리신'} 원고 <strong>${q.length}편</strong>의 재수정을 요청드립니다. 원고를 누르면 고칠 내용이 나옵니다.</p>${note}
+  return `<div><p>${same ? `<strong>${up(q[0])}</strong>에 올리신` : '올리신'} 원고 <strong>${q.length}편</strong>의 재수정을 요청드립니다. 원고를 누르면 고칠 내용이 나옵니다.</p>
   <ul>${q.map(m => `<li><a href="${go(m)}">${m.num}번 ${esc(m.title)}</a> <b>${counts(m)}</b><p class="small">${same ? '' : `<span>올린 시간 ${up(m)}</span> `}<span>요청 시간 ${longDay(redo(m).at)}</span></p></li>`).join('')}</ul></div>`;
 }
 function personView(k) {
   const n = people[k - 1]; if (!n) return peopleView();
   const l = items.filter(m => m.author === n).sort((a, b) => a.num - b.num);
-  return `<section class="wrap"><p class="small"><a href="#people">내 원고 수정</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 <strong>수정 완료 ${l.filter(m => status(m).c === 'done').length}편</strong>입니다. 마감은 <strong>12월 30일(수)</strong>입니다.</p>
+  return `<section class="wrap"><p class="small"><a href="#people">내 원고 수정</a></p><h1>${esc(n)} 선생님</h1>${personal(l)}${SITE.on && SITE.folders?.[n] ? `<p class="drive"><a class="btn up" href="${esc(SITE.folders[n])}" target="_blank" rel="noopener">수정 원고 업로드 <small>내 구글 드라이브 폴더</small></a>${SITE.photos?.[n] ? ` <a class="btn" href="${esc(SITE.photos[n])}" target="_blank" rel="noopener">원본 사진 폴더 (권장)</a>` : ''}</p>` : ''}<p>원고 ${l.length}편 가운데 <strong>수정 완료 ${l.filter(m => status(m).c === 'done').length}편</strong>입니다. 마감은 <strong>12월 30일(수)</strong>입니다.</p><p><strong>필수, 확인, 권장이 모두 0개</strong>가 되어야 ‘수정 완료’입니다.${SITE.judge ? ' 고치지 않을 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 꼭 눌러 주세요.' : ''}</p>
   ${l.map(brief).join('')}
   <h2 style="margin-top:44px">다른 선생님</h2>${nameList(n)}</section>`;
 }
