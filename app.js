@@ -17,7 +17,8 @@ let REDO = null; try { REDO = JSON.parse(localStorage.getItem('redo')); } catch 
 const setStore = j => { setKept(j.kept); REDO = j.redo || null; try { localStorage.setItem('redo', JSON.stringify(REDO)); } catch {} };
 const grave = x => x.kind === '필수' && /꼭 다시 써 주세요\.\n/.test(x.fix); // ‘이렇게’ 첫 줄이 이렇게 끝나면 중대한 오류로 강조합니다.
 const unify = x => x.kind === '필수' && x.code === 'D-3' && /^[^\n]*꼭 (함께 적어|넣어) 주세요\.\n/.test(x.fix); // 책 전체에서 맞추기로 한 색인용 용어의 한자나 영어. 같은 분홍 상자로 보입니다.
-const must0 = x => x.code === 'D-1' && x.kind === '필수' || grave(x) || unify(x);
+const redraw0 = x => /^반드시 해야 할 일/.test(x.must || ''); // 지도나 그림을 새로 그려야 할 때 꼭 해야 하는 세 가지가 붙은 요청
+const must0 = x => x.code === 'D-1' && x.kind === '필수' || grave(x) || unify(x) || redraw0(x);
 const kept = x => !fixed(x) && !must0(x) && x.key in KEPT;
 const open = x => !fixed(x) && !kept(x);
 function status(m) {
@@ -501,11 +502,11 @@ const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.c
   if (!run && !folder || !pics.every(l => DRAWN[l[2]])) return all;
   const out = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
   return `<span class="drawn">${pics.length ? '<b>저희가 새로 그린 그림입니다.<br>누르면 크게 보입니다.</b>' : ''}${pics.map(l => { const d = DRAWN[l[2]], u = `img/drawn/${esc(d.img)}`; return `<span>${out(u, `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">`)}${out(l[1], l[3])}</span>`; }).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
-const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l)}</p>`; }).join('')}</div>`; };
+const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l).replace(/^\d\. [^:]+:/, '<strong>$&</strong>')}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/만들어 봤는데 어떠세요\?/.test(x.fix) ? /^[^\n①]+?\?/ : /^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
   return `<div class="ba${grave(x) || unify(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(drawnBox(named(b)))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${br(esc(x.why))}</p></details>` : ''}`; };
-const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : unify(x) ? '책 전체의 통일성을 위해 꼭 넣어야 하는 부분입니다.' : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
+const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : unify(x) ? '책 전체의 통일성을 위해 꼭 넣어야 하는 부분입니다.' : redraw0(x) ? (/쓰지 않으실 때/.test(x.must) ? '저희가 만든 그림을 넣으시거나, 쓰지 않으시면 위의 ‘반드시 해야 할 일’을 모두 해 주세요.' : '그림을 새로 그려야 하면 위의 ‘반드시 해야 할 일’을 모두 해 주세요.') : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
@@ -1004,7 +1005,7 @@ function goBox(m, n) {
 /* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청(data/requests.json). id가 비면 책 전체에 해당합니다.
    date(추가일)가 처음 모은 날보다 뒤면 '새로 추가'입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
 let ASKS = [];
-const CHECKS = [['lead', '집필 대표 확인'], ['pub', '출판사 확인']];
+const CHECKS = [['lead', '집필 대표 확인'], ['own', '본인 확인'], ['sketch', '스케치 업로드 확인'], ['pub', '출판사 확인']];
 function asksView() {
   const at = new Map(items.map((m, i) => [m.id, i])), l = ASKS.map((x, i) => ({...x, i})).sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || a.i - b.i);
   const from = ASKS.map(x => x.date).filter(Boolean).sort()[0], isNew = x => x.date > from, news = l.filter(isNew).length;
@@ -1014,12 +1015,12 @@ function asksView() {
   const line = x => { const m = byId[x.id], to = m ? `#m-${m.id}${x.fig ? `-fig${x.fig}` : ''}` : x.link, head = esc(m ? m.title : x.kind);
     return `<li class="${m ? '' : 'all'}" data-k="${m ? esc(x.kind) : ''}"${isNew(x) ? ' data-new' : ''}><div class="who1"><strong>${m ? esc(m.author) : '전체 원고'}</strong> <span>${m ? ref(m) : ''}</span></div>
     <div class="what"><p class="tt">${to ? `<a class="go" href="${esc(to)}">${head}</a>` : head}</p><p>${isNew(x) ? `<b class="fresh">새로 추가 ${day(x.date)}</b>` : ''}${m ? `<b class="kind">${esc(x.kind)}</b>` : ''}<span class="soft">${esc(x.where)}</span></p><p>${esc(x.text).replace(/\n/g, '<br>')}</p>${x.source ? `<p class="soft">출처: ${source(x.source)}</p>` : ''}${x.note ? `<p class="soft">참고: ${esc(x.note)}</p>` : ''}</div>
-    <div class="chks">${CHECKS.map(([k, t]) => check(t, x[k])).join('')}</div></li>`; };
+    <div class="chks">${CHECKS.filter(([k]) => k === 'own' ? m : k === 'sketch' ? m && /제작/.test(x.kind) : true).map(([k, t]) => check(t, x[k])).join('')}</div></li>`; };
   const list = `<div class="kinds" role="group" aria-label="요청 종류"><button data-kind="" aria-pressed="true">전체 ${l.length}</button>${news ? `<button data-kind="새로 추가" aria-pressed="false">새로 추가 ${news}</button>` : ''}${kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="false">${esc(k)} ${n(k)}</button>`).join('')}</div>
   <ol class="asks">${l.map(line).join('')}</ol>`;
   if (!SITE.ask) return `<section class="wrap"><h1>요청 사항</h1>${list}</section>`;
   return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener"><span aria-hidden="true">+</span> 요청 사항 추가하기</a> <span>누르면 구글 시트가 새 창으로 열립니다. <strong>마지막 줄 바로 아래 빈 줄</strong>에 적어 주세요. 아래 표에 바로 적어도 됩니다.</span></p>
-  ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 무엇을 만들어야 하는지 <strong>정확히</strong> 적어 주세요.<br>되도록 예시 지도나 그림 위에 <strong>어느 부분을 남기고 싶은지</strong> 손이나 AI로 표시해서 이 폴더에 올려 주세요.<br>원고의 빨간색 요청 글씨는 지우지 말고 그대로 두세요.<br>파일 이름: <strong>(장인형) 원고2_요청11</strong></span></p>` : ''}
+  ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 무엇을 만들어야 하는지 <strong>정확히</strong> 적어 주세요.<br>되도록 예시 지도나 그림 위에 <strong>어느 부분을 남기고 싶은지</strong> 손이나 AI로 표시해서 이 폴더에 올려 주세요.<br>원고의 빨간색 요청 글씨는 지우지 말고 그대로 두세요.<br>스케치를 올린 뒤 ‘스케치 업로드 확인’을, 요청 내용과 스케치를 모두 마치면 ‘본인 확인’을 눌러 주세요.<br>파일 이름: <strong>(장인형) 원고2_요청11</strong></span></p>` : ''}
   <div class="law"><b>사진 구입은 사진을 판매하는 곳의 사진만 요청할 수 있습니다.</b><p>게티이미지 같은 판매 사이트에서 직접 찾은 사진의 <strong>링크나 사진 번호</strong>를 ‘출처·링크’ 칸에 적어 주세요. 무료로 공개된 위키미디어 공용 사진을 쓰셔도 됩니다.</p></div>
   <iframe class="gsheet" src="${esc(SITE.ask)}?rm=minimal" title="요청 사항 구글 시트" allow="clipboard-read; clipboard-write"></iframe>
   <details><summary>원고로 바로 가는 요청 목록 ${l.length}개</summary><p class="soft">시트를 옮겨 적은 목록이라 새로 적은 요청은 다음 확인 때 나옵니다. 제목을 누르면 그 원고가 열립니다.</p>${list}</details></section>`;

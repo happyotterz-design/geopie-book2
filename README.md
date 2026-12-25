@@ -12,7 +12,7 @@
 | `feedback.json` | 원고별 수정 요청과 처리 상태 |
 | `codes.json` | 공통 규칙과 코드(A-1…). 피드백 엑셀의 ‘코드’ 열과 맞춥니다. |
 | `how.md` | ‘질문 방법’ 탭과 e북 앞쪽의 글 |
-| `requests.json` | 요청 사항 탭. id(원고, 책 전체는 빈칸), kind(종류), where(자리), text(내용), source, note, date(추가일), lead(집필 대표 확인일), pub(출판사 확인일), 있으면 fig(그림 번호). ‘요청 사항 추가하기’ 단추의 주소는 `site.json`의 `ask`에 넣습니다. |
+| `requests.json` | 요청 사항 탭. id(원고, 책 전체는 빈칸), kind(종류), where(자리), text(내용), source, note, date(추가일), lead(집필 대표 확인일), own(본인 확인일), sketch(스케치 업로드 확인일), pub(출판사 확인일), 있으면 fig(그림 번호). ‘요청 사항 추가하기’ 단추의 주소는 `site.json`의 `ask`에 넣습니다. |
 | `pages/` | e북 원고 쪽 (글, 표, 사진 자리). 사진은 `img/`에 있습니다. |
 | `maps.json` | 세계지도와 한국지도 |
 
