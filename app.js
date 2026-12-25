@@ -182,7 +182,7 @@ const SKIP = '[빼도 됨]', skipTag = c => c.skip ? ' <span class="kind skip">�
 const mustTag = c => asOf(tabOf(c)) === '필수' ? ' <span class="kind must">필수 후보</span>' : '';
 let CANDS = null, candAt = '', asList = false, candShow = '', candWho = '', candKind = '', candTab = '맞춤법';
 /* 후보의 탭과, 넣으면 되는 종류. 갈래가 맞춤법도 색인용 용어도 아니면(어색한 문장, 내용 견해) 맥락입니다. */
-const TABS = {'맞춤법': ['확인', '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.'], '맥락': ['권장', '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'], '색인용 용어': ['필수', '색인용 용어에 한자나 영어를 함께 적는 후보입니다. 넣으면 <strong>필수</strong>로 올라갑니다.']};
+const TABS = {'맞춤법': ['확인', '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.'], '맥락': ['권장', '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'], '색인용 용어': ['필수', '원고 끝에 색인용 용어 설명을 꼭 넣어 달라는 후보입니다. 넣으면 <strong>필수</strong>로 올라갑니다.']};
 const tabOf = c => c.kind !== '맥락' && TABS[c.kind] ? c.kind : '맥락', inTab = c => tabOf(c) === candTab, asOf = t => TABS[t][0], into = k => k + (k === '필수' ? '로' : '으로');
 const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
 let saves = Promise.resolve(), saving = 0, saved = 0, saveSay = '';
