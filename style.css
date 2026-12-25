@@ -16,6 +16,8 @@ main{outline:0;min-height:70vh}
 .wrap,header,footer{padding-inline:max(16px,calc((100vw - 1200px)/2))}
 .wrap{padding-block:32px 56px}
 header{position:sticky;top:0;z-index:5;display:flex;gap:4px 24px;align-items:center;background:var(--ink);color:var(--bg);min-height:56px;font-size:19px}
+/* 메뉴 막대와 맨 아래 줄은 밝은 화면과 어두운 화면에서 모두 짙은 바탕에 밝은 글씨입니다. 색이 뒤집히면 노란 탭과 회색 머리말이 안 보입니다. */
+body>header,body>footer{color-scheme:dark;--ink:#13242e;--bg:#fff}body>header{box-shadow:0 1px #ffffff40}
 .size{display:flex;align-items:center;gap:8px;font-size:16px}.size select{min-height:40px;padding:0 4px 0 8px;border:1px solid currentColor;border-radius:4px;background:var(--ink);color:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .brand{font-weight:800;text-decoration:none;white-space:nowrap}
 nav{display:flex;flex-wrap:wrap;margin-left:auto}
