@@ -118,7 +118,7 @@ function noticeHtml() {
   /* 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
   const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
-  return list.slice(0, 12).map(one).join('') + (list.length > 12 ? `<details class="old"><summary>지난 공지 ${list.length - 12}개</summary>${list.slice(12).map(x => one(x, 1)).join('')}</details>` : '');
+  return list.slice(0, 15).map(one).join('') + (list.length > 15 ? `<details class="old"><summary>지난 공지 ${list.length - 15}개</summary>${list.slice(15).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 몇 차 수정인지는 피드백 뒤에 올린 수정본의 수입니다(tools/uploads.txt의 줄 수). */
 const revs = m => m.revs || [];
@@ -336,7 +336,7 @@ const GUIDE = () => [
   ['내 피드백 보기', '‘내 원고 수정’ 탭에서 내 이름을 누르면 원고마다 고칠 내용이 나옵니다.', '<a class="btn" href="#people">내 이름 찾기</a>'],
   ['고칠 자리 확인하기', '피드백을 누르면 e북 원고에 상자로 표시된 자리로 갑니다. 필수, 확인, 권장 순서로 봐 주세요.' + (SITE.judge ? ' 직접 보고 고치지 않아도 된다고 판단한 피드백은 ‘확인했어요, 안 고쳐도 돼요’를 꼭 눌러 주세요. 누르지 않으면 남은 피드백으로 계속 셉니다. 지워지지 않고 흐리게 남습니다. 본문 첫 줄을 질문으로 시작하는 규칙은 꼭 지켜야 해서 이 버튼이 없습니다.' : '')],
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
-  ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “장인형 3_제목.hwp”처럼 씁니다.`],
+  ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “장인형 3_제목(12.26).hwp”처럼 쓰고, 괄호에는 올린 날짜를 넣어 주세요(권장). 가장 마지막에 올린 파일을 기준으로 봅니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
   ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 정확히 적어 주세요. ' + (SITE.sketch ? `지도나 그림은 원하는 모습을 손이나 AI로 그린 스케치를 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요. 모두 마치면 시트의 ‘본인 확인’을 눌러 주세요.` : '')]];
 /* 최근 24시간 안이면 NEW. at은 한국 시간이고, 화면을 그릴 때마다 지금 시각과 견줍니다. */
