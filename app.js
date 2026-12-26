@@ -486,7 +486,7 @@ const DO = {
   'E-4': () => '저작권 확인하기',
   'E-5': () => '겹치는 주제 조정하기',
 };
-const todo = x => /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
+const todo = x => /그림으로 바꿔 보시면/.test(x.fix.split('\n')[0]) ? '더 좋은 그림으로 바꾸기' : /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
 const code = c => c ? `<b class="code" title="${esc(CODES.codes.find(r => r.code === c)?.rule.replace(/\[([^\]]+)\]\(.*?\)/g, '$1'))}">${esc(c)}</b> ` : '';
 const codeLink = c => c ? `<a class="rulelink" href="#rules-${esc(c)}">${code(c).trim()}</a> ` : '';
 const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
