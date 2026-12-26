@@ -126,8 +126,11 @@ class Maker:
 
 if __name__ == "__main__":
     src = pathlib.Path(sys.argv[1])
+    masked = {b: (ROOT / "img" / b).read_bytes() for b in BLUR if (ROOT / "img" / b).exists()}
     for d in ("data/pages", "img"):
         shutil.rmtree(ROOT / d, ignore_errors=True)
+    for b, data in masked.items():  # 가린 사진은 지우지 않고 되돌려 둡니다
+        (ROOT / "img" / b).parent.mkdir(parents=True, exist_ok=True); (ROOT / "img" / b).write_bytes(data)
     (ROOT / "data/pages").mkdir(parents=True)
     n = 0
     for d in sorted(src.iterdir(), key=lambda p: int(p.name[1:])):
