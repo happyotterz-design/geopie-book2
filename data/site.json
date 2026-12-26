@@ -57,7 +57,7 @@
   },
   "sketch": "https://drive.google.com/drive/folders/1O6QPk_bhtpgi_DyCalqbOBFGUV7Dghhz",
   "judge": "https://script.google.com/macros/s/AKfycbwy-prlmvhyoyPvZfA0bgmMJw-RVPmaSiV91aVGmaRV-6eLfW4GIXw3hH7u0wOBRCDb/exec",
-  "blur": ["p20/BIN0003.webp", "p20/BIN0004.webp", "p125/BIN0001.webp", "p116/BIN0002.webp", "p116/BIN0005.webp"],
+  "blur": ["p20/BIN0003.webp", "p20/BIN0004.webp", "p125/BIN0001.webp", "p116/BIN0001.webp", "p116/BIN0002.webp", "p116/BIN0005.webp"],
   "redo": {
     "p8": [
       {
