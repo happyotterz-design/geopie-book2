@@ -338,7 +338,7 @@ const GUIDE = () => [
   ['원고 고치기', '한글 파일에서 고칩니다. 규칙이 궁금하면 <a href="#rules">공통 규칙</a> 탭을 봐 주세요.'],
   ['수정 원고 올리기', `${SITE.on ? `<a href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드</a>` : '수정 원고 업로드'}를 눌러 내 폴더에 올립니다. 파일 이름은 “장인형 3_제목(12.26).hwp”처럼 쓰고, 괄호에는 올린 날짜를 넣어 주세요(권장). 가장 마지막에 올린 파일을 기준으로 봅니다.`],
   ['결과 확인하기', '매일 오전 8시, 오후 2시, 오후 8시 무렵 확인합니다. 확인이 끝나면 ‘내 원고 수정’ 탭에서 고친 것은 ‘고친 내용’으로 내려갑니다. 한 번 더 고쳐야 하면 메인의 ‘재수정 요청’에 이름과 요청한 시간이 나옵니다. e북도 새 원고로 바뀝니다.'],
-  ['요청하기', '지도 제작이나 사진 구입이 필요하면 <a href="#requests">요청 사항</a> 탭에 정확히 적어 주세요. ' + (SITE.sketch ? `지도나 그림은 원하는 모습을 손이나 AI로 그린 스케치를 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요. 모두 마치면 시트의 ‘본인 확인’을 눌러 주세요.` : '')]];
+  ['요청하기', '지도 제작이 필요하면 <a href="#requests">요청 사항</a> 탭에 정확히 적어 주세요. 사진은 무료로 공개된 <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">위키미디어 공용</a>에서 먼저 찾아 보시고, 알맞은 사진이 없을 때만 판매 사이트의 사진으로 구입을 요청해 주세요. ' + (SITE.sketch ? `지도나 그림은 원하는 모습을 손이나 AI로 그린 스케치를 <a href="${esc(SITE.sketch)}" target="_blank" rel="noopener">00.요청사항 폴더</a>에 올려 주세요. 모두 마치면 시트의 ‘본인 확인’을 눌러 주세요.` : '')]];
 /* 최근 24시간 안이면 NEW. at은 한국 시간이고, 화면을 그릴 때마다 지금 시각과 견줍니다. */
 const isNew = at => at.includes(' ') && Date.now() - new Date(at.replace(' ', 'T') + ':00+09:00') < 864e5;
 const whoLine = (m, t, at) => `<li><span><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a>${isNew(at) ? '<b class="new">NEW</b>' : ''}</span><time>${at.includes(' ') ? clock(at) : day(at)}</time><p>${esc(m.title)} <b>${t}</b></p></li>`;
@@ -1065,7 +1065,7 @@ function asksView() {
   if (!SITE.ask) return `<section class="wrap"><h1>요청 사항</h1>${list}</section>`;
   return `<section class="wrap sheetwrap"><h1>요청 사항</h1><p class="ask-add"><a class="btn" href="${esc(SITE.ask)}" target="_blank" rel="noopener"><span aria-hidden="true">+</span> 요청 사항 추가하기</a> <span>누르면 구글 시트가 새 창으로 열립니다. <strong>마지막 줄 바로 아래 빈 줄</strong>에 적어 주세요. 아래 표에 바로 적어도 됩니다.</span></p>
   ${SITE.sketch ? `<p class="ask-add sketch"><a class="btn" href="${esc(SITE.sketch)}" target="_blank" rel="noopener">스케치 올리기 <small>(00.요청사항 폴더)</small></a> <span><strong>요청 사항 시트를 꼭 작성해 주세요.</strong> 무엇을 만들어야 하는지 <strong>정확히</strong> 적어 주세요.<br>되도록 예시 지도나 그림 위에 <strong>어느 부분을 남기고 싶은지</strong> 손이나 AI로 표시해서 이 폴더에 올려 주세요.<br>원고의 빨간색 요청 글씨는 지우지 말고 그대로 두세요.<br>스케치를 올린 뒤 ‘스케치 업로드 확인’을, 요청 내용과 스케치를 모두 마치면 ‘본인 확인’을 눌러 주세요.<br>파일 이름: <strong>(장인형) 원고2_요청11</strong></span></p>` : ''}
-  <div class="law"><b>사진 구입은 사진을 판매하는 곳의 사진만 요청할 수 있습니다.</b><p>게티이미지 같은 판매 사이트에서 직접 찾은 사진의 <strong>링크나 사진 번호</strong>를 ‘출처·링크’ 칸에 적어 주세요. 무료로 공개된 위키미디어 공용 사진을 쓰셔도 됩니다.</p></div>
+  <div class="law"><b>사진은 무료로 공개된 사진부터 찾아 주세요.</b><p><a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">위키미디어 공용</a>에서 먼저 찾아 보시고, 알맞은 사진이 없을 때만 구입을 요청해 주세요. 구입은 사진을 판매하는 곳의 사진만 요청할 수 있으니, 게티이미지 같은 판매 사이트에서 직접 찾은 사진의 <strong>링크나 사진 번호</strong>를 ‘출처·링크’ 칸에 꼭 적어 주세요.</p></div>
   <iframe class="gsheet" src="${esc(SITE.ask)}?rm=minimal" title="요청 사항 구글 시트" allow="clipboard-read; clipboard-write"></iframe>
   <details><summary>원고로 바로 가는 요청 목록 ${l.length}개</summary><p class="soft">시트를 옮겨 적은 목록이라 새로 적은 요청은 다음 확인 때 나옵니다. 제목을 누르면 그 원고가 열립니다.</p>${list}</details></section>`;
 }
