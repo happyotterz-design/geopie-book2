@@ -208,13 +208,11 @@ function pickView() {
   ${c && asList ? pickRows(l) : !c ? `<p class="soft">${!mine.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
   <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span>${mustTag(c)}${skipTag(c)}</h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
   <p><button type="button" class="btn" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></p>
-  ${before(c)}${askBody(x, true)}
+  ${askBody(x, true)}
   <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.draft ?? c.memo)}</textarea></p>
   ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">${into(as)} 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
   <div class="picks"><button type="button" class="btn" data-step="-1"${at ? '' : ' disabled'}>이전</button><button type="button" class="btn" data-step="1"${at < l.length - 1 ? '' : ' disabled'}>다음</button></div></article>`}</section>`;
 }
-/* 새 그림 없이 원래 그림만 보여 줄 후보: drawn.json의 "p32": {"was": "p32/BIN0002.webp", "from": 848}. from은 이 번호부터의 후보에만 보인다는 뜻입니다. */
-const before = c => { const d = DRAWN[c.id]; return d && +c.key.slice(1) >= d.from ? `<span class="cmp"><b>원래 그림</b>${outLink(`img/${d.was}`, `<img src="img/${esc(d.was)}" alt="원래 그림 크게 보기">`)}</span>` : ''; };
 /* 고르는 동안 화면이 맨 위로 튀지 않게, 보던 높이를 그대로 둡니다. */
 const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySentence(); scrollTo(0, y); };
 /* 후보의 문장을 원고 화면에서 보여 주고, 아래 칸에서 바로 정하거나 고르던 자리로 돌아갑니다. */
@@ -257,7 +255,7 @@ const shots = t => { const l = [...t.matchAll(/([^\n]+?): (https:\/\/\S+)$/gm)].
 function pickRows(l) {
   const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${into(asOf(candTab))} 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
   return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
-    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)}${mustTag(c)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p>${before(c)}${shots(c.fix)}<p class="small soft">${esc(c.why).replace(/\n/g, '<br>')}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
+    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)}${mustTag(c)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p>${shots(c.fix)}<p class="small soft">${esc(c.why).replace(/\n/g, '<br>')}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
 }
 function countPicked() {
   const on = view.querySelectorAll('.cands input:checked').length, all = view.querySelector('[data-every]'), can = view.querySelectorAll('.cands input:enabled').length;
