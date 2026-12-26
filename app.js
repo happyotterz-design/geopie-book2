@@ -1049,7 +1049,7 @@ function goBox(m, n) {
 /* 요청 사항: 원고에 적힌 사진 구입, 지도 제작 같은 요청(data/requests.json). id가 비면 책 전체에 해당합니다.
    date(추가일)가 처음 모은 날보다 뒤면 '새로 추가'입니다. 확인은 구글 시트에서 하고 여기에는 보여 주기만 합니다. */
 let ASKS = [];
-const CHECKS = [['lead', '집필 대표 확인'], ['own', '본인 확인'], ['sketch', '스케치 업로드 확인'], ['pub', '출판사 확인']];
+const CHECKS = [['own', '본인 확인'], ['sketch', '스케치 업로드 확인'], ['lead', '집필 대표 확인'], ['pub', '출판사 확인']];
 function asksView() {
   const at = new Map(items.map((m, i) => [m.id, i])), l = ASKS.map((x, i) => ({...x, i})).sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || a.i - b.i);
   const from = ASKS.map(x => x.date).filter(Boolean).sort()[0], isNew = x => x.date > from, news = l.filter(isNew).length;
