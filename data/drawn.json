@@ -67,7 +67,7 @@
 "1BN3u-J0ddWGkRl8lrg-V4jGL0Koa8NhN": {"img": "invasive-trees.webp", "size": [1500, 580], "name": "외래종 나무 분포 지도", "was": "p32/BIN0002.webp"},
 "13xxkVkbIVZekmKD3FiPyxgpXOPs4y-Eu": {"img": "korea-four-ends.webp", "size": [1500, 1819], "name": "우리나라 영토의 네 끝 지도", "was": "p86/BIN0005.webp"},
 "1H23iPFoY8wWd2_FkZ48Zo2ozzzAZK6yW": {"img": "world-climate.webp", "size": [1500, 738], "name": "세계의 기후 구분 지도", "was": "p25/BIN0001.webp"},
-"1XsCoKiOJrZ9bad_pbX0w7lNkvJStCGzX": {"img": "day-night-population.webp", "size": [1500, 960], "name": "주간인구와 야간인구 그래프", "was": "p86/BIN0004.webp"},
+"1XsCoKiOJrZ9bad_pbX0w7lNkvJStCGzX": {"img": "day-night-population.webp", "size": [1500, 960], "name": "설명 글이 있는 그래프", "was": "p86/BIN0004.webp"},
 "1_8iytUenxsGUp0q6s_bg8tqiBfAulDhO": {"img": "asia-believers.webp", "size": [1500, 840], "name": "종교별 신자 수 그래프", "was": "p116/BIN0004.webp"},
 "1eZuziDGTX_SgeWZeflwtnArSTjb21Mfb": {"img": "bounded-cities.webp", "size": [1500, 900], "name": "과소 도시와 과대 도시 그림", "was": "p159/BIN0006.webp"},
 "1nva4fyBYA4aimcZlhRfuiQXcKe3PBXKZ": {"img": "cheorwon-lava-plateau.webp", "size": [1500, 1270], "name": "철원 용암대지가 만들어진 과정 그림", "was": "p131/BIN0003.webp"},
@@ -79,5 +79,6 @@
 "File:Flag_of_Angola.svg": {"was": "p96/BIN0006.webp"},
 "File:Flag_of_Saudi_Arabia.svg": {"was": "p96/BIN0007.webp"},
 "File:Flag_of_Israel.svg": {"was": "p96/BIN0008.webp"},
-"File:Flag_of_Iceland.svg": {"was": "p96/BIN0009.webp"}
+"File:Flag_of_Iceland.svg": {"was": "p96/BIN0009.webp"},
+"1WA_3DylK3Yj73JcpkWvlg1MkQsxj-sOU": {"img": "day-night-population-simple.webp", "size": [1500, 960], "name": "설명 글이 없는 그래프"}
 }
