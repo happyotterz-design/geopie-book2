@@ -20597,19 +20597,6 @@
   "items": [
    {
     "kind": "필수",
-    "rule": "출처 표기",
-    "where": "국기 그림 8개",
-    "now": "(출처 표기 없음)",
-    "fix": "자료 밑에 (출처: OO)를 넣어 주세요. 같은 곳에서 가져온 자료라면 출처를 한 번만 적어도 됩니다. 저희가 모아 드린 국기 그림을 쓰시면 표 맨 아래에 “(출처: 위키미디어 공용, 퍼블릭 도메인)”을 한 번만 적으시면 됩니다.",
-    "why": "국기 그림은 그린 곳마다 색과 비율이 조금씩 다릅니다. 어디서 가져왔는지 알아야 바르게 그린 국기인지 확인할 수 있습니다. 모든 자료에 (출처: OO)를 넣기로 했습니다.",
-    "state": "",
-    "memo": "",
-    "no": "5-1",
-    "code": "A-1",
-    "added": "2026-12-22"
-   },
-   {
-    "kind": "필수",
     "rule": "질문과 답변 맞추기",
     "where": "See, Think 영역",
     "now": "4개씩 있고, 두 곳의 질문 문장이 서로 다름",
@@ -20843,12 +20830,12 @@
     "added": "2026-12-24"
    },
    {
-    "kind": "권장",
+    "kind": "필수",
     "rule": "첫 쪽 사진 제목",
     "where": "첫 쪽 국기 그림 8개",
     "now": "여덟 나라의 국기 그림(가로 250픽셀). 출처가 없음",
-    "fix": "직접 찾지 않으셔도 되도록 무료로 쓸 수 있는 큰 국기를 모아 두었습니다. 이 그림으로 바꿔 보시면 어떨까요?\n프랑스: https://commons.wikimedia.org/wiki/File:Flag_of_France.svg\n이탈리아: https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg\n가나: https://commons.wikimedia.org/wiki/File:Flag_of_Ghana.svg\n케냐: https://commons.wikimedia.org/wiki/File:Flag_of_Kenya.svg\n앙골라: https://commons.wikimedia.org/wiki/File:Flag_of_Angola.svg\n사우디아라비아: https://commons.wikimedia.org/wiki/File:Flag_of_Saudi_Arabia.svg\n이스라엘: https://commons.wikimedia.org/wiki/File:Flag_of_Israel.svg\n아이슬란드: https://commons.wikimedia.org/wiki/File:Flag_of_Iceland.svg\n현병윤 선생님 드라이브 폴더: https://drive.google.com/drive/folders/1zcQ20zIuGfFty4uDpF-rxz887fBkBYan\n① 저희가 모은 그림을 쓰실 때: 드라이브 폴더 안의 “(현병윤) 원고5_국기 그림” 폴더에 있는 큰 그림(가로 2,400픽셀)으로 바꾸고, 국기 아래에 “▲ 프랑스”처럼 나라 이름을, 표 맨 아래에 “(출처: 위키미디어 공용, 퍼블릭 도메인)”을 한 번만 넣어 주세요. 이렇게 하시면 국기 그림에 출처를 넣어 달라는 피드백과 국기를 직접 찾아 큰 그림으로 바꿔 달라는 피드백도 함께 해결됩니다. 앙골라를 세네갈로 바꾸실 때 쓰실 세네갈 국기도 같은 폴더에 있습니다.\n② 쓰지 않으실 때만: 위키미디어 공용에서 나라 이름으로 국기를 찾아 큰 그림으로 바꾸고, 표 맨 아래에 출처를 넣어 주세요.",
-    "why": "국기 여덟 개를 나란히 놓고 색과 무늬를 견주어 보게 하는 구성이라, 그림이 또렷할수록 학생이 답을 찾기 쉽습니다. 다만 지금 그림은 작아서 케냐의 방패나 사우디아라비아의 글자처럼 질문에 나오는 부분이 흐려질 수 있습니다. 새 그림은 여덟 개 모두 저작권이 없어 책에 그대로 실을 수 있고, 지금 그림과 모양, 색, 가로세로 비율이 같습니다.",
+    "fix": "국기 8개를 아래의 큰 그림으로 하나씩 바꾸고, 출처를 꼭 넣어 주세요.\n모두 무료로 쓸 수 있는 그림입니다. 국기를 누르면 큰 그림(가로 2,400픽셀)이 열리니, 저장해서 그대로 넣으시면 됩니다. 국기 아래의 글은 복사해서 쓰실 수 있는 제목과 출처입니다.\n프랑스: https://commons.wikimedia.org/wiki/File:Flag_of_France.svg\n▲ 프랑스 (출처: 위키미디어 공용, 퍼블릭 도메인)\n이탈리아: https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg\n▲ 이탈리아 (출처: 위키미디어 공용, 퍼블릭 도메인)\n가나: https://commons.wikimedia.org/wiki/File:Flag_of_Ghana.svg\n▲ 가나 (출처: 위키미디어 공용, 퍼블릭 도메인)\n케냐: https://commons.wikimedia.org/wiki/File:Flag_of_Kenya.svg\n▲ 케냐 (출처: 위키미디어 공용, 퍼블릭 도메인)\n앙골라: https://commons.wikimedia.org/wiki/File:Flag_of_Angola.svg\n▲ 앙골라 (출처: 위키미디어 공용, 퍼블릭 도메인)\n사우디아라비아: https://commons.wikimedia.org/wiki/File:Flag_of_Saudi_Arabia.svg\n▲ 사우디아라비아 (출처: 위키미디어 공용, 퍼블릭 도메인)\n이스라엘: https://commons.wikimedia.org/wiki/File:Flag_of_Israel.svg\n▲ 이스라엘 (출처: 위키미디어 공용, 퍼블릭 도메인)\n아이슬란드: https://commons.wikimedia.org/wiki/File:Flag_of_Iceland.svg\n▲ 아이슬란드 (출처: 위키미디어 공용, 퍼블릭 도메인)\n여덟 개의 출처가 모두 같으니, 국기 아래에는 “▲ 프랑스”처럼 이름만 쓰고 표 맨 아래에 “(출처: 위키미디어 공용, 퍼블릭 도메인)”을 한 번만 적으셔도 됩니다.\n앙골라를 세네갈로 바꾸실 때는 이 국기를 쓰시면 됩니다.\n세네갈: https://commons.wikimedia.org/wiki/File:Flag_of_Senegal.svg\n▲ 세네갈 (출처: 위키미디어 공용, 퍼블릭 도메인)\n큰 그림은 선생님 폴더 안의 “(현병윤) 원고5_국기 그림” 폴더에도 모두 넣어 두었습니다.\n현병윤 선생님 드라이브 폴더: https://drive.google.com/drive/folders/1zcQ20zIuGfFty4uDpF-rxz887fBkBYan",
+    "why": "국기 여덟 개를 나란히 놓고 색과 무늬를 견주어 보게 하는 구성이라, 그림이 또렷할수록 학생이 답을 찾기 쉽습니다. 다만 지금 그림은 작아서 케냐의 방패나 사우디아라비아의 글자처럼 질문에 나오는 부분이 흐려질 수 있습니다.\n국기는 그린 곳마다 색과 비율이 조금씩 달라, 어디서 가져왔는지 적혀 있어야 바르게 그린 국기인지 확인할 수 있습니다. 모든 자료에 (출처: OO)를 넣기로 했습니다.\n새 그림은 모두 저작권이 없어 책에 그대로 실을 수 있고, 지금 그림과 모양, 색, 가로세로 비율이 같습니다.",
     "state": "",
     "memo": "",
     "no": "5-21",

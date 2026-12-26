@@ -486,7 +486,7 @@ const DO = {
   'E-4': () => '저작권 확인하기',
   'E-5': () => '겹치는 주제 조정하기',
 };
-const todo = x => /그림으로 바꿔 보시면/.test(x.fix.split('\n')[0]) ? '더 좋은 그림으로 바꾸기' : /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
+const todo = x => /그림으로 (바꿔 보시면|하나씩 바꾸고)/.test(x.fix.split('\n')[0]) ? '더 좋은 그림으로 바꾸기' : /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
 const code = c => c ? `<b class="code" title="${esc(CODES.codes.find(r => r.code === c)?.rule.replace(/\[([^\]]+)\]\(.*?\)/g, '$1'))}">${esc(c)}</b> ` : '';
 const codeLink = c => c ? `<a class="rulelink" href="#rules-${esc(c)}">${code(c).trim()}</a> ` : '';
 const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
@@ -544,8 +544,9 @@ document.addEventListener('error', e => {
   else if (own && far && n === 3) { i.src = far.replace(/&amp;/g, '&'); }
   else if (far) i.closest('a')?.remove();
 }, true);
-/* 글 가운데 한 줄로 적은 위키미디어 공용 사진 링크 위에도 사진을 넣습니다. */
-const wikiPic = h => h.replace(/<a href="(https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+)"[^>]*>([^<]*?) 보기<\/a>/g, (a, u, t) => `<span class="shot">${shot(u, t)}${a}</span>`);
+/* 글 가운데 한 줄로 적은 위키미디어 공용 사진 링크 위에도 사진을 넣습니다.
+   바로 아랫줄이 '▲ 제목 (출처: …)'이면 그림과 그 줄을 한 묶음으로 보여 줍니다. */
+const wikiPic = h => h.replace(/(?:<br>)?<a href="(https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+)"[^>]*>([^<]*?) 보기<\/a><br>(▲ [^<]+)(?:<br>)?/g, (a, u, t, cap) => `<span class="capt">${shot(u, t)}<span><span>${cap}</span>${outLink(u, '위키미디어에서 열기')}</span></span>`).replace(/<a href="(https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+)"[^>]*>([^<]*?) 보기<\/a>/g, (a, u, t) => `<span class="shot">${shot(u, t)}${a}</span>`);
 const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
   const pics = [...run.matchAll(/<a href="(https:\/\/drive\.google\.com\/file\/d\/([\w-]+)[^"]*)"[^>]*>([^<]*?)(?: 보기)?<\/a>/g)];
   if (!run && !folder) return all;

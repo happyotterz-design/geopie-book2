@@ -286,4 +286,4 @@ b.todo{display:inline-block;margin-left:4px;padding:1px 10px;border-radius:999px
 a.todo{display:block;width:fit-content;margin-top:8px;padding:6px 14px;border-radius:6px;background:var(--pin);color:#fff;font-weight:800;text-decoration:none}
 .board.lead .grp th{padding:12px 14px;background:light-dark(#dfeaec,#22343c);font-size:1.062rem;font-weight:800;text-align:left}
 .shot .cmp img{max-width:none;margin:0;border-radius:0}article .cmp>b.to{color:var(--bg)}details.why p+p{margin-top:10px}
-img[src*="FilePath/Flag_of_"]{max-width:180px!important}.cmp img[src*="FilePath/Flag_of_"]{max-width:none!important}
+.capt{display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:4px}.capt>a{flex:0 0 112px}.capt>a img{display:block;width:100%;height:auto;margin:0;border:1px solid var(--line);border-radius:2px}.capt>span:not(.cmp){min-width:0}.capt>span>span{display:block}.capt>span>a{font-size:.9em}.capt .cmp{flex:0 0 150px;margin:0}
