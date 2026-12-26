@@ -113,11 +113,11 @@ function noticeBody(s) {
 }
 /* 공지: notice.md에서 '## 2026-12-22 제목' 아래에 적은 글이 공지 하나입니다. 제목 앞에 [고정]을 쓰면 늘 맨 위에 있습니다. */
 function noticeHtml() {
-  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').replaceAll('{지역 없는 원고}', items.filter(m => !m.written).length).split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', pin: /^\[고정\]/.test(h[2]), t: h[2].replace(/^\[고정\]\s*/, ''), b: body.join('\n').trim()}; }).sort((a, b) => b.pin - a.pin);
+  const list = NOTICE.replace(/<!--[\s\S]*?-->/g, '').replaceAll('{지역 없는 원고}', items.filter(m => !m.written).length).split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), h = head.match(/^(\d{4}-\d\d-\d\d)?\s*(.*)$/); return {d: h[1] || '', pin: /^\[고정\]/.test(h[2]), hot: /^(\[고정\]\s*)?\[새 글\]/.test(h[2]), t: h[2].replace(/^(\[(고정|새 글)\]\s*)+/, ''), b: body.join('\n').trim()}; }).sort((a, b) => b.pin - a.pin);
   if (!list.length) return '<p class="soft">아직 올라온 공지가 없습니다.</p>';
-  /* 날짜에서 7일 동안 NEW를 붙입니다. */
+  /* [새 글]이라고 적은 공지에만 날짜에서 7일 동안 NEW를 붙입니다. */
   const fresh = d => d && Date.now() - new Date(d + 'T00:00') < 7 * 864e5;
-  const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
+  const one = (x, i) => `<details class="post"${i ? '' : ' open'}><summary><h3>${esc(x.t)}</h3>${x.hot && fresh(x.d) ? '<b class="new">NEW</b>' : ''}${x.d ? `<time class="soft small">${day(x.d)}</time>` : ''}</summary><div>${noticeBody(x.b)}</div></details>`;
   return list.slice(0, 15).map(one).join('') + (list.length > 15 ? `<details class="old"><summary>지난 공지 ${list.length - 15}개</summary>${list.slice(15).map(x => one(x, 1)).join('')}</details>` : '');
 }
 /* 몇 차 수정인지는 피드백 뒤에 올린 수정본의 수입니다(tools/uploads.txt의 줄 수). */
@@ -186,7 +186,7 @@ const SKIP = '[빼도 됨]', skipTag = c => c.skip ? ' <span class="kind skip">�
 const mustTag = c => asOf(tabOf(c)) === '필수' ? ' <span class="kind must">필수 후보</span>' : '';
 let CANDS = null, candAt = '', asList = false, candShow = '', candWho = '', candKind = '', candTab = '맞춤법';
 /* 후보의 탭과, 넣으면 되는 종류. 갈래가 맞춤법도 색인용 용어도 아니면(어색한 문장, 내용 견해) 맥락입니다. */
-const TABS = {'맞춤법': ['확인', '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.'], '맥락': ['권장', '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'], '색인용 용어': ['필수', '원고 끝에 색인용 용어 설명을 꼭 넣어 달라는 후보입니다. 넣으면 <strong>필수</strong>로 올라갑니다.']};
+const TABS = {'맞춤법': ['확인', '맞춤법과 띄어쓰기입니다. 넣으면 <strong>확인</strong>으로 올라갑니다.'], '맥락': ['권장', '어색한 문장과 내용에 대한 견해입니다. 넣으면 <strong>권장</strong>으로 올라갑니다.'], '색인용 용어': ['필수', '원고 끝에 색인용 용어 설명을 꼭 넣어 달라는 후보입니다. 넣으면 <strong>필수</strong>로 올라갑니다.'], '이미 색인에 있는 단어': ['필수', '다른 선생님이 색인에 올린 단어를 볼드로 표시하고 그 설명을 그대로 쓰시라고 권하는 후보입니다. 지금 있는 <strong>필수</strong> 피드백의 글을 이 글로 바꿉니다.']};
 const tabOf = c => c.kind !== '맥락' && TABS[c.kind] ? c.kind : '맥락', inTab = c => tabOf(c) === candTab, asOf = t => TABS[t][0], into = k => k + (k === '필수' ? '로' : '으로');
 const PICKS = [['', '정하지 않음'], ['넣기', '넣기로 함'], ['빼기', '빼기로 함']];
 let saves = Promise.resolve(), saving = 0, saved = 0, saveSay = '';
