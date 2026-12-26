@@ -55,5 +55,14 @@
 "1JKP9KYlqs7PXdFyIjnTBWKDIAa2EkEgZ": {"img": "pyramid-kuwait.webp", "size": [1500, 1138], "name": "쿠웨이트 인구 피라미드"},
 "1-HwDIK9vtSrFel8cKaI5Uj75cCVS9r39": {"img": "language-speakers.webp", "size": [1500, 827], "name": "언어 사용자 순위"},
 "1SYm38AiZ4lMIbBVtzkH3_99Q4ACol3v4": {"img": "religion-guyana.webp", "size": [1500, 1838], "name": "가이아나의 종교 분포"},
-"177rzwb2aH7CgGWTHRguujAFRlIZ0RcQD": {"img": "religion-trinidad.webp", "size": [1500, 1838], "name": "트리니다드 토바고의 종교 분포"}
+"177rzwb2aH7CgGWTHRguujAFRlIZ0RcQD": {"img": "religion-trinidad.webp", "size": [1500, 1838], "name": "트리니다드 토바고의 종교 분포"},
+"14rduEUA0g-lnBoECeUU5l2eXGieaTY3V": {"img": "emirates-cities.webp", "size": [1500, 761], "name": "에미레이트 항공 취항 도시 지도", "was": "p107/BIN0001.webp"},
+"1D135aHNVjMhqnvAkhMjUk__mkE26PiWR": {"img": "emirates-flights.webp", "size": [1500, 761], "name": "대륙별 일주일 운항 횟수 지도", "was": "p107/BIN0002.webp"},
+"1b9w0Naf3l8FngPXWwANkvO4yjxzQLgTc": {"img": "city-ranking.webp", "size": [1500, 1242], "name": "세계 도시 종합 경쟁력 순위 지도", "was": "p108/BIN0002.webp"},
+"1MpKdeHL1PLIq8eUawmA2HAS8HGiRpWas": {"img": "iceland-ridge.webp", "size": [1500, 1556], "name": "아이슬란드 대서양 중앙 해령 지도", "was": "p83/BIN0002.webp"},
+"1FVZyZuI09zwcYUyEzDW0HVYxIKAK5Vgv": {"img": "south-asia-migration.webp", "size": [1500, 867], "name": "남아시아 사람들의 이주 경로 지도", "was": "p37/BIN0004.webp"},
+"1ASS7ZfTDjjXS_AIt6vH3jALzGlinFpF6": {"img": "us-grain-belt.webp", "size": [1500, 1062], "name": "미국의 곡물 벨트 지도", "was": "p58/BIN0004.webp"},
+"1lp-0SlXwhyqndArzdYCRIzZSwPeBJLzM": {"img": "world-wheat-corn.webp", "size": [1500, 748], "name": "세계의 밀과 옥수수 재배 지역 지도", "was": "p58/BIN0006.webp"},
+"1hG6rrE9og7oUamRkNnbAhhQGOzPncpO0": {"img": "hongkong-terrain.webp", "size": [1500, 1384], "name": "홍콩섬의 지형 지도", "was": "p114/BIN0006.webp"},
+"p32": {"was": "p32/BIN0002.webp", "from": 848}
 }
