@@ -229,7 +229,8 @@ view.addEventListener('click', e => { const b = e.target.closest('.seekbar butto
   location.hash = 'lead-pick'; });
 async function loadCands() {
   await saves; saveSay = '';
-  const res = await ask({act: 'cands', pw: leadPw});
+  /* 후보에 새 그림이 있을 수 있어 그림 목록도 함께 새로 받습니다. */
+  const [res, dr] = await Promise.all([ask({act: 'cands', pw: leadPw}), get('drawn.json').catch(() => null)]); if (dr) DRAWN = dr;
   if (res?.why === 'wrong') setPw('');
   CANDS = Array.isArray(res?.cands) ? res.cands.map(c => ({...c, skip: c.why.startsWith(SKIP), why: c.why.replace(SKIP, '').trim()})) : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
   if (location.hash === '#lead-pick') { drawPick(); setLead(); }
@@ -247,10 +248,11 @@ function savePick(c, v, memo) {
   });
 }
 /* 목록으로 보기: 여러 개를 골라 한꺼번에 정합니다. 이미 피드백으로 옮긴 것은 고를 수 없습니다. */
+const shots = t => { const l = [...t.matchAll(/([^\n]+?): (https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\S*)/g)]; return l.length ? `<div class="shots">${l.map(u => shot(u[3], u[2], esc(u[1]))).join('')}</div>` : ''; };
 function pickRows(l) {
   const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${into(asOf(candTab))} 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
   return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
-    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)}${mustTag(c)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p><p class="small soft">${esc(c.why).replace(/\n/g, '<br>')}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
+    return `<li><input type="checkbox" value="${esc(c.key)}" aria-label="${esc(`${c.key} ${c.who}번`)}"${c.done ? ' disabled' : ''}><div><p class="small"><b>${esc(c.who)}번</b> ${esc(c.kind)}${mustTag(c)} · ${esc(c.where)}${skipTag(c)}</p><p><span class="soft">지금</span> ${a}</p><p><span class="soft">이렇게</span> ${b.replace(/\n/g, '<br>')}</p>${shots(c.fix)}<p class="small soft">${esc(c.why).replace(/\n/g, '<br>')}${c.memo ? `<br>메모: ${esc(c.memo)}` : ''}</p><button type="button" data-see="${esc(c.key)}">하나씩 보기로 열기</button> <button type="button" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></div></li>`; }).join('')}</ul>`;
 }
 function countPicked() {
   const on = view.querySelectorAll('.cands input:checked').length, all = view.querySelector('[data-every]'), can = view.querySelectorAll('.cands input:enabled').length;
@@ -499,12 +501,17 @@ const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\
 const pinkText = h => h.replace(/(^|<br>)(★ (?:(?!<br>).)+)/g, '$1<b class="pinktext">$2</b>').replace(/\[\[([\s\S]+?)\]\]/g, '<b class="pinktext">$1</b>');
 /* 저희가 새로 그린 그림(data/drawn.json, 드라이브 파일 번호로 찾음)의 링크 줄은 그림을 보여 주는 분홍 박스로 바꿉니다. */
 let DRAWN = {};
+/* 드라이브 그림 한 장. 작은 사본(data/drawn.json)이 있으면 그것을, 아직 없으면 드라이브의 미리보기를 보여 줍니다. */
+const outLink = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+function shot(id, url, name) {
+  const d = DRAWN[id], u = d && `img/drawn/${esc(d.img)}`;
+  return outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">` : `<img src="https://drive.google.com/thumbnail?id=${id}&amp;sz=w1200" alt="${name} 크게 보기" loading="lazy" onerror="this.parentNode.remove()">`);
+}
 const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
   const pics = [...run.matchAll(/<a href="(https:\/\/drive\.google\.com\/file\/d\/([\w-]+)[^"]*)"[^>]*>([^<]*?)(?: 보기)?<\/a>/g)];
-  if (!run && !folder || !pics.every(l => DRAWN[l[2]])) return all;
-  const out = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
-  return `<span class="drawn">${pics.length ? '<b>저희가 새로 그린 그림입니다.<br>누르면 크게 보입니다.</b>' : ''}${pics.map(l => { const d = DRAWN[l[2]], u = `img/drawn/${esc(d.img)}`; return `<span>${out(u, `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">`)}${out(l[1], l[3])}</span>`; }).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
-const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/); return `<p>${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l).replace(/^\d\. [^:]+:/, '<strong>$&</strong>')}</p>`; }).join('')}</div>`; };
+  if (!run && !folder) return all;
+  return `<span class="drawn">${pics.length ? '<b>저희가 새로 그린 그림입니다.<br>누르면 크게 보입니다.</b>' : ''}${pics.map(l => `<span>${shot(l[2], l[1], l[3])}${outLink(l[1], l[3])}</span>`).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
+const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/), id = u?.[2].match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/)?.[1]; return `<p${id ? ' class="shot"' : ''}>${id ? shot(id, u[2], esc(u[1])) : ''}${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l).replace(/^\d\. [^:]+:/, '<strong>$&</strong>')}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/만들어 봤는데 어떠세요\?/.test(x.fix) ? /^[^\n①]+?\?/ : /^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
   return `<div class="ba${grave(x) || unify(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(drawnBox(named(b)))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${br(esc(x.why))}</p></details>` : ''}`; };
