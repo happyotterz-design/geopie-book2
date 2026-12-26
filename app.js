@@ -196,7 +196,7 @@ function pickView() {
   const l = candList(), at = Math.max(0, l.findIndex(c => c.key === candAt)), c = l[at], mine = CANDS.filter(inTab), n = v => mine.filter(x => x.pick === v).length, as = asOf(candTab);
   if (c) candAt = c.key;
   const opts = (all, vals, cur) => `<option value="">${all}</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
-  const m = c && byId[c.id], x = c && {now: c.now, fix: c.fix, why: c.why, code: c.code, kind: as};
+  const m = c && byId[c.id], [fix, ...box] = c ? c.fix.split('\n\n') : [], x = c && {now: c.now, fix, must: box.join('\n').trim(), why: c.why, code: c.code, kind: as};
   return `${top}<p>후보를 하나씩 보고 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 올라갑니다.</p>
   <div class="tabs">${Object.keys(TABS).map(v => `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${v} ${CANDS.filter(c => tabOf(c) === v).length}${todoTag(pend().filter(c => tabOf(c) === v))}</button>`).join('')}</div>
   <p>${TABS[candTab][1]} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span> <button type="button" class="again" data-again>후보 새로 불러오기</button></p>
