@@ -585,12 +585,17 @@ function brief(m) {
 /* 이름 밑의 개별 안내사항: 재수정 요청이 열린 원고마다 한 줄. 메인의 재수정 요청과 같은 자료를 씁니다. */
 const longDay = at => { const [d, t] = at.split(' '), x = new Date(d + 'T00:00'), [h, n] = (t || '').split(':'); return `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})${t ? ` ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${+n ? ` ${+n}분` : ''}` : ''}`; };
 /* 선생님 한 분에게 남기는 안내: data/answers.md. '## 이름 | 답한 때 | 무엇에 대한 답 | 상자 제목' 아래에 글을 적습니다. 그림 링크만 적은 줄은 그림을 함께 보여 줍니다. 상자 제목은 적지 않으면 '질문하신 것에 대한 답변'입니다. 재수정 요청과 상관없이 지울 때까지 남습니다.
-   끝에 피드백 번호(p96:5-7)를 더 적으면 맨 위에 나오고, 그 피드백을 여는 버튼이 붙고, 그 피드백이 고쳐지면(또는 안 고치기로 하면) 저절로 사라집니다. */
+   끝에 피드백 번호(p96:5-7)를 더 적으면 맨 위에 나오고, 그 피드백을 여는 버튼이 붙고, 그 피드백이 고쳐지면(또는 안 고치기로 하면) 저절로 사라집니다.
+   번호를 쉼표로 여러 개 적고 줄 끝마다 [p116:1-8]처럼 적으면 줄마다 버튼이 붙고, 고쳐진 줄부터 사라집니다. */
 let ANSWERS = '';
 function answers(n, first = false) {
-  const l = ANSWERS.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), [who, at, what, title = '질문하신 것에 대한 답변', key = ''] = head.split('|').map(x => x.trim()); return {who, at, what, title, key, b: body.join('\n').trim()}; }).filter(a => a.who === n && !!a.key === first).filter(a => !a.key || (a.x = FB[a.key.split(':')[0]]?.items.find(x => x.key === a.key)) && open(a.x));
-  const go = a => { const id = a.key.split(':')[0]; return `<a class="btn" href="#${person(n)}-${id}-r${FB[id].items.indexOf(a.x) + 1}">고칠 내용 보기</a>`; };
-  return [...new Set(l.map(a => a.title))].map(t => `<div class="answer"><h3>${esc(t)}</h3>${l.filter(a => a.title === t).map(a => `<div>${noticeBody(a.b).replace(/<p>(<a href="([^"]+)"[^>]*>([^<]*?)(?: 보기)?<\/a>)<\/p>/g, (q, l, u, t) => { const s = shot(u, t); return s ? `<p class="shot">${s}${l}</p>` : q; })}${a.key ? go(a) : ''}<p class="small">${esc(a.what)}${a.what && a.at ? ' · ' : ''}${a.at ? `<span>${longDay(a.at)}</span>` : ''}</p></div>`).join('')}</div>`).join('');
+  const live = k => FB[k.split(':')[0]]?.items.find(x => x.key === k && open(x));
+  const l = ANSWERS.replace(/<!--[\s\S]*?-->/g, '').split(/^## +/m).slice(1).map(t => { const [head, ...body] = t.trim().split('\n'), [who, at, what, title = '질문하신 것에 대한 답변', key = ''] = head.split('|').map(x => x.trim()); return {who, at, what, title, key, b: body.join('\n').trim()}; }).filter(a => a.who === n && !!a.key === first).filter(a => { if (!a.key) return true;
+    a.left = a.key.split(/[,\s]+/).filter(k => live(k)); let i = 0;
+    a.b = a.b.split('\n').filter(t => { const k = t.match(/\[(p\d+:\d+-\d+)\]\s*$/); return !k || a.left.includes(k[1]); }).map(t => t.replace(/^\d+(?=\. )/, () => ++i)).join('\n');
+    return a.left.length; });
+  const go = k => { const id = k.split(':')[0]; return `<a class="btn" href="#${person(n)}-${id}-r${FB[id].items.indexOf(live(k)) + 1}">고칠 내용 보기</a>`; };
+  return [...new Set(l.map(a => a.title))].map(t => `<div class="answer"><h3>${esc(t)}</h3>${l.filter(a => a.title === t).map(a => `<div>${noticeBody(a.b).replace(/<p>(<a href="([^"]+)"[^>]*>([^<]*?)(?: 보기)?<\/a>)<\/p>/g, (q, l, u, t) => { const s = shot(u, t); return s ? `<p class="shot">${s}${l}</p>` : q; }).replace(/\s*\[(p\d+:\d+-\d+)\]/g, (q, k) => a.left?.includes(k) ? `<br>${go(k)}` : '')}${a.key && !/\[p\d+:/.test(a.b) ? a.left.map(go).join(' ') : ''}<p class="small">${esc(a.what)}${a.what && a.at ? ' · ' : ''}${a.at ? `<span>${longDay(a.at)}</span>` : ''}</p></div>`).join('')}</div>`).join('');
 }
 /* 이름 아래의 [개별 안내사항]: 먼저 꼭 고칠 오류, 재수정 요청, 질문에 대한 답변 */
 function personal(l) {
