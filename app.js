@@ -163,6 +163,12 @@ const DONE_ID = 'p999', showDone = () => !!REDO?.[DONE_ID]?.length;
 const doneSwitch = () => `<div class="allredo tg"><button type="button" role="switch" aria-checked="${showDone()}" data-donebox><i></i>메인에 ‘수정 완료한 원고’ 보이기</button> <span role="status">지금 ${items.filter(m => stage(m) === 'done').length}편, ${showDone() ? '보이는 중' : '숨김'}</span></div>`;
 const leadList = () => items.filter(m => revs(m).length).sort((a, b) => upAt(b).at(-1).localeCompare(upAt(a).at(-1)) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
 const setRedo = (m, on) => ask({act: on ? 'open' : 'close', id: m.id, n: revs(m).length, who: `${m.author} ${m.num}`, pw: leadPw});
+/* 표의 묶음: 재수정 요청이 꺼진 원고, 켜진 원고, 수정 완료(인형, 2026-12-26). 묶음 안에서는 최근에 올린 것부터입니다.
+   스위치를 누르면 줄이 튀지 않게 leadKeep에 적어 둔 자리를 지키고, 다른 탭에 다녀오거나 새로 고치면 옮깁니다. */
+const GROUPS = [['off', '재수정 요청이 꺼진 원고'], ['on', '재수정 요청이 켜진 원고'], ['done', '수정 완료한 원고']];
+let leadKeep = null; addEventListener('hashchange', () => { if (location.hash !== '#lead') leadKeep = null; });
+const groupOf = m => leadKeep?.[m.id] || (stage(m) === 'done' ? 'done' : redo(m) ? 'on' : 'off');
+const keepRows = () => { leadKeep = Object.fromEntries(leadList().map(m => [m.id, groupOf(m)])); };
 function leadView() {
   if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="off" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
   const l = leadList();
@@ -173,11 +179,11 @@ function leadView() {
     <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${stageText(m)}</td>
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}${(n => n ? `<a class="todo" href="#lead-pick" data-todo="${esc(tag(m))}">새 후보 ${n}개 고르기</a>` : '')(pend(tag(m)).length)}</td>
     <td class="tg">${left ? `<button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? clock(q.at) : ''}</span>` : '<span class="soft">남은 피드백이 없어 요청할 것이 없습니다.</span>'}</td></tr>`; };
-  return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
+  return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 재수정 요청이 꺼진 원고, 켜진 원고, 수정 완료한 원고 순서이고, 그 안에서는 최근에 올린 것부터 나옵니다. 스위치를 누른 원고는 화면을 다시 열 때 자리가 옮겨집니다.</p>
   ${pend().length ? `<p>새 수정본에서 새로 보인 피드백 가운데 아직 정하지 않은 후보가 <strong>${pend().length}개</strong> 있습니다. 표의 ‘새 후보 고르기’를 누르면 넣을지 뺄지 정할 수 있습니다.</p>` : ''}
   <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있습니다. 끄면 사라지고, 다음 수정본이 올라오거나 남은 피드백이 0개가 되면 저절로 내려갑니다.</p>
   ${l.length ? allRedo(l) : ''}${doneSwitch()}
-  ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
+  ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead>${GROUPS.map(([g, t]) => { const q = l.filter(m => groupOf(m) === g); return q.length ? `<tbody class="${g}"><tr class="grp"><th colspan="5" scope="rowgroup">${t} <b>${q.length}편</b></th></tr>${q.map(line).join('')}</tbody>` : ''; }).join('')}</table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
 /* 권장 후보 고르기(#lead-pick): 피드백으로 넣을지 아직 정하지 않은 후보를 하나씩 보고 정합니다.
    후보는 비공개 시트의 '권장 후보'에만 있고, 비밀번호가 맞을 때 저장 프로그램이 건네줍니다. 이 저장소에는 넣지 않습니다. */
@@ -289,7 +295,7 @@ view.addEventListener('submit', async e => { if (e.target.id !== 'leadform') ret
   b.disabled = false; say.textContent = WHY[res?.why] || '확인하지 못했습니다. 잠시 뒤에 다시 해 주세요.'; });
 view.addEventListener('click', async e => {
   const b = e.target.closest('[data-redo]'); if (!b) return;
-  redoRun = ''; const m = byId[b.dataset.redo], say = b.nextElementSibling, was = say.innerHTML; b.disabled = true; say.textContent = '저장하는 중입니다.';
+  keepRows(); redoRun = ''; const m = byId[b.dataset.redo], say = b.nextElementSibling, was = say.innerHTML; b.disabled = true; say.textContent = '저장하는 중입니다.';
   const res = await setRedo(m, !asked2(m));
   if (res?.ok) { setStore(res); await redraw(); view.querySelector(`[data-redo="${m.id}"]`)?.focus({preventScroll: true}); return; }
   if (res?.why === 'wrong') { setPw(''); return redraw(); }
@@ -307,7 +313,7 @@ view.addEventListener('click', async e => {
   const go = redoPick(l), on = redoAsk === 'open', say = view.querySelector('.allredo>[role=status]'); let n = 0, why = '';
   view.querySelectorAll('.tg button,.tg input').forEach(x => x.disabled = true);
   for (const m of go) { say.textContent = `저장하는 중입니다. ${n + 1} / ${go.length}`; const res = await setRedo(m, on); if (!res?.ok) { why = res?.why || 'net'; break; } setStore(res); n++; }
-  redoAsk = ''; redoRun = why ? `${n}편만 저장했습니다. ${WHY[why] || '나머지는 저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'}` : `${n}편을 ${on ? '공개했습니다.' : '껐습니다.'}`;
+  leadKeep = null; redoAsk = ''; redoRun = why ? `${n}편만 저장했습니다. ${WHY[why] || '나머지는 저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'}` : `${n}편을 ${on ? '공개했습니다.' : '껐습니다.'}`;
   if (why === 'wrong') setPw(''); redraw(); });
 /* '방장 모드'를 누르면 비밀번호를 묻고, 맞으면 메뉴에 방장 탭이 생기고 단추가 '로그아웃'으로 바뀝니다.
    로그아웃하면 이 기기에 둔 비밀번호를 지우고, 함께 열어 둔 다른 창도 잠급니다. */
