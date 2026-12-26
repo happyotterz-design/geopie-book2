@@ -471,12 +471,12 @@
     "added": "2026-12-22"
    },
    {
-    "kind": "확인",
+    "kind": "필수",
     "rule": "저작권",
     "where": "첫 쪽 첫 번째 사진",
     "now": "“▲ 바자우족 수상가옥 마을에서 헤엄치는 아이들”, “(출처: Ng Choo Kia / HotSpot Media”",
-    "fix": "다른 사진으로 대체할 수 있는지 확인해 주세요. 투아란에서 직접 찍은 수상가옥 사진이 있으면 가장 좋고, 없으면 무료로 쓸 수 있는 사진도 괜찮습니다. 물 위의 집과 사람들의 생활이 함께 보이는 사진이면 지금 질문을 거의 그대로 쓸 수 있습니다. 대체하기 어려우면 요청 사항 시트의 5번 요청 ‘메모’ 칸에 적어 주세요.",
-    "why": "이 사진은 해외 매체에 실린 사진이라 저작권자의 허락을 받아야 책에 실을 수 있습니다. 허락을 받지 못하면 첫 쪽 사진을 빼야 하고, 사진을 보고 답하는 질문도 함께 고쳐야 합니다. 대체할 사진이 있으면 허락을 기다리지 않고 원고를 마무리할 수 있습니다.",
+    "fix": "무료로 쓸 수 있는 바자우족 마을 사진을 찾았습니다. 지금 사진처럼 아이들이 수상가옥 앞에서 헤엄치는 모습이라, 질문과 답변은 그대로 쓰셔도 됩니다.\n① 무료 사진을 쓰실 때: 아래 상자에서 한 장을 골라 지금 사진과 바꾸고, 상자에 적힌 제목과 출처를 그대로 넣어 주세요. “저작권 협의 필요” 글자와 인터넷 주소는 지워 주세요. 이렇게 하시면 사진 출처의 ‘저작권 협의 필요’ 글자를 정리해 달라는 피드백도 함께 해결됩니다.\n선생님의 사용 허락 요청이 요청 사항 시트에 ‘요청 5번’으로 올라가 있습니다. 무료 사진을 쓰실 거면 이 요청을 지워 주세요. 번호가 5번인 줄에서 ‘요청 내용’ 칸에 적힌 글만 지우고, 줄과 번호는 그대로 두시면 됩니다.\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n② 투아란에서 직접 찍은 수상가옥 사진이 있을 때: 그 사진을 쓰시면 더 좋습니다. 출처는 “(출처: 직접 촬영)”으로 적고, 요청 5번은 똑같이 지워 주세요.\n③ 지금 사진을 꼭 쓰셔야 할 때만: 요청 5번의 내용이 맞는지 확인하고 시트의 ‘본인 확인’을 눌러 주세요.\n\n무료로 쓸 수 있는 사진을 찾았습니다!\n고른 사진 바로 아래의 제목과 출처를 그대로 복사해 넣어 주세요.\n사진 1. 수상가옥 앞에서 헤엄치는 아이들: https://commons.wikimedia.org/wiki/File:Bajau_Laut_Pictures_-_4977112154.jpg\n사진 1의 제목과 출처: ▲ 수상가옥 마을 앞에서 헤엄치는 바자우족 아이들, 말레이시아 오마달섬 (출처: 위키미디어 공용, Borneo Child Aid, CC BY 2.0)\n사진 2. 기둥 위의 집과 나무배가 가까이 보이는 사진: https://commons.wikimedia.org/wiki/File:A_Sama-Bajau_village_in_Pulau_Omadal,_Sabah,_Malaysia.jpg\n사진 2의 제목과 출처: ▲ 바자우족의 수상가옥 마을, 말레이시아 오마달섬 (출처: 위키미디어 공용, Tom Gunnar Hoogervorst, CC BY 3.0)\n사진 2에는 아이들이 없으니, 고르시면 “아이들이 바다에서 수영하고”라는 답변을 고쳐 주세요.",
+    "why": "물 위의 집과 아이들이 한눈에 들어와 글의 문을 잘 열어 주는 사진입니다. 다만 지금 사진은 해외 매체의 사진이라 허락을 받아야 책에 실을 수 있습니다. 무료 사진은 찍은 사람과 이용 조건을 적으면 허락을 기다리지 않고 쓸 수 있습니다. 사진 속 오마달섬은 투아란과 같은 사바주의 바자우족 마을이라 제목에 섬 이름을 밝혔습니다.",
     "state": "",
     "memo": "",
     "no": "3-13",
@@ -5064,8 +5064,8 @@
     "rule": "제작·구입 요청",
     "where": "본문 끝, 바르셀로나 낙서 사진",
     "now": "“(출처: nomad.tours)”, “※ 사진 구입 요청: 바르셀로나 낙서 사진은 저작권 확인이 필요합니다.”",
-    "fix": "구입할 사진의 링크와 사진 번호를 요청 사항 시트 8번의 ‘출처·링크’ 칸에 반드시 적어 주세요.\n[[사진 링크를 찾았습니다! 알라미에 바르셀로나의 “Tourist Go Home 낙서 사진”(https://www.alamy.com/tourist-go-home-graffiti-in-barcelona-image334535371.html)이 있고, 게티이미지에는 지금 원고와 같은 글귀의 “낙서 사진 1”(https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-the-citys-panorama-fotograf%C3%ADa-de-noticias/829236384), “낙서 사진 2”(https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-the-citys-panorama-fotograf%C3%ADa-de-noticias/829236040), “낙서 사진 3”(https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-a-graffito-reading-fotograf%C3%ADa-de-noticias/829240172)이 있습니다. ‘낙서 사진 1’이 지금 원고의 사진과 같아 보입니다. 확인해 보시고 적절하다면 요청 사항 시트에 반드시 적어 주세요.]]\n알라미 사진은 글귀가 다르니, 고르시면 사진 제목의 ‘관광객의 호화로운 여행은 나의 매일의 고통’도 새 글귀에 맞게 고쳐 주세요.\n다른 사진이 더 좋으시면 셔터스톡(https://www.shutterstock.com/ko/), 어도비 스톡(https://stock.adobe.com/kr/), 게티이미지뱅크(https://www.gettyimagesbank.com) 같은 다른 판매 사이트에서 찾아 링크를 꼭 적어 주세요. 구입을 요청하실 때는 원고의 빨간색 요청 글씨를 그대로 두시면 됩니다.\n구입하지 않고 위키미디어 공용(https://commons.wikimedia.org)처럼 무료로 공개된 사진으로 바꾸셔도 됩니다. 이때는 이용 조건을 확인하고, 사진 밑에 “(출처: 위키미디어 공용, 찍은 사람, 라이선스 이름)”처럼 적은 뒤 빨간색 요청 글씨를 지워 주세요.\n\n사진 링크를 찾았습니다!\n알라미 “Tourist Go Home” 낙서 사진 (사진 번호 2AC7B7R): https://www.alamy.com/tourist-go-home-graffiti-in-barcelona-image334535371.html\n게티이미지 지금 원고와 같아 보이는 사진 1 (사진 번호 829236384): https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-the-citys-panorama-fotograf%C3%ADa-de-noticias/829236384\n게티이미지 같은 글귀 낙서 사진 2 (사진 번호 829236040): https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-the-citys-panorama-fotograf%C3%ADa-de-noticias/829236040\n게티이미지 같은 글귀 낙서 사진 3 (사진 번호 829240172): https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-a-graffito-reading-fotograf%C3%ADa-de-noticias/829240172\n확인해 보시고 적절하다면 링크와 사진 번호를 요청 사항 시트 8번에 반드시 적어 주세요. 다른 사이트에서 찾으셨다면 그 링크를 꼭 적어 주세요.",
-    "why": "관광객을 바라보는 주민의 마음이 잘 드러나는 사진이라 본문과 잘 어울립니다. 다만 nomad.tours는 사진을 판매하는 곳이 아닌 것으로 보여, 지금 출처만으로는 출판사가 이 사진을 구입하기 어렵습니다. 판매하는 곳의 링크나 사진 번호가 있으면 출판사가 어떤 사진인지 바로 알고 구입할 수 있습니다.",
+    "fix": "구입하지 않고 무료로 쓸 수 있는 바르셀로나 낙서 사진을 찾았습니다. “관광객은 집으로 돌아가라(Tourist Go Home)”고 적혀 있어 본문의 이야기와 잘 이어집니다.\n① 무료 사진을 쓰실 때: 아래 상자에서 한 장을 골라 지금 사진과 바꾸고, 상자에 적힌 제목과 출처를 그대로 넣어 주세요. 원고의 “※ 사진 구입 요청” 문장은 지워 주세요.\n선생님의 사진 구입 요청이 요청 사항 시트에 ‘요청 8번’으로 올라가 있습니다. 무료 사진을 쓰실 거면 이 요청을 지워 주세요. 번호가 8번인 줄에서 ‘요청 내용’ 칸에 적힌 글만 지우고, 줄과 번호는 그대로 두시면 됩니다.\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n② 지금 사진을 구입해서 쓰실 때만: 시트 8번의 ‘출처·링크’ 칸에 아래 링크와 사진 번호를 꼭 적고 ‘본인 확인’을 눌러 주세요. 원고의 요청 글씨는 그대로 두시면 됩니다.\n게티이미지 지금 원고와 같아 보이는 사진 (사진 번호 829236384): https://www.gettyimages.es/detail/fotograf%C3%ADa-de-noticias/tourist-takes-a-picture-of-the-citys-panorama-fotograf%C3%ADa-de-noticias/829236384\n\n무료로 쓸 수 있는 사진을 찾았습니다!\n고른 사진 바로 아래의 제목과 출처를 그대로 복사해 넣어 주세요.\n사진 1. 담벼락에 적힌 낙서: https://commons.wikimedia.org/wiki/File:Tourist_Go_Home_(49166615636).jpg\n사진 1의 제목과 출처: ▲ ‘관광객은 집으로 돌아가라’고 적힌 스페인 바르셀로나의 낙서 (출처: 위키미디어 공용, Billie Grace Ward, CC BY 2.0)\n사진 2. 길바닥에 적힌 낙서: https://commons.wikimedia.org/wiki/File:Anti-tourist_graffiti_in_Barcelona,_Spain.jpg\n사진 2의 제목과 출처: ▲ ‘관광객은 집으로 돌아가라’고 적힌 스페인 바르셀로나의 낙서 (출처: 위키미디어 공용, Mattsjc, CC BY 4.0)",
+    "why": "관광객을 바라보는 주민의 마음이 잘 드러나는 사진이라 본문과 잘 어울립니다. 다만 nomad.tours는 사진을 판매하는 곳이 아닌 것으로 보여, 지금 출처만으로는 책에 싣기 어렵습니다. 무료 사진은 찍은 사람과 이용 조건을 적으면 구입하지 않고 바로 쓸 수 있고, 두 장 모두 화질이 좋아 크게 인쇄해도 또렷합니다.",
     "state": "",
     "memo": "",
     "no": "1-12",
@@ -6495,6 +6495,19 @@
     "memo": "",
     "no": "5-14",
     "code": "E-1",
+    "added": "2026-12-26"
+   },
+   {
+    "kind": "필수",
+    "rule": "제작·구입 요청",
+    "where": "첫 쪽 자료",
+    "now": "“다음 표를 지도로 제작할 예정입니다.”와 폐플라스틱 수출 상위 5개국 표",
+    "fix": "표에 적어 주신 숫자로 지도를 이렇게 만들어 봤는데 어떠세요?\n우리나라 폐플라스틱의 수출국 변화: https://drive.google.com/file/d/1ByL4DPFBcv0djfeZSdswMdDvt5TxTLLr/view\n신민주 선생님 드라이브 폴더: https://drive.google.com/drive/folders/1Gf251kvoUy2rAamnw-wwP29gNQzJd-hg\n① 저희 지도를 쓰실 때: 빨간 글씨와 표가 있던 자리에 이 지도를 넣고, 밑에 “▲ 우리나라 폐플라스틱의 수출국 변화 (출처: UN Comtrade, Natural Earth 자료를 바탕으로 재작성)”을 넣어 주세요. 이렇게 하시면 같은 자리의 ‘제작·구입 요청 정리하기’ 피드백도 함께 해결되어, 요청 사항 시트에 적거나 스케치를 올리지 않으셔도 됩니다.\n② 쓰지 않으실 때만: 어떤 지도가 필요한지 요청 사항 시트에 적고, 손이나 AI로 그린 스케치를 “00.요청사항” 폴더에 올린 뒤, 시트의 ‘본인 확인’을 눌러 주세요. 원고의 빨간 글씨는 그대로 두시면 됩니다.\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n00.요청사항 폴더: https://drive.google.com/drive/folders/1O6QPk_bhtpgi_DyCalqbOBFGUV7Dghhz",
+    "why": "두 해를 견주어 화살표가 왜 달라졌는지 묻는 질문이 좋습니다. 질문이 모두 지도의 화살표를 보고 답하는 내용이라, 표만으로는 학생이 답을 찾기 어렵습니다. 새 지도는 2016년과 2024년을 나란히 놓고 화살표 굵기로 수출량을 나타내, 중국으로 가던 큰 화살표가 사라진 것이 한눈에 보입니다. 숫자는 UN Comtrade에서 다시 확인했고 선생님의 표와 모두 같습니다.",
+    "state": "",
+    "memo": "",
+    "no": "5-15",
+    "code": "C-3",
     "added": "2026-12-26"
    }
   ]
@@ -9638,8 +9651,8 @@
     "rule": "제작·구입 요청",
     "where": "첫 쪽 사진 2장",
     "now": "블로그 주소, 사진 판매 사이트 주소",
-    "fix": "구입할 사진의 링크와 사진 번호를 요청 사항 시트의 ‘출처·링크’ 칸에 반드시 적어 주세요.\n[[사진 링크를 찾았습니다! 블로그에서 가져오신 첫 번째 사진 대신 쓸 수 있는 비슷한 사진이 게티이미지에 있습니다. 하늘에서 내려다본 “에그모르트의 분홍 염전과 흙길 사진”(https://www.gettyimages.com/detail/photo/top-down-aerial-view-of-a-pink-salt-lake-where-royalty-free-image/2288120317)입니다. 구도는 비슷하지만 물빛이 더 붉고 자동차는 없습니다. 두 번째 사진은 이미 판매 사이트의 사진이라 지금 “아이스톡 링크”(https://www.istockphoto.com/kr/%EC%82%AC%EC%A7%84/%EC%95%84%EC%9D%B4%EA%B2%8C%EC%8A%A4-%EB%AA%A8%EB%A5%B4%ED%85%8C%EC%8A%A4-%EC%86%8C%EA%B8%88-%EC%8A%B5%EC%A7%80%EC%99%80-%ED%94%8C%EB%9E%AB-%EC%B9%B4%EB%A7%88%EB%A5%B4%EA%B7%B8-%ED%94%84%EB%9E%91%EC%8A%A4-gm1158488197-316473302)를 그대로 적으시면 됩니다. 확인해 보시고 적절하다면 요청 사항 시트에 반드시 적어 주세요.]]\n다른 사진이 더 좋으시면 게티이미지, 셔터스톡(https://www.shutterstock.com/ko/), 어도비 스톡(https://stock.adobe.com/kr/) 같은 판매 사이트에서 찾아 링크를 꼭 적어 주세요.\n요청 내용에는 “하늘에서 본 에그모르트 분홍 염전 사진 구입”처럼 어떤 사진이 필요한지 정확히 적어 주세요. 원고의 두 사진 밑에는 주소 대신 각각 “▲ 하늘에서 본 에그모르트의 분홍 염전 (출처: OO)”처럼 제목과 출처를 넣어 주세요. 원고에는 요청 글씨를 따로 적지 않으셔도 됩니다.\n구입하지 않고 위키미디어 공용(https://commons.wikimedia.org)처럼 무료로 공개된 사진으로 바꾸셔도 됩니다. 이때는 이용 조건을 확인하고, 사진 밑에 “(출처: 위키미디어 공용, 찍은 사람, 라이선스 이름)”처럼 적어 주세요.\n\n사진 링크를 찾았습니다!\n게티이미지 분홍 염전과 흙길 사진 (사진 번호 2288120317): https://www.gettyimages.com/detail/photo/top-down-aerial-view-of-a-pink-salt-lake-where-royalty-free-image/2288120317\n아이스톡 지금 쓰신 두 번째 사진 (사진 번호 1158488197): https://www.istockphoto.com/kr/%EC%82%AC%EC%A7%84/%EC%95%84%EC%9D%B4%EA%B2%8C%EC%8A%A4-%EB%AA%A8%EB%A5%B4%ED%85%8C%EC%8A%A4-%EC%86%8C%EA%B8%88-%EC%8A%B5%EC%A7%80%EC%99%80-%ED%94%8C%EB%9E%AB-%EC%B9%B4%EB%A7%88%EB%A5%B4%EA%B7%B8-%ED%94%84%EB%9E%91%EC%8A%A4-gm1158488197-316473302\n확인해 보시고 적절하다면 링크와 사진 번호를 요청 사항 시트에 반드시 적어 주세요. 다른 사이트에서 찾으셨다면 그 링크를 꼭 적어 주세요.",
-    "why": "작가의 사진과 판매용 사진은 허락을 받거나 사야 실을 수 있습니다. 구입할 사진과 주소가 요청 사항 시트에 있어야 출판사가 준비할 수 있습니다.",
+    "fix": "iStock 사진은 구매해야 책에 쓸 수 있어서, 무료로 쓸 수 있는 사진을 추천합니다. 블로그에서 가져오신 첫 번째 사진도 찍은 작가의 허락이 필요해, 두 장 모두 대신할 무료 사진을 찾았습니다.\n① 무료 사진을 쓰실 때: 아래 상자의 두 사진으로 바꾸고, 주소와 작가 이름 대신 상자에 적힌 제목과 출처를 그대로 넣어 주세요. 요청 사항 시트에는 적지 않으셔도 됩니다.\n새 사진에는 자동차가 없으니, [설명] 첫 문단의 “도로도, 그 위를 달리는 자동차도 아니라”는 “길도, 그 옆을 흐르는 물길도 아니라”로 고쳐 주세요. 질문과 답변은 그대로 쓰셔도 됩니다.\n② 지금 사진을 구입해서 쓰실 때만: 요청 사항 시트의 ‘출처·링크’ 칸에 사진 링크와 번호를 꼭 적어 주세요. 두 번째 사진은 iStock 사진 번호 1158488197입니다. 첫 번째 사진과 비슷한 사진은 게티이미지에 있습니다(사진 번호 2288120317).\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n게티이미지 분홍 염전과 흙길 사진: https://www.gettyimages.com/detail/photo/top-down-aerial-view-of-a-pink-salt-lake-where-royalty-free-image/2288120317\n\n무료로 쓸 수 있는 사진을 찾았습니다!\n사진 바로 아래의 제목과 출처를 그대로 복사해 넣어 주세요.\n첫 번째 사진 대신, 하늘에서 본 분홍 염전과 길, 물길: https://commons.wikimedia.org/wiki/File:Lac_rose_d%27Aigues-Mortes.jpg\n첫 번째 사진의 제목과 출처: ▲ 하늘에서 본 에그모르트의 분홍 염전 (출처: 위키미디어 공용, Nathan.cima, CC BY-SA 4.0)\n두 번째 사진 대신, 여러 칸으로 나뉜 분홍 염전: https://commons.wikimedia.org/wiki/File:Gaining_salt_by_evaporating_sea_water,_Camargue,_Southern_France_%289655824795%29.jpg\n두 번째 사진의 제목과 출처: ▲ 여러 칸으로 나뉜 프랑스 카마르그의 분홍 염전 (출처: 위키미디어 공용, Jeroen Komen, CC BY-SA 2.0)",
+    "why": "분홍빛 물과 길이 나란히 놓인 사진이 글의 첫인상을 강하게 만들어 줍니다. 다만 작가의 사진과 판매용 사진은 허락을 받거나 사야 책에 실을 수 있습니다. 무료 사진은 찍은 사람과 이용 조건을 적으면 비용 없이 쓸 수 있습니다. 첫 번째 사진은 실제 에그모르트의 염전이고, 두 번째 사진은 에그모르트가 있는 카마르그 지역의 염전입니다. 바닷물을 “여러 칸으로 나누어 가두고”라는 설명도 두 번째 사진에서 바로 확인할 수 있습니다.",
     "state": "",
     "memo": "",
     "no": "4-4",
@@ -11708,6 +11721,19 @@
     "no": "3-22",
     "code": "E-3",
     "added": "2026-12-24"
+   },
+   {
+    "kind": "필수",
+    "rule": "제작·구입 요청",
+    "where": "[해양성 기후 vs 대륙성 기후] 박스의 그래프",
+    "now": "런던과 서울의 기후 그래프와 “***더 적절한 그림으로 제작 필요”",
+    "fix": "암스테르담과 서울의 기후를 견주는 그래프를 이렇게 만들어 봤는데 어떠세요?\n암스테르담과 서울의 기온과 강수량: https://drive.google.com/file/d/115tuwYYBLJIc2ZCt388gX2EQ8m2KiRbA/view\n이진형 선생님 드라이브 폴더: https://drive.google.com/drive/folders/11LFyMJUyG6yKQSWpp-8VSjxdQHww_HwT\n① 저희 그래프를 쓰실 때: 지금 그래프를 이 그래프로 바꾸고, 밑에 “▲ 암스테르담과 서울의 월별 기온과 강수량 (출처: 네덜란드 왕립기상연구소, 기상청의 1991~2020년 평년값을 바탕으로 재작성)”을 넣어 주세요. 이렇게 하시면 같은 자리의 ‘제작·구입 요청 정리하기’ 피드백도 함께 해결되어, 요청 사항 시트에 적거나 스케치를 올리지 않으셔도 됩니다.\n② 쓰지 않으실 때만: 어떤 그래프가 필요한지 요청 사항 시트에 적고, 손이나 AI로 그린 스케치를 “00.요청사항” 폴더에 올린 뒤, 시트의 ‘본인 확인’을 눌러 주세요. 원고의 빨간색 요청 글씨는 그대로 두시면 됩니다.\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n00.요청사항 폴더: https://drive.google.com/drive/folders/1O6QPk_bhtpgi_DyCalqbOBFGUV7Dghhz",
+    "why": "해양성 기후와 대륙성 기후를 두 도시로 견주어 보여 주신 점이 좋습니다. 이 글의 주인공은 암스테르담인데 지금 그래프에는 런던이 나와, 글과 그림이 바로 이어지지 않습니다. 새 그래프는 두 도시를 같은 눈금으로 그려, 암스테르담에 비가 일 년 내내 고르게 내린다는 것이 한눈에 보입니다. 숫자는 가장 최근의 평년값(1991~2020년)입니다.",
+    "state": "",
+    "memo": "",
+    "no": "3-23",
+    "code": "C-3",
+    "added": "2026-12-26"
    }
   ]
  },
@@ -11850,7 +11876,7 @@
     "rule": "출처 표기",
     "where": "인도네시아의 종교 박스 지도와 그래프",
     "now": "“(출처: https://namu.wiki/w/”, “(출처: https://ko.wikipedia.org/wiki/”",
-    "fix": "저희가 만들어 드린 지도와 그래프를 쓰시면 ‘새로 그린 그림 살펴보고 넣기’ 피드백에 적힌 출처로 바꾸시면 되고, 따로 찾지 않으셔도 됩니다. 지금 그림을 그대로 쓰신다면, 나무위키나 위키백과에서 그림을 누르면 나오는 파일 정보에 만든 사람이나 출처가 적혀 있을 수 있으니 확인해 주세요. 지도와 통계를 처음 만든 기관을 찾으면 “(출처: 기관 이름, \"자료 제목\", 연도)”로 적어 주세요.",
+    "fix": "저희가 만들어 드린 지도와 그래프를 쓰시면 인도네시아의 종교 박스에 있는 ‘새로 그린 그림 살펴보고 넣기’ 피드백에 적힌 출처로 바꾸시면 되고, 따로 찾지 않으셔도 됩니다. 지금 그림을 그대로 쓰신다면, 나무위키나 위키백과에서 그림을 누르면 나오는 파일 정보에 만든 사람이나 출처가 적혀 있을 수 있으니 확인해 주세요. 지도와 통계를 처음 만든 기관을 찾으면 “(출처: 기관 이름, \"자료 제목\", 연도)”로 적어 주세요.",
     "why": "나무위키와 위키백과는 누구나 고칠 수 있어 숫자가 맞는지 확인하기 어렵습니다. 종교별 인구 비율은 해마다 달라지므로 만든 기관과 연도를 적기로 했습니다.",
     "state": "",
     "memo": "",
@@ -11999,6 +12025,19 @@
     "memo": "",
     "no": "4-24",
     "code": "E-1",
+    "added": "2026-12-26"
+   },
+   {
+    "kind": "필수",
+    "rule": "제작·구입 요청",
+    "where": "첫 쪽 지도 2개",
+    "now": "“인도네시아에서 발리가 표시된 지도”, “발리에서 우붓(1, 2), 렘봉안(3)이 표시된 지도”",
+    "fix": "적어 주신 내용대로 지도 두 장을 이렇게 만들어 봤는데 어떠세요?\n인도네시아 속 발리: https://drive.google.com/file/d/1FD3cX2QsknWfLywbtw5Z7EYlcbK2_Gua/view\n발리 안의 우붓과 렘봉안: https://drive.google.com/file/d/11HkK5cyYEisDAYy17OzBW7MOUHRMuFJ3/view\n이진형 선생님 드라이브 폴더: https://drive.google.com/drive/folders/11LFyMJUyG6yKQSWpp-8VSjxdQHww_HwT\n① 저희 지도를 쓰실 때: 빨간 글씨 두 줄이 있던 자리에 지도를 한 장씩 넣어 주세요. 첫째 지도 밑에는 “▲ 인도네시아 속 발리의 위치 (출처: Natural Earth 자료를 바탕으로 재작성)”를, 둘째 지도 밑에는 “▲ 발리 안의 우붓과 렘봉안 (출처: Overture Maps, 오픈스트리트맵 자료를 바탕으로 재작성)”을 넣어 주세요. 이렇게 하시면 같은 자리의 ‘제작·구입 요청 정리하기’ 피드백도 함께 해결되어, 요청 사항 시트에 적거나 스케치를 올리지 않으셔도 됩니다. 사진 번호가 (1), (2), (3)에서 바뀌면 알려 주세요. 지도의 번호도 맞추어 드리겠습니다.\n② 쓰지 않으실 때만: 어떤 지도가 필요한지 지도마다 요청 사항 시트에 적고, 손이나 AI로 그린 스케치를 “00.요청사항” 폴더에 올린 뒤, 시트의 ‘본인 확인’을 눌러 주세요.\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n00.요청사항 폴더: https://drive.google.com/drive/folders/1O6QPk_bhtpgi_DyCalqbOBFGUV7Dghhz",
+    "why": "사진을 찍은 곳을 지도에서 찾아보게 하신 생각이 좋습니다. 지금은 제목만 있어 우붓과 렘봉안이 어디인지 알 수 없습니다. 첫째 지도는 넓은 인도네시아에서 발리가 얼마나 작은 섬인지 보여 주어 “작고 외진 섬”이라는 본문과 이어지고, 둘째 지도는 사진 번호를 그대로 적어 사진과 바로 짝지을 수 있습니다.",
+    "state": "",
+    "memo": "",
+    "no": "4-25",
+    "code": "C-3",
     "added": "2026-12-26"
    }
   ]
@@ -19612,6 +19651,19 @@
     "no": "3-20",
     "code": "E-3",
     "added": "2026-12-24"
+   },
+   {
+    "kind": "필수",
+    "rule": "제작·구입 요청",
+    "where": "첫 쪽 그래프",
+    "now": "SBS뉴스 그래프 “YOUTUBE 1,006 g”",
+    "fix": "뉴스 그래프 대신 쓰실 그래프를 이렇게 만들어 봤는데 어떠세요?\n온라인 서비스와 탄소의 양: https://drive.google.com/file/d/15OUzw4NiKDSUh4QQnxWRQzrgniwVL2Wz/view\n현병윤 선생님 드라이브 폴더: https://drive.google.com/drive/folders/1zcQ20zIuGfFty4uDpF-rxz887fBkBYan\n① 저희 그래프를 쓰실 때: 지금 그래프를 이 그래프로 바꾸고, 밑에 “▲ 온라인 서비스를 1시간 이용할 때 생기는 탄소의 양 (출처: SBS 뉴스, 2022년 8월 27일자, \"내가 보는 유튜브의 나비효과는?\" 자료를 바탕으로 재작성)”을 넣어 주세요. See 두 번째 답변도 “서비스를 1시간 이용할 때 생기는 탄소의 양을 g으로 나타낸 것입니다.”로 바꾸시면 그래프와 잘 맞습니다. 이렇게 하시면 그래프에 제목을 넣어 달라는 피드백과 ‘제작·구입 요청 정리하기’ 피드백도 함께 해결되어, 요청 사항 시트에 적거나 스케치를 올리지 않으셔도 됩니다.\n② 쓰지 않으실 때만: 어떤 그래프가 필요한지 요청 사항 시트에 적고, 손이나 AI로 그린 스케치를 “00.요청사항” 폴더에 올린 뒤, 시트의 ‘본인 확인’을 눌러 주세요. 그래프 밑에는 “▲ 온라인 서비스를 이용할 때 생기는 탄소의 양 (출처: OO)”처럼 제목과 출처도 넣어 주세요.\n요청 사항 시트: https://docs.google.com/spreadsheets/d/1DqaC59SgGs5FztY-NPCJsQq__523qwBFoo90NGpjYdE/edit\n00.요청사항 폴더: https://drive.google.com/drive/folders/1O6QPk_bhtpgi_DyCalqbOBFGUV7Dghhz",
+    "why": "영상과 SNS의 차이가 막대로 바로 보여 질문과 잘 맞는 자료입니다. 다만 언론사가 디자인한 그림을 그대로 싣는 데에는 허락이 필요할 수 있습니다. 새 그래프는 숫자를 그대로 두고 서비스 이름을 우리말로 바꾸었습니다. 기사에서 1시간 이용할 때의 양이라는 것을 확인해 그래프에도 적었으니, 학생이 많고 적음을 판단하기 쉽습니다.",
+    "state": "",
+    "memo": "",
+    "no": "3-21",
+    "code": "C-3",
+    "added": "2026-12-26"
    }
   ]
  },
