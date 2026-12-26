@@ -126,7 +126,7 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 .sheet figure{margin:18px auto;max-width:100%}.sheet img{display:block;width:100%;height:auto}
 .sheet figcaption{font-size:0.969rem;line-height:1.6;margin-top:8px;text-align:center}.sheet figcaption p{margin:0}
 .box{border:1.5px solid var(--ink);padding:16px 20px 6px;margin:22px 0}.box .box{margin:12px 0}
-.tbl>div{overflow-x:auto}.sheet table{border-collapse:collapse;width:100%;line-height:1.65}.sheet td{border:1px solid var(--ink);padding:9px 11px;vertical-align:middle}
+.tbl>div{overflow-x:auto}.sheet table{border-collapse:collapse;width:100%;line-height:1.65}.sheet td{border:1px solid var(--ink);padding:9px 11px;vertical-align:middle}.sheet table.wide{overflow-wrap:break-word;font-size:.94rem;line-height:1.5}.sheet table.wide td{padding:7px 5px}
 .pg-q td,.pg-a td,.pg-qa td{vertical-align:top}.sheet td p{margin:0 0 .5em}.sheet td>:last-child{margin-bottom:0}.sheet td figure{margin:4px auto}
 [data-bg]{background:light-dark(var(--bgc),color-mix(in oklab,var(--bgc) 22%,var(--paper)))}
 .pg-body p,.pg-box p{text-align:justify;word-break:normal}.pg-body td p,.pg-box td p,.sheet figcaption p{text-align:inherit;word-break:keep-all}
