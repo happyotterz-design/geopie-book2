@@ -496,7 +496,7 @@ function pair(now, fix, whole) {
 const turn = x => x.round || 1;
 const lastTurn = f => Math.max(1, ...f.items.map(turn));
 /* 피드백 속 “이름”(주소)와 “이름” 주소, 한 줄에 쓴 '이름: 주소'는 이름에 새 창 링크를 걸고 긴 주소는 숨깁니다. */
-const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/(위키미디어 공용|셔터스톡|어도비 스톡|게티이미지뱅크|게티이미지|알라미)\((https:\/\/[^\s<>"()]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|<br>)(\[\[)?([^<:“\[]{2,40}): (https:\/\/[^\s<>"()\]]+)/g, (all, br, pink = '', name, url) => `${br}${pink}<a href="${url}" target="_blank" rel="noopener">${name} 보기</a>`);
+const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\)?/g, '“<a href="$2" target="_blank" rel="noopener">$1</a>”').replace(/(위키미디어 공용|셔터스톡|어도비 스톡|게티이미지뱅크|게티이미지|알라미)\((https:\/\/[^\s<>"()]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|<br>)(\[\[)?([^<\n]{2,}?): (https:\/\/[^\s<>"()\]]+)/g, (all, br, pink = '', name, url) => `${br}${pink}<a href="${url}" target="_blank" rel="noopener">${name} 보기</a>`);
 /* [[이렇게 감싼 말]]과 '★ '로 시작하는 줄은 분홍 글씨로 보입니다. 여러 줄을 감싸도 됩니다. */
 const pinkText = h => h.replace(/(^|<br>)(★ (?:(?!<br>).)+)/g, '$1<b class="pinktext">$2</b>').replace(/\[\[([\s\S]+?)\]\]/g, '<b class="pinktext">$1</b>');
 /* 저희가 새로 그린 그림(data/drawn.json, 드라이브 파일 번호로 찾음)의 링크 줄은 그림을 보여 주는 분홍 박스로 바꿉니다. */
