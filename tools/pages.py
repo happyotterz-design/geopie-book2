@@ -11,6 +11,7 @@ from PIL import Image
 import hwp
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+BLUR = json.loads((ROOT / "data/site.json").read_text(encoding="utf-8")).get("blur", [])  # 얼굴이나 계좌 번호를 가린 사진
 MARK = [("qa", r"질문(과|및)예시답변"), ("q", r"질문"), ("a", r"(예시)?답[변안](-미완성)?"), ("body", r"설명|본문"),
         ("tail", r"색인용?용어(설명)?|위치|지도표기대상지역|다루(는|고있는)지역.*|참고자료|보조자료|자료출처|출처:")]
 text = lambda b: "".join(t[0] for t in b.get("p", [])).strip()
@@ -91,7 +92,10 @@ class Maker:
             name = b["img"] + ("-%d" % (n + 1) if n else "") + ".webp"
             s.dst.mkdir(parents=True, exist_ok=True)
             cut = max(box[0], box[1], W - box[2], H - box[3]) > 3
-            if cut or turn:
+            if "%s/%s" % (s.dst.name, name) in BLUR and (s.dst / name).exists():
+                im = Image.open(s.dst / name)
+                print("가린 사진을 그대로 두었습니다. 새 사진이 올라온 것이면 다시 가려서 바꿔 주세요:", s.dst.name, name)
+            elif cut or turn:
                 im = im.crop(box).rotate(-90 * turn, expand=True); im.save(s.dst / name, quality=84, method=6)
             else:
                 shutil.copyfile(f, s.dst / name)
