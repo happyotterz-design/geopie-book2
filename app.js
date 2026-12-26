@@ -509,8 +509,17 @@ function shot(url, name) {
   const [, id, wiki] = url.match(PIC) || [], d = DRAWN[id], u = d && `img/drawn/${esc(d.img)}`;
   if (!id && !wiki) return '';
   const far = wiki ? `https://commons.wikimedia.org/wiki/Special:FilePath/${wiki}?width=960` : `https://drive.google.com/thumbnail?id=${id}&amp;sz=w1200`;
-  return outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">` : `<img src="${far}" alt="${name} 크게 보기" loading="lazy" onerror="this.parentNode.remove()">`);
+  return outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy" data-far="${far}">` : `<img src="${far}" alt="${name} 크게 보기" loading="lazy" data-far="${far}">`);
 }
+/* 사이트를 막 바꾸어 올린 때에는 글이 먼저 오고 그림이 1~2분 늦을 수 있습니다. 못 불러온 그림은 잠시 뒤 주소를 바꾸어 두 번 더 불러오고,
+   그래도 안 되면 드라이브 미리보기로 바꿉니다. 그것도 안 되면 빈칸을 없애고 링크만 남깁니다. */
+document.addEventListener('error', e => {
+  const i = e.target; if (i.tagName !== 'IMG') return;
+  const own = i.dataset.own || (/^img\//.test(i.getAttribute('src')) ? i.dataset.own = i.getAttribute('src') : ''), far = i.dataset.far, n = i.dataset.n = +(i.dataset.n || 0) + 1;
+  if (own && n < 3) setTimeout(() => { i.src = `${own}?r=${Date.now()}`; }, n * 3000);
+  else if (own && far && n === 3) { i.src = far.replace(/&amp;/g, '&'); }
+  else if (far) i.closest('a')?.remove();
+}, true);
 /* 글 가운데 한 줄로 적은 위키미디어 공용 사진 링크 위에도 사진을 넣습니다. */
 const wikiPic = h => h.replace(/<a href="(https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+)"[^>]*>([^<]*?) 보기<\/a>/g, (a, u, t) => `<span class="shot">${shot(u, t)}${a}</span>`);
 const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
