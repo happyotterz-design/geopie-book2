@@ -64,5 +64,7 @@
 "1ASS7ZfTDjjXS_AIt6vH3jALzGlinFpF6": {"img": "us-grain-belt.webp", "size": [1500, 1062], "name": "미국의 곡물 벨트 지도", "was": "p58/BIN0004.webp"},
 "1lp-0SlXwhyqndArzdYCRIzZSwPeBJLzM": {"img": "world-wheat-corn.webp", "size": [1500, 748], "name": "세계의 밀과 옥수수 재배 지역 지도", "was": "p58/BIN0006.webp"},
 "1hG6rrE9og7oUamRkNnbAhhQGOzPncpO0": {"img": "hongkong-terrain.webp", "size": [1500, 1384], "name": "홍콩섬의 지형 지도", "was": "p114/BIN0006.webp"},
-"1BN3u-J0ddWGkRl8lrg-V4jGL0Koa8NhN": {"img": "invasive-trees.webp", "size": [1500, 580], "name": "외래종 나무 분포 지도", "was": "p32/BIN0002.webp"}
+"1BN3u-J0ddWGkRl8lrg-V4jGL0Koa8NhN": {"img": "invasive-trees.webp", "size": [1500, 580], "name": "외래종 나무 분포 지도", "was": "p32/BIN0002.webp"},
+"13xxkVkbIVZekmKD3FiPyxgpXOPs4y-Eu": {"img": "korea-four-ends.webp", "size": [1500, 1819], "name": "우리나라 영토의 네 끝 지도", "was": "p86/BIN0005.webp"},
+"1H23iPFoY8wWd2_FkZ48Zo2ozzzAZK6yW": {"img": "world-climate.webp", "size": [1500, 738], "name": "세계의 기후 구분 지도", "was": "p25/BIN0001.webp"}
 }
