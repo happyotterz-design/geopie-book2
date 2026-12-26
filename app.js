@@ -150,7 +150,7 @@ const WHY = {wrong: '비밀번호가 맞지 않습니다.', wait: '비밀번호�
 /* 재수정 요청을 한꺼번에: 남은 피드백이 있는 원고만 대상입니다. 누르면 어느 원고인지 먼저 보여 주고, 한 번 더 눌러야 저장합니다. */
 let redoAsk = '', redoSoft = true, redoRun = '';
 const redoable = l => l.filter(m => rest(m).length), softOnly = m => rest(m).every(x => x.kind === '권장');
-const redoPick = l => redoAsk === 'close' ? l.filter(asked2) : redoable(l).filter(m => !asked2(m) && (redoSoft || !softOnly(m)));
+const redoPick = l => redoAsk === 'close' ? l.filter(redo) : redoable(l).filter(m => !asked2(m) && (redoSoft || !softOnly(m)));
 function allRedo(l) {
   const can = redoable(l), on = can.filter(asked2).length, full = can.length && on === can.length, go = redoPick(l), soft = redoable(l).filter(m => !asked2(m) && softOnly(m)).length;
   return `<div class="allredo tg"><button type="button" role="switch" aria-checked="${!!full}" aria-label="재수정 요청 전체 공개" data-redoall="ask"><i></i>재수정 요청 전체 공개</button> <span>남은 피드백이 있는 원고 ${can.length}편 가운데 ${on}편 공개 중</span>
@@ -158,22 +158,25 @@ function allRedo(l) {
   ${redoAsk === 'open' && soft ? `<p><label><input type="checkbox" data-redosoft${redoSoft ? ' checked' : ''}> 권장만 남은 원고 ${soft}편도 함께 공개하기</label></p>` : ''}
   <p>${redoAsk === 'open' ? '공개하면 바로 메인과 그 선생님 화면에 나옵니다.' : '끄면 메인과 그 선생님 화면에서 바로 사라집니다.'}</p><div class="picks">${go.length ? `<button type="button" class="btn yes" data-redoall="go">${go.length}편 ${redoAsk === 'open' ? '공개하기' : '끄기'}</button>` : ''}<button type="button" class="btn" data-redoall="no">취소</button></div></div>` : ''}<p role="status">${redoRun}</p></div>`;
 }
+/* 메인의 '수정 완료한 원고' 칸을 보일지는 방장이 정합니다. 저장 프로그램을 바꾸지 않으려고, 원고 번호로 쓰지 않는 p999를 재수정 요청처럼 켜고 끕니다. */
+const DONE_ID = 'p999', showDone = () => !!REDO?.[DONE_ID]?.length;
+const doneSwitch = () => `<div class="allredo tg"><button type="button" role="switch" aria-checked="${showDone()}" data-donebox><i></i>메인에 ‘수정 완료한 원고’ 보이기</button> <span role="status">지금 ${items.filter(m => stage(m) === 'done').length}편, ${showDone() ? '보이는 중' : '숨김'}</span></div>`;
 const leadList = () => items.filter(m => revs(m).length).sort((a, b) => upAt(b).at(-1).localeCompare(upAt(a).at(-1)) || people.indexOf(a.author) - people.indexOf(b.author) || a.num - b.num);
 const setRedo = (m, on) => ask({act: on ? 'open' : 'close', id: m.id, n: revs(m).length, who: `${m.author} ${m.num}`, pw: leadPw});
 function leadView() {
   if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="off" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
   const l = leadList();
   const ups = l.reduce((s, m) => s + revs(m).length, 0), names = new Set(l.map(m => m.author)).size;
-  const line = m => { const q = asked2(m), f = FB[m.id]?.items || [], left = rest(m).length;
+  const line = m => { const q = redo(m), f = FB[m.id]?.items || [], left = rest(m).length;
     return `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}번</a><span class="soft small">${esc(m.title)}</span></th>
     <td><ul>${upAt(m).map((d, i) => `<li><b>${i + 1}차</b> ${when(d)}</li>`).reverse().join('')}</ul></td>
     <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${stageText(m)}</td>
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}${(n => n ? `<a class="todo" href="#lead-pick" data-todo="${esc(tag(m))}">새 후보 ${n}개 고르기</a>` : '')(pend(tag(m)).length)}</td>
-    <td class="tg"><button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? `${clock(q.at)}${left ? '' : '<br>남은 피드백이 없어서 아직 메인에 나오지 않습니다. 고칠 내용이 올라오면 저절로 나옵니다.'}` : ''}</span></td></tr>`; };
+    <td class="tg">${left ? `<button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? clock(q.at) : ''}</span>` : '<span class="soft">남은 피드백이 없어 요청할 것이 없습니다.</span>'}</td></tr>`; };
   return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 새로 올린 것부터 나옵니다.</p>
   ${pend().length ? `<p>새 수정본에서 새로 보인 피드백 가운데 아직 정하지 않은 후보가 <strong>${pend().length}개</strong> 있습니다. 표의 ‘새 후보 고르기’를 누르면 넣을지 뺄지 정할 수 있습니다.</p>` : ''}
-  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있습니다. 끄면 사라지고, 다음 수정본이 올라오면 저절로 내려갑니다.</p>
-  ${l.length ? allRedo(l) : ''}
+  <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있습니다. 끄면 사라지고, 다음 수정본이 올라오거나 남은 피드백이 0개가 되면 저절로 내려갑니다.</p>
+  ${l.length ? allRedo(l) : ''}${doneSwitch()}
   ${l.length ? `<div class="board lead"><table><thead><tr><th scope="col">원고</th><th scope="col">수정본 올린 시간</th><th scope="col">상태</th><th scope="col">남은 피드백</th><th scope="col">재수정 요청 공개</th></tr></thead><tbody>${l.map(line).join('')}</tbody></table></div>` : '<p class="soft">아직 올라온 수정본이 없습니다.</p>'}</section>`;
 }
 /* 권장 후보 고르기(#lead-pick): 피드백으로 넣을지 아직 정하지 않은 후보를 하나씩 보고 정합니다.
@@ -291,6 +294,12 @@ view.addEventListener('click', async e => {
   if (res?.ok) { setStore(res); await redraw(); view.querySelector(`[data-redo="${m.id}"]`)?.focus({preventScroll: true}); return; }
   if (res?.why === 'wrong') { setPw(''); return redraw(); }
   b.disabled = false; say.innerHTML = `${WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'}<br>${was}`; });
+view.addEventListener('click', async e => {
+  const b = e.target.closest('[data-donebox]'); if (!b) return; const say = b.nextElementSibling; b.disabled = true; say.textContent = '저장하는 중입니다.';
+  const res = await ask({act: showDone() ? 'close' : 'open', id: DONE_ID, n: 1, who: '메인의 수정 완료 칸', pw: leadPw});
+  if (res?.ok) { setStore(res); await redraw(); view.querySelector('[data-donebox]')?.focus({preventScroll: true}); return; }
+  if (res?.why === 'wrong') { setPw(''); return redraw(); }
+  b.disabled = false; say.textContent = WHY[res?.why] || '저장하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.'; });
 view.addEventListener('change', e => { if ('redosoft' in e.target.dataset) { redoSoft = e.target.checked; redraw(); } });
 view.addEventListener('click', async e => {
   const b = e.target.closest('[data-redoall]'); if (!b) return; const l = leadList(), act = b.dataset.redoall;
@@ -338,6 +347,11 @@ function redoList() {
   const l = items.filter(redo).sort((a, b) => redo(b).at.localeCompare(redo(a).at));
   return l.length ? rollList(l.map(m => whoLine(m, counts(m), redo(m).at)), '재수정 요청 목록') : '<p class="soft">지금은 없습니다. 요청하면 이름과 요청한 시간이 나옵니다.</p>';
 }
+/* 필수, 확인, 권장이 모두 0개인 원고. 시간은 마지막 수정본을 올린 때입니다. */
+function doneList() {
+  const at = m => upAt(m).at(-1) || '', l = items.filter(m => stage(m) === 'done').sort((a, b) => at(b).localeCompare(at(a)));
+  return l.length ? rollList(l.map(m => `<li><span><a href="#${person(m.author)}-${m.id}">${esc(m.author)} ${m.num}번</a></span>${at(m) ? `<time>${at(m).includes(' ') ? clock(at(m)) : day(at(m))}</time>` : ''}<p>${esc(m.title)}</p></li>`), '수정 완료한 원고 목록') : '<p class="soft">아직 없습니다. 필수, 확인, 권장이 모두 0개가 되면 나옵니다.</p>';
+}
 /* 수정본 하나가 한 줄입니다. */
 function upList() {
   const l = items.flatMap(m => upAt(m).map((at, i) => ({m, at, n: i + 1}))).sort((a, b) => b.at.localeCompare(a.at));
@@ -367,7 +381,8 @@ function home() {
   return `<div class="hero"><section class="wrap"><div class="notice"><h1>공지사항</h1>${noticeHtml()}<p class="torules"><a href="#rules">반드시 지켜야 할 공통 규칙 보기</a></p></div>
   ${SITE.on ? `<p class="drive"><a class="btn up" href="${esc(SITE.drive)}" target="_blank" rel="noopener">수정 원고 업로드 <small>구글 드라이브</small></a> ${esc(SITE.note)}</p>` : ''}
   <div class="whos"><section><h2>재수정 요청</h2><p>한 번 더 고쳐 주실 원고입니다. 이름을 누르면 고칠 내용이 나옵니다.</p>${redoList()}</section>
-  <section><h2>수정본 올린 사람</h2><p>수정본을 올린 시간입니다. 새로 올린 것부터 나옵니다.</p>${upList()}</section></div>
+  <section><h2>수정본 올린 사람</h2><p>수정본을 올린 시간입니다. 새로 올린 것부터 나옵니다.</p>${upList()}</section>
+  ${showDone() ? `<section><h2>수정 완료한 원고</h2><p>필수, 확인, 권장이 모두 0개가 된 원고입니다. 마지막 수정본을 올린 시간과 함께 나옵니다.</p>${doneList()}</section>` : ''}</div>
   <p class="toboard"><button type="button" class="btn" onclick="document.querySelector('.board').scrollIntoView()">선생님별 전체 수정 현황 보기</button></p>
   <div class="guide"><h2>원고실 사용법</h2><p><strong>2026년 12월 30일(수)까지</strong> 내 원고가 모두 ‘수정 완료’가 되도록 부탁드립니다. 필수, 확인, 권장이 모두 0개가 되면 ‘수정 완료’입니다.</p><ol>${GUIDE().map(([t, d, b]) => `<li><h3>${t}</h3><p>${d}</p>${b || ''}</li>`).join('')}</ol>
   <h3>다른 탭</h3><ul><li><a href="#example">원고 예시</a> 공통 규칙을 모두 지킨 원고의 모습을 봅니다.</li><li><a href="#chapters">챕터별</a> 책에 실릴 순서대로 원고를 봅니다.</li><li><a href="#book1">e북</a> 책 모양으로 미리 봅니다.</li><li><a href="#how">질문 방법</a> 질문을 만드는 방법을 설명합니다.</li><li><a href="#boxes-all">본문 박스</a> 박스에서 다룬 용어를 모아 원고끼리 겹치는 박스를 찾습니다.</li><li><a href="#index-all">색인</a> 용어로 원고를 찾습니다.</li><li><a href="#map-world">지도</a> 지역으로 원고를 찾습니다.</li></ul></div>
