@@ -248,7 +248,7 @@ function savePick(c, v, memo) {
   });
 }
 /* 목록으로 보기: 여러 개를 골라 한꺼번에 정합니다. 이미 피드백으로 옮긴 것은 고를 수 없습니다. */
-const shots = t => { const l = [...t.matchAll(/([^\n]+?): (https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\S*)/g)]; return l.length ? `<div class="shots">${l.map(u => shot(u[3], u[2], esc(u[1]))).join('')}</div>` : ''; };
+const shots = t => { const l = [...t.matchAll(/([^\n]+?): (https:\/\/\S+)$/gm)].map(u => shot(u[2], esc(u[1]))).filter(Boolean); return l.length ? `<div class="shots">${l.join('')}</div>` : ''; };
 function pickRows(l) {
   const bar = `<div class="picks bulk"><label><input type="checkbox" data-every> 모두 고르기</label><button type="button" class="btn yes" data-bulk="넣기" disabled>고른 것 ${into(asOf(candTab))} 넣기</button><button type="button" class="btn" data-bulk="빼기" disabled>고른 것 빼기</button>${candShow ? '<button type="button" class="btn" data-bulk="" disabled>고른 것 되돌리기</button>' : ''}<span role="status" class="chosen"></span></div>`;
   return `${bar}<ul class="cands">${l.map(c => { const [a, b] = pair(c.now, c.fix, false);
@@ -501,20 +501,26 @@ const named = h => h.replace(/“([^“”]+)”(?:\(| )(https:\/\/[^\s<>"()]+)\
 const pinkText = h => h.replace(/(^|<br>)(★ (?:(?!<br>).)+)/g, '$1<b class="pinktext">$2</b>').replace(/\[\[([\s\S]+?)\]\]/g, '<b class="pinktext">$1</b>');
 /* 저희가 새로 그린 그림(data/drawn.json, 드라이브 파일 번호로 찾음)의 링크 줄은 그림을 보여 주는 분홍 박스로 바꿉니다. */
 let DRAWN = {};
-/* 드라이브 그림 한 장. 작은 사본(data/drawn.json)이 있으면 그것을, 아직 없으면 드라이브의 미리보기를 보여 줍니다. */
+/* 링크를 누르기 전에 보여 줄 그림 한 장. 드라이브 그림은 작은 사본(data/drawn.json)을, 아직 없으면 드라이브의 미리보기를 보여 줍니다.
+   무료로 쓸 수 있는 위키미디어 공용 사진은 그쪽에서 바로 불러옵니다. 판매 사이트의 사진은 보여 주지 않습니다. */
 const outLink = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
-function shot(id, url, name) {
-  const d = DRAWN[id], u = d && `img/drawn/${esc(d.img)}`;
-  return outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">` : `<img src="https://drive.google.com/thumbnail?id=${id}&amp;sz=w1200" alt="${name} 크게 보기" loading="lazy" onerror="this.parentNode.remove()">`);
+const PIC = /^https:\/\/(?:drive\.google\.com\/file\/d\/([\w-]+)|commons\.wikimedia\.org\/wiki\/File:([^\s"<>?#]+))/;
+function shot(url, name) {
+  const [, id, wiki] = url.match(PIC) || [], d = DRAWN[id], u = d && `img/drawn/${esc(d.img)}`;
+  if (!id && !wiki) return '';
+  const far = wiki ? `https://commons.wikimedia.org/wiki/Special:FilePath/${wiki}?width=960` : `https://drive.google.com/thumbnail?id=${id}&amp;sz=w1200`;
+  return outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy">` : `<img src="${far}" alt="${name} 크게 보기" loading="lazy" onerror="this.parentNode.remove()">`);
 }
+/* 글 가운데 한 줄로 적은 위키미디어 공용 사진 링크 위에도 사진을 넣습니다. */
+const wikiPic = h => h.replace(/<a href="(https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+)"[^>]*>([^<]*?) 보기<\/a>/g, (a, u, t) => `<span class="shot">${shot(u, t)}${a}</span>`);
 const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.com\/file\/[^"]*"[^>]*>[^<]*<\/a>(?:<br>|$))*)((?:[^<]+<br>)?<a href="https:\/\/drive\.google\.com\/drive\/folders\/[^"]*"[^>]*>[^<]*선생님 드라이브 폴더 보기<\/a>(?:<br>|$))?/g, (all, br, run, folder = '') => {
   const pics = [...run.matchAll(/<a href="(https:\/\/drive\.google\.com\/file\/d\/([\w-]+)[^"]*)"[^>]*>([^<]*?)(?: 보기)?<\/a>/g)];
   if (!run && !folder) return all;
-  return `<span class="drawn">${pics.length ? '<b>저희가 새로 그린 그림입니다.<br>누르면 크게 보입니다.</b>' : ''}${pics.map(l => `<span>${shot(l[2], l[1], l[3])}${outLink(l[1], l[3])}</span>`).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
-const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/), id = u?.[2].match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/)?.[1]; return `<p${id ? ' class="shot"' : ''}>${id ? shot(id, u[2], esc(u[1])) : ''}${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l).replace(/^\d\. [^:]+:/, '<strong>$&</strong>')}</p>`; }).join('')}</div>`; };
+  return `<span class="drawn">${pics.length ? '<b>저희가 새로 그린 그림입니다.<br>누르면 크게 보입니다.</b>' : ''}${pics.map(l => `<span>${shot(l[1], l[3])}${outLink(l[1], l[3])}</span>`).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
+const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/), pic = u && shot(u[2], esc(u[1])); return `<p${pic ? ' class="shot"' : ''}>${pic || ''}${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l).replace(/^\d\. [^:]+:/, '<strong>$&</strong>')}</p>`; }).join('')}</div>`; };
 const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
   a = br(a); b = br(b.replace(/만들어 봤는데 어떠세요\?/.test(x.fix) ? /^[^\n①]+?\?/ : /^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>')); // 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
-  return `<div class="ba${grave(x) || unify(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(drawnBox(named(b)))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${br(esc(x.why))}</p></details>` : ''}`; };
+  return `<div class="ba${grave(x) || unify(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(wikiPic(drawnBox(named(b))))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary><p>${br(esc(x.why))}</p></details>` : ''}`; };
 const keepBtn = (m, x) => !SITE.judge || fixed(x) ? '' : must0(x) ? `<p class="keep must">${grave(x) ? '핵심 내용이 잘못되어 꼭 다시 써야 하는 부분입니다. 고쳐 주세요.' : unify(x) ? '책 전체의 통일성을 위해 꼭 넣어야 하는 부분입니다.' : redraw0(x) ? (/쓰지 않으실 때/.test(x.must) ? '저희가 만든 그림을 넣으시거나, 쓰지 않으시면 위의 ‘반드시 해야 할 일’을 모두 해 주세요.' : '그림을 새로 그려야 하면 위의 ‘반드시 해야 할 일’을 모두 해 주세요.') : '본문 첫 줄을 질문으로 시작하는 것은 모든 원고가 꼭 지켜야 하는 규칙입니다. 고쳐 주세요.'}</p>` : `<p class="keep"><button type="button" class="btn" data-keep="${esc(x.key)}">${kept(x) ? '다시 고칠 내용으로 되돌리기' : '확인했어요, 안 고쳐도 돼요'}</button> <span role="status"></span></p>`;
 /* 피드백은 한 줄에 하나씩: 할 일과 위치만 보이고, 누르면 지금과 이렇게, 이유, 단추가 펼쳐집니다. 규칙 번호는 흐리게 끝에 둡니다. */
 function fixes(m) {
