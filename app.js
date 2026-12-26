@@ -524,7 +524,10 @@ function shot(url, name) {
   const [, id, wiki] = url.match(PIC) || [], d = DRAWN[id], u = d && `img/drawn/${esc(d.img)}`;
   if (!id && !wiki) return '';
   const far = wiki ? `https://commons.wikimedia.org/wiki/Special:FilePath/${wiki}?width=960` : `https://drive.google.com/thumbnail?id=${id}&amp;sz=w1200`;
-  return outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy" data-far="${far}">` : `<img src="${far}" alt="${name} 크게 보기" loading="lazy" data-far="${far}">`);
+  const pic = outLink(u || url, d ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy" data-far="${far}">` : `<img src="${far}" alt="${name} 크게 보기" loading="lazy" data-far="${far}">`);
+  /* 방장이 후보를 고를 때만, 원래 그림(drawn.json의 was: 'p107/BIN0002.webp')을 새 그림 바로 위에 붙여 견주게 합니다. */
+  const was = location.hash === '#lead-pick' && d?.was ? [d.was].flat() : []; if (!was.length) return pic;
+  return `<span class="cmp"><b>원래 그림</b>${was.map(w => outLink(`img/${w}`, `<img src="img/${esc(w)}" alt="원래 그림 크게 보기">`)).join('')}<b class="to">새로 그린 그림</b>${pic}</span>`;
 }
 /* 사이트를 막 바꾸어 올린 때에는 글이 먼저 오고 그림이 1~2분 늦을 수 있습니다. 못 불러온 그림은 잠시 뒤 주소를 바꾸어 두 번 더 불러오고,
    그래도 안 되면 드라이브 미리보기로 바꿉니다. 그것도 안 되면 빈칸을 없애고 링크만 남깁니다. */
