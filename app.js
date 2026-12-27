@@ -1031,7 +1031,7 @@ function bookView(b, p) {
 /* 색인 보기: #index-1, #index-2, #index-all(번호 앞에 권을 붙입니다) */
 function indexView(b) {
   const n = items.filter(m => (!b || m.book === b) && !m.terms.length).length, name = b ? '책 ' + b : '전체';
-  return `<section class="wrap"><h1>${name} 색인</h1><div class="tabs">${[0, 1, 2].map(k => `<a href="#index-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? '책 ' + k : '전체'}</a>`).join('')}</div><p>${b ? `책 ${b}에 실리는 원고의 낱말만 모았습니다.` : '두 책의 낱말을 함께 모았습니다. 낱말 옆에 몇 권인지 나옵니다.'} 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b ? name + ' ' : ''}원고는 ${n}편입니다.</p>
+  return `<section class="wrap"><h1>${name} 색인</h1><div class="law top"><b>안내</b><p>색인용 용어 설명의 문체는 원고가 모두 들어온 뒤 ‘~입니다’로 한 번에 맞출 예정입니다. 문체 때문에 용어 설명을 고치지 않으셔도 됩니다.</p></div><div class="tabs">${[0, 1, 2].map(k => `<a href="#index-${k || 'all'}"${k === b ? ' aria-current="page"' : ''}>${k ? '책 ' + k : '전체'}</a>`).join('')}</div><p>${b ? `책 ${b}에 실리는 원고의 낱말만 모았습니다.` : '두 책의 낱말을 함께 모았습니다. 낱말 옆에 몇 권인지 나옵니다.'} 설명이 붙은 낱말은 선생님이 [색인용 용어 설명]에 쓴 것이고, 나머지는 패들렛의 핵심 주제와 박스 개념에서 가져왔습니다. 색인용 설명이 아직 없는 ${b ? name + ' ' : ''}원고는 ${n}편입니다.</p>
   <div class="tools"><input type="search" id="find" placeholder="낱말 찾기" aria-label="낱말 찾기"></div><div class="jump">${indexData(b).map(([k]) => `<button data-jump="${k}">${k}</button>`).join('')}</div><p id="none" hidden>찾는 낱말이 없습니다.</p>${indexHtml(b)}</section>`;
 }
 /* 본문 박스 보기: #boxes-1, #boxes-2, #boxes-all. 두 편 이상에 나오는 용어가 '겹침'이고, onlySame이면 그것만 보입니다. */
