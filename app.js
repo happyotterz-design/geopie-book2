@@ -172,14 +172,14 @@ const keepRows = () => { leadKeep = Object.fromEntries(leadList().map(m => [m.id
 function leadView() {
   if (!leadPw) return `<section class="wrap"><h1>방장 모드</h1><form id="leadform"><label for="leadpw">비밀번호를 넣어 주세요.</label> <input id="leadpw" type="password" autocomplete="off" required> <button class="btn">확인</button> <span role="status">${REDO ? '' : '저장 프로그램에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요.'}</span></form></section>`;
   const l = leadList();
-  const ups = l.reduce((s, m) => s + revs(m).length, 0), names = new Set(l.map(m => m.author)).size;
+  const names = new Set(l.map(m => m.author)).size;
   const line = m => { const q = redo(m), f = FB[m.id]?.items || [], left = rest(m).length;
     return `<tr><th scope="row"><a href="#${person(m.author)}-${m.id}">${esc(tag(m))}번</a><span class="soft small">${esc(m.title)}</span></th>
     <td><ul>${upAt(m).map((d, i) => `<li><b>${i + 1}차</b> ${when(d)}</li>`).reverse().join('')}</ul></td>
     <td>고친 것 <b>${f.filter(fixed).length}개</b><br>${stageText(m)}</td>
     <td class="left">${KINDS.map(([k, , c]) => `<span class="${c}${rest(m, k).length ? '' : ' zero'}">${k} <b>${rest(m, k).length}</b></span>`).join('')}${(n => n ? `<a class="todo" href="#lead-pick" data-todo="${esc(tag(m))}">새 후보 ${n}개 고르기</a>` : '')(pend(tag(m)).length)}</td>
     <td class="tg">${left ? `<button type="button" role="switch" aria-checked="${!!q}" aria-label="${esc(tag(m))}번 재수정 요청 공개" data-redo="${m.id}"><i></i>${q ? '공개 중' : '공개 안 함'}</button><span role="status">${q ? clock(q.at) : ''}</span>` : '<span class="soft">남은 피드백이 없어 요청할 것이 없습니다.</span>'}</td></tr>`; };
-  return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>, 수정본은 모두 <strong>${ups}개</strong>입니다. 재수정 요청이 꺼진 원고, 켜진 원고, 수정 완료한 원고 순서이고, 그 안에서는 최근에 올린 것부터 나옵니다. 스위치를 누른 원고는 화면을 다시 열 때 자리가 옮겨집니다.</p>
+  return `<section class="wrap"><h1>방장</h1>${leadTabs()}<p>피드백을 받은 뒤 수정본을 올린 사람은 <strong>${names}명</strong>, 원고는 <strong>${l.length}편</strong>입니다. 재수정 요청이 꺼진 원고, 켜진 원고, 수정 완료한 원고 순서이고, 그 안에서는 최근에 올린 것부터 나옵니다. 스위치를 누른 원고는 화면을 다시 열 때 자리가 옮겨집니다.</p>
   ${pend().length ? `<p>새 수정본에서 새로 보인 피드백 가운데 아직 정하지 않은 후보가 <strong>${pend().length}개</strong> 있습니다. 표의 ‘새 후보 고르기’를 누르면 넣을지 뺄지 정할 수 있습니다.</p>` : ''}
   <p>‘재수정 요청 공개’를 켜면 켠 날짜, 시간과 함께 메인의 재수정 요청과 그 선생님의 ‘내 원고 수정’ 화면에 나옵니다. 권장만 남은 원고도 요청할 수 있습니다. 끄면 사라지고, 다음 수정본이 올라오거나 남은 피드백이 0개가 되면 저절로 내려갑니다.</p>
   ${l.length ? allRedo(l) : ''}${doneSwitch()}
