@@ -205,7 +205,7 @@ function pickView() {
   const l = candList(), at = Math.max(0, l.findIndex(c => c.key === candAt)), c = l[at], mine = CANDS.filter(inTab), n = v => mine.filter(x => x.pick === v).length, as = asOf(candTab);
   if (c) candAt = c.key;
   const opts = (all, vals, cur) => `<option value="">${all}</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
-  const m = c && byId[c.id], [fix, ...box] = c ? c.fix.split('\n\n') : [], x = c && {now: c.now, fix, must: box.join('\n').trim(), why: c.why, code: c.code, kind: as};
+  const m = c && byId[c.id], [fix, ...box] = c ? c.fix.split('\n\n') : [], x = c && {where: c.where, now: c.now, fix, must: box.join('\n').trim(), why: c.why, code: c.code, kind: as};
   return `${top}<p>후보를 하나씩 보고 피드백에 넣을지 정하는 곳입니다. 여기 있는 후보는 방장만 볼 수 있고, ‘넣기’로 정한 것만 나중에 선생님 화면에 올라갑니다.</p>
   <div class="tabs">${Object.keys(TABS).map(v => `<button type="button" data-tab="${v}" aria-pressed="${v === candTab}">${v} ${CANDS.filter(c => tabOf(c) === v).length}${todoTag(pend().filter(c => tabOf(c) === v))}</button>`).join('')}</div>
   <p>${TABS[candTab][1]} ${mine.length}개 가운데 <strong>${mine.length - n('')}개</strong>를 정했습니다. <span id="saving" role="status">${savingText()}</span> <button type="button" class="again" data-again>후보 새로 불러오기</button></p>
@@ -214,13 +214,19 @@ function pickView() {
   ${c && asList ? pickRows(l) : !c ? `<p class="soft">${!mine.length ? '아직 올라온 후보가 없습니다.' : candShow || candWho || candKind ? '여기에 해당하는 후보가 없습니다.' : '모두 정했습니다.'}</p>` : `<article data-key="${esc(c.key)}"><p class="small soft">${at + 1} / ${l.length} · ${esc(c.key)}</p>
   <h2>${esc(c.who)}번 <span class="kind">${esc(c.kind)}</span>${mustTag(c)}${skipTag(c)}</h2><p>${m ? `<a href="#m-${m.id}" target="_blank" rel="noopener">${esc(asked(m.title))}</a>` : ''}<br><span class="soft">${esc(c.where)}</span></p>
   <p><button type="button" class="btn" data-seek="${esc(c.key)}">원고에서 이 문장 보기</button></p>
-  ${askBody(x, true)}
+  ${askBody(x, true, m)}
   <p class="memo"><label for="memo">고쳐서 넣고 싶으면 여기에 적어 주세요. (안 적어도 됩니다)</label><textarea id="memo" rows="2" maxlength="500"${c.done ? ' disabled' : ''}>${esc(c.draft ?? c.memo)}</textarea></p>
   ${c.done ? `<p>피드백 ${esc(c.done)}번으로 이미 넣었습니다.</p>` : `<div class="picks"><button type="button" class="btn yes" data-pick="넣기" aria-pressed="${c.pick === '넣기'}">${into(as)} 넣기</button><button type="button" class="btn" data-pick="빼기" aria-pressed="${c.pick === '빼기'}">빼기</button>${c.pick ? '<button type="button" class="btn" data-pick="">정하지 않은 것으로 되돌리기</button>' : ''}</div>`}
   <div class="picks"><button type="button" class="btn" data-step="-1"${at ? '' : ' disabled'}>이전</button><button type="button" class="btn" data-step="1"${at < l.length - 1 ? '' : ' disabled'}>다음</button></div></article>`}</section>`;
 }
 /* 고르는 동안 화면이 맨 위로 튀지 않게, 보던 높이를 그대로 둡니다. */
-const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySentence(); scrollTo(0, y); };
+const drawPick = () => { const y = scrollY; view.innerHTML = pickView(); bySentence(); scrollTo(0, y); wholePick(); };
+/* 후보의 '지금' 칸도 원고를 불러온 뒤 문장 전체로 바꿉니다. 적던 메모는 건드리지 않습니다. */
+function wholePick() {
+  const c = Array.isArray(CANDS) && CANDS.find(c => c.key === candAt), m = c && byId[c.id]; if (!m || PAGES[m.id]) return;
+  loadPage(m).then(() => { const p = view.querySelector(`article[data-key="${c.key}"] .ba>div`); if (!p || !PAGES[m.id]) return;
+    const t = document.createElement('div'); t.innerHTML = askBody({where: c.where, now: c.now, fix: c.fix.split('\n\n')[0], code: c.code, kind: ''}, false, m); p.replaceWith(t.querySelector('.ba>div')); });
+}
 /* 후보의 문장을 원고 화면에서 보여 주고, 아래 칸에서 바로 정하거나 고르던 자리로 돌아갑니다. */
 let SEEK = null;
 function showSeek() {
@@ -504,14 +510,87 @@ function diff(a, b) {
   }
   return [x, y].map(h => h.replace(/<\/mark>(\s+)<mark>/g, '$1'));
 }
-/* 따옴표 안의 글끼리 짝을 지어 견줍니다. 짝이 맞지 않으면 표시하지 않습니다. */
-function pair(now, fix, whole) {
-  const parts = t => t.split(/(“[^”]*”)/), quoted = t => parts(t).filter(p => p[0] === '“').map(p => p.slice(1, -1));
+/* 바깥 따옴표를 기준으로 글을 나눕니다. 따온 글 안에 “ ”가 또 있어도 한 덩어리로 봅니다. 짝이 안 맞으면 처음 닫는 따옴표에서 끊습니다. */
+function parts(t) {
+  const out = ['']; let deep = 0;
+  for (const c of t) {
+    if (c === '“' && !deep++) out.push('');
+    out[out.length - 1] += c;
+    if (c === '”' && deep && !--deep) out.push('');
+  }
+  return deep ? t.split(/(“[^”]*”)/) : out;
+}
+/* 따옴표 안의 글끼리 짝을 지어 견줍니다. 짝이 맞지 않으면 표시하지 않습니다. full은 따온 글이 든 원고의 문장입니다. */
+function pair(now, fix, whole, full = []) {
+  const quoted = t => parts(t).filter(p => p[0] === '“').map(p => p.slice(1, -1));
   const qa = quoted(now), qb = quoted(fix);
   if (whole && !qa.length && !qb.length) return diff(now, fix);
-  if (!qa.length || qa.length !== qb.length) return [esc(now), esc(fix)];
-  const ds = qa.map((q, i) => diff(q, qb[i]));
-  return [now, fix].map((t, k) => { let i = 0; return parts(t).map(p => p[0] === '“' ? `“${ds[i++][k]}”` : esc(p)).join(''); });
+  const same = qa.length && qa.length === qb.length, ds = same && qa.map((q, i) => diff(q, qb[i]));
+  if (!same && !full.some(Boolean)) return [esc(now), esc(fix)];
+  return [now, fix].map((t, k) => { let i = 0; return parts(t).map(p => {
+    if (p[0] !== '“') return esc(p);
+    const n = i++, h = same ? ds[n][k] : esc(p.slice(1, -1));
+    return `“${!k && full[n] ? around(h, full[n]) : h}”`; }).join(''); });
+}
+/* 문장 가운데 따온 글만 또렷하게, 앞뒤는 흐리게 보입니다. 견주어 칠한 낱말이 없으면 따온 글 전체를 칠합니다. */
+function around(h, f) {
+  const mate = new RegExp(`(${f.also.map(esr).join('|')})`), part = t => f.also.length ? t.split(mate).map((s, i) => i % 2 ? `<mark>${esc(s)}</mark>` : esc(s)).join('') : esc(t);
+  const soft = t => t ? `<span class="rest">${part(t)}</span>` : '', bits = h.replace(/^\s*…\s*|\s*…\s*$/g, '').split('…');
+  return soft(f.a) + bits.map((b, i) => (h.includes('<mark>') || !b.trim() ? b : `<mark>${b}</mark>`) + soft(f.gaps[i])).join('') + soft(f.z);
+}
+/* 원고의 문단들. 글자 가운데 빈칸과 따옴표를 뺀 것(flat)과, 그 글자가 원래 글의 몇 번째인지를 함께 둡니다. */
+const PARAS = {};
+function paras(m) {
+  if (PARAS[m.id] || !PAGES[m.id]) return PARAS[m.id] || [];
+  const out = [], walk = (b, pg, box, head) => {
+    if (Array.isArray(b)) return b.forEach(e => walk(e, pg, box, head));
+    if (!b || typeof b !== 'object') return;
+    if (b.p) { const s = b.p.map(r => r[0]).join('').replace(/\s+/g, ' ').replace(/^[\s:•∙·▪‣-]+/, ''), at = []; let t = ''; [...s].reduce((i, c) => { if (flat(c)) { t += c; at.push(i); } return i + c.length; }, 0); if (t) out.push({s, t, at, pg, box: box || pg === 'box', near: head}); }
+    const inner = b.tbl && !/^(q|a|qa)$/.test(pg) ? flat(plainAll(b)).slice(0, 60) : head;
+    ['tbl', 'b', 'cap'].forEach(k => b[k] && walk(b[k], pg, box || !!b.tbl && pg === 'body', inner));
+  };
+  PAGES[m.id].forEach(p => walk(p.b, p.k, false, p.k === 'box' ? flat(plainAll(p)).slice(0, 60) : ''));
+  return PARAS[m.id] = out;
+}
+const plainAll = b => Array.isArray(b) ? b.map(plainAll).join(' ') : !b || typeof b !== 'object' ? '' : (b.p ? b.p.map(r => r[0]).join('') : '') + ['tbl', 'b', 'cap'].map(k => b[k] ? plainAll(b[k]) : '').join(' ');
+/* '지금' 칸에 따온 글이 문장의 일부이면, 원고에서 그 문장 전체를 찾습니다(인형, 2026-12-28).
+   못 찾거나 어느 문장인지 뚜렷하지 않으면 비워 두어 따온 글만 보입니다. log는 점검할 때만 씁니다. */
+function sentences(m, x, log) {
+  const ps = parts(x.now), ls = m ? paras(m) : [], out = []; let before = '';
+  if (!ls.length) return out;
+  for (const p of ps) {
+    if (p[0] !== '“') { before = p; continue; }
+    const q = p.slice(1, -1), say = (why, f) => { log?.({q, why, f}); out.push(f); };
+    const bits = q.split(/…|\.{3}/).map(flat), n = bits.join('').length, words = q.trim().split(/\s+/).length;
+    if (n < 2) { say('빈 글'); continue; }
+    if (/\n|^\s*~|~\s*$/.test(q)) { say('여러 줄'); continue; }
+    const re = new RegExp(bits.filter(Boolean).map(esr).join('.{0,400}?'), 'g');
+    let hits = ls.flatMap(l => [...l.t.matchAll(re)].map(h => ({l, i: h.index, j: h.index + h[0].length})));
+    if (!hits.length) { say('못 찾음'); continue; }
+    const cut = h => {
+      const {s, at} = h.l, b = at[h.i], e = at[h.j - 1] + 1, ends = [...s.matchAll(/[.?!]["”’')\]]*(?=\s|$)/g)].filter(k => !/(^|\s)\d+\.$/.test(s.slice(0, k.index + 1))).map(k => k.index + k[0].length);
+      const from = /^\s*▲/.test(s) ? 0 : ends.filter(k => k <= b).at(-1) ?? 0, to = /^\s*▲/.test(s) ? s.length : ends.find(k => k >= e) ?? s.length;
+      const gaps = []; let k = h.i; bits.filter(Boolean).forEach((t, i, all) => { const u = h.l.t.indexOf(t, k); if (i) gaps.push(s.slice(at[k - 1] + 1, at[u])); k = u + t.length; });
+      return {a: s.slice(from, b).trimStart(), z: s.slice(e, to).trimEnd(), gaps, all: flat(s.slice(from, to))};
+    };
+    const uniq = l => new Set(l.map(h => cut(h).all)).size === 1;
+    /* 따옴표 바로 앞의 말, '위치' 칸의 말, 박스 이름 차례로 좁혀 봅니다. */
+    if (!uniq(hits)) for (const w of [before, x.where]) {
+      const inside = region(w), names = [...w.matchAll(/[\[<‘]([^\]>’]+)[\]>’]/g)].map(k => flat(k[1])).filter(k => !/^(질문|예시답변|설명|박스)$/.test(k));
+      const a = hits.filter(h => inside(h.l)), b = (a.length ? a : hits).filter(h => names.some(k => h.l.near.includes(k)));
+      if (b.length) hits = b; else if (a.length) hits = a;
+      if (uniq(hits)) break;
+    }
+    if (!uniq(hits)) { say('여러 곳'); continue; }
+    const f = cut(hits[0]);
+    if (!flat(f.a).replace(/[^\p{L}\p{N}]/gu, '') && !flat(f.z).replace(/[^\p{L}\p{N}]/gu, '') && !f.gaps.length) { say('이미 전체'); continue; }
+    /* 설명하는 말 속에 섞어 쓴 낱말은 문장까지 보일 까닭이 없습니다. */
+    if (words < 3 && flat(ps.filter(p => p[0] !== '“').join('').replace(/[①-⑨]|\[[^\]]*\]/g, '')).length > 6) { say('낱말'); continue; }
+    /* 한 문장에서 두 군데를 따왔으면 문장은 한 번만 보이고 그 안에 함께 칠합니다. */
+    const twin = out.find(o => o?.all === f.all); if (twin) { twin.also.push(q); say('같은 문장'); continue; }
+    f.also = []; say('문장', f);
+  }
+  return out;
 }
 /* 회차: 새로 올린 원고에서 나온 요청은 2차, 3차로 셉니다. 가장 최근 회차에 '새로 추가'를 붙입니다. */
 const turn = x => x.round || 1;
@@ -554,7 +633,7 @@ const drawnBox = h => h.replace(/(^|<br>)((?:<a href="https:\/\/drive\.google\.c
   if (!run && !folder) return all;
   return `<span class="drawn">${pics.length ? `<b>${pics.every(l => DRAWN[l[2]]?.side) ? '저희가 새로 캡처한 사진입니다.' : '저희가 새로 그린 그림입니다.'}<br>누르면 크게 보입니다.</b>` : ''}${pics.map(l => `<span>${shot(l[1], l[3])}${outLink(l[1], l[3])}</span>`).join('')}${folder ? `<span>${folder.replace(/<br>$/, '').replace(' 보기</a>', '</a>')}</span>` : ''}</span>`; });
 const mustBox = t => { const [h, ...ls] = t.split('\n'); return `<div class="law"><b>${esc(h)}</b>${ls.map(l => { const u = l.match(/^(.+?): (https:\/\/\S+)$/), pic = u && shot(u[2], esc(u[1])); return `<p${pic ? ' class="shot"' : ''}>${pic || ''}${u ? `<a href="${esc(u[2])}" target="_blank" rel="noopener">${esc(u[1])} 보기</a>` : esc(l).replace(/^\d\. [^:]+:/, '<strong>$&</strong>')}</p>`; }).join('')}</div>`; };
-const askBody = (x, open) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1');
+const askBody = (x, open, m) => { const br = t => t.replace(/\n/g, '<br>'); let [a, b] = pair(x.now, x.fix, x.code === 'B-1', sentences(fixed(x) ? null : m, x));
   a = br(a); b = br(b.replace(/만들어 봤는데 어떠세요\?/.test(x.fix) ? /^[^\n①]+?\?/ : /^[^\n①]+(?=\n)/, '<strong>$&</strong>').replace(/^[^\n<]*?사진을 추천합니다\.(?!<)/, '<strong>$&</strong>').replace(/^[①-⑨] [^.:“”\n]{2,40}$/gm, '<strong class="step">$&</strong>').replace(/^[①-⑨] [^:.“”\n]{2,30} 때만?:/gm, `<strong class="way${/^1\. [\s\S]*^1\. /m.test(x.fix) ? ' opt' : ''}">$&</strong>`).replace(/^(2\. 붙여 넣기: [^\n]*)\n((?:[^\n:]{1,30}: [^\n]+(?:\n|$))+)/m, (q, h, t) => `${h}<span class="paste"><span>${t.trim().split('\n').join('<br>')}</span><button type="button" class="btn" data-copy>설명 복사하기</button></span>`).replace(/^\d\. [^.:“”\n<]{2,14}:/gm, '<strong class="way">$&</strong>').replace(/^\d\. [^.:“”\n]{1,20}(?=\n지금: )/gm, '<strong class="step">$&</strong>').replace(/^(지금|이렇게): (?=“)(.*)/gm, (q, h, t) => `<span class="pair${h === '지금' ? '' : ' to'}"><b>${h}</b> ${t}</span>`).replace(/^선생님의 [^\n]*?올라가 있습니다\. [^\n]*?지워 주세요\./gm, '<strong>$&</strong>')); // ①②마다 1. 2. 3.이 따로 있으면(opt) 방법 이름을 띠로 나눕니다. 줄을 바꾸면 첫 줄은 강조하는 말이고, 마침표 없는 ①② 줄은 작은 제목입니다.
   return `<div class="ba${grave(x) || unify(x) ? ' grave' : ''}"><div><b>지금</b><p>${a.replace(/ (?=[①-⑨] )/g, '<br>')}</p></div><div><b>이렇게</b><p>${pinkText(wikiPic(drawnBox(named(b))))}</p></div></div>${x.must ? mustBox(x.must) : ''}${x.why ? `<details class="why"${open ? ' open' : ''}><summary>이유</summary>${esc(x.why).split(/\n+/).map(t => `<p>${br(t)}</p>`).join('')}</details>` : ''}`; };
 /* 색인용 용어 설명처럼 그대로 붙여 넣을 글을 복사합니다. */
@@ -569,7 +648,7 @@ function fixes(m) {
   const f = FB[m.id]; if (!f) return '';
   const top = lastTurn(f), by = t => KINDS.flatMap(([k]) => f.items.filter(x => t(x) && x.kind === k)), left = by(open), no = by(kept), done = f.items.filter(fixed).sort((a, b) => (b.done || '').localeCompare(a.done || ''));
   const one = x => `<li id="${m.id}-r${f.items.indexOf(x) + 1}"><details class="one"><summary><b>${esc(todo(x))}</b> <span>${esc(x.where)}</span>${open(x) && top > 1 && turn(x) === top ? ` <em>새로 추가${x.added ? ' ' + stampOf(addedAt(x)) : ''}</em>` : ''}${open(x) && x.state ? ` <em>${esc(x.state)}</em>` : ''}${fixed(x) && x.done ? ` <time>${stampOf(doneAt(x))} 고침</time>` : ''}${kept(x) && KEPT[x.key] ? ` <time>${stampOf(KEPT[x.key])} 판단</time>` : ''}<i>${esc(x.code || '')}</i></summary>
-    <div>${askBody(x)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a>${x.code ? ` <a href="#rules-${esc(x.code)}">공통 규칙 ${esc(x.code)} 보기</a>` : ''}</p>${keepBtn(m, x)}</div></details></li>`;
+    <div>${askBody(x, false, m)}<p class="see"><a href="${askLink(m, x)}">원고에서 이 자리 보기</a>${x.code ? ` <a href="#rules-${esc(x.code)}">공통 규칙 ${esc(x.code)} 보기</a>` : ''}</p>${keepBtn(m, x)}</div></details></li>`;
   const list = (l, c, name, say) => l.length ? `<section class="grp ${c}"><h4>${name} ${l.length}개 <span>${say}</span></h4><ol class="fix">${l.map(one).join('')}</ol></section>` : '';
   const all = (t, c, l) => `<p class="${c}">${l.map(k => `<button type="button" class="btn" data-all="${k}">${t[k]}</button>`).join('')}</p>`, name = ['전체 닫기', '전체 펼치기'];
   return (f.items.length > 1 ? all(name, 'all', [1, 0]) : '') + KINDS.map(([k, say, c]) => list(left.filter(x => x.kind === k).sort((a, b) => turn(b) - turn(a)), c, k, say)).join('')
@@ -950,7 +1029,7 @@ function openCard(m, i, spot, seen = -1) {
   const {els = [], none} = targets(m, i), listed = by.matches('.fblost *'), next = (seen + 1) % els.length;
   const go = none ? `<p class="spotgo">${none}</p>` : els.length > 1 || listed && els.length ? `<p class="spotgo"><button type="button" class="btn" data-spot="${next}">${seen < 0 ? '위치로 바로가기' : els.length > 1 ? '다음 위치로' : '위치 다시 보기'}${els.length > 1 ? ` <small>${next + 1}/${els.length}</small>` : ''}</button></p>` : '';
   closeCard(); card.className = kindOf(x);
-  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small">${kept(x) ? '<b>안 고치기로 함</b> · ' : ''}<b>${esc(x.kind)}</b> ${esc(x.where)}${!listed && els.length > 1 ? ` · 원고에 표시된 곳 ${els.length}군데` : ''}</p>${go}${askBody(x, true)}${keepBtn(m, x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
+  card.innerHTML = `<div class="top"><h3>${codeLink(x.code)}${esc(todo(x))}</h3><button type="button" data-close aria-label="닫기">✕</button></div><p class="small">${kept(x) ? '<b>안 고치기로 함</b> · ' : ''}<b>${esc(x.kind)}</b> ${esc(x.where)}${!listed && els.length > 1 ? ` · 원고에 표시된 곳 ${els.length}군데` : ''}</p>${go}${askBody(x, true, m)}${keepBtn(m, x)}<div class="go">${step(-1, '이전')}<span>${at + 1} / ${all.length}</span>${step(1, '다음')}<a href="#${person(m.author)}-${m.id}-r${i + 1}">목록으로 돌아가기</a></div>`;
   card.hidden = false; card.scrollTop = 0; by.classList.add('hot');
   view.querySelectorAll('.sheets [data-r]').forEach(e => { if (e.dataset.r.includes(` ${i} `)) e.classList.add('hot'); });
   const r = spot || by.getBoundingClientRect(); card.style.maxHeight = seen < 0 || narrow.matches ? '' : `${Math.max(260, innerHeight - r.bottom - 24)}px`; // 바로 간 자리 아래에 창이 다 보이게 합니다.
@@ -1131,15 +1210,21 @@ function plainHash() {
   const at = r && r[0] !== 'r' ? (FB[id]?.items.findIndex(x => x.no === r) ?? -1) + 1 : 0, to = `#person-${k}${id ? '-' + id : ''}${at ? '-r' + at : r?.[0] === 'r' ? '-' + r : ''}`;
   if (to !== location.hash) history.replaceState(null, '', to);
 }
+const loadPage = async m => { if (!PAGES[m.id]) PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (PAGES[m.id]) TERMS[m.id] ??= boldTerms(m, PAGES[m.id]); };
 async function route() {
   plainHash();
   const h = location.hash.slice(1) || 'home'; let m, tab = '#home', html, bk = h.match(/^book([12])(?:-(toc|how|world|korea|index))?$/);
   const fig = h.match(/^m-(p\d+)-(fig|r|box)(\d+)$/), who = h.match(/^person-(\d+)(?:-(p\d+)(?:-r(\d+))?)?$/); // #m-p141-fig2: 그림 2가 있는 자리로, #m-p107-r3: 세 번째 피드백 요청 자리로, #person-20-p107-r3: 선생님 화면의 그 요청으로
   if ((m = byId[fig ? fig[1] : h.slice(2)]) && h.startsWith('m-') || bk) {
-    if (m && !PAGES[m.id]) { PAGES[m.id] = await get(`pages/${m.id}.json`).catch(() => null); if (PAGES[m.id]) TERMS[m.id] = boldTerms(m, PAGES[m.id]); if (location.hash.slice(1) !== h) return; }
+    if (m && !PAGES[m.id]) { await loadPage(m); if (location.hash.slice(1) !== h) return; }
     html = m ? bookView(m.book, m.id) : bookView(+bk[1], bk[2] || 'cover'); tab = '#book1';
   } else if (h === 'chapters') { html = chaptersView(); tab = '#chapters'; }
-  else if (who) { html = personView(+who[1]); tab = '#people'; }
+  else if (who) {
+    /* 피드백에 문장 전체를 보이려면 원고 글이 있어야 합니다. 늦어지면 기다리지 않고 따온 글만 보입니다. */
+    const mine = items.filter(x => x.author === people[who[1] - 1] && !PAGES[x.id]);
+    if (mine.length) { await Promise.race([Promise.all(mine.map(loadPage)), new Promise(ok => setTimeout(ok, 4000))]); if ((location.hash.slice(1) || 'home') !== h) return; }
+    html = personView(+who[1]); tab = '#people';
+  }
   else if (h === 'people') { html = peopleView(); tab = '#people'; }
   else if (h === 'lead') { html = leadView(); tab = '#lead'; setLead(); if (leadPw && !Array.isArray(CANDS)) loadCands(); }
   else if (/^lead-kept(-\d+)?$/.test(h)) { html = keptView(); tab = '#lead'; setLead(); if (leadPw) loadSeen(h); }
@@ -1161,6 +1246,7 @@ async function route() {
   const rule = h.startsWith('rules-') && document.getElementById('rule-' + h.slice(6)); if (rule) { rule.closest('details').open = true; rule.classList.add('back'); rule.scrollIntoView({block: 'center'}); }
   if (h === 'lead-pick' && SEEK && Array.isArray(CANDS)) { SEEK.on.forEach(k => { const x = view.querySelector(`.cands input[value="${k}"]`); if (x) x.checked = true; }); if (asList && view.querySelector('.cands')) countPicked(); scrollTo(0, SEEK.y); }
   if (SEEK && SEEK.c.id === m?.id && h === `m-${m.id}`) showSeek(); else SEEK = null;
+  if (h === 'lead-pick') wholePick();
   if (h.startsWith('lead')) document.getElementById('leadpw')?.focus();
   if (h.startsWith('example-')) document.getElementById(h)?.scrollIntoView();
   if (who?.[2]) goCard(who[2], who[3]);
