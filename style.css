@@ -291,3 +291,5 @@ a.todo{display:block;width:fit-content;margin-top:8px;padding:6px 14px;border-ra
 .answer ol,.answer ul{margin:8px 0;padding-left:1.4em}.answer ol{list-style:decimal}.personal .answer ol li,.personal .answer ul li{padding:3px 0;border:0}
 .answer li .btn{margin:6px 0 4px}
 .law.top{margin:12px 0 16px}
+.cmp.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;max-width:none;background:var(--line)}.cmp.side>span{display:block;margin:0;background:var(--paper,#fff)}.cmp.side b{display:block;padding:4px 10px;background:light-dark(#e6ecec,#2a3b43);font-size:.9em}.cmp.side b.to{background:var(--pin);color:var(--bg)}
+.ba:has(.cmp.side){grid-template-columns:minmax(0,1fr)}
