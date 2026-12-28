@@ -92,5 +92,6 @@
 "1AfwePujcWyAZHyB5zGg0lETp8Wl68lfc": {"img": "recapture-us-teams.webp", "size": [1500, 1385], "name": "미국 스포츠 팀의 로고와 위치", "side": true, "was": "drawn/was-p49-BIN0001.webp"},
 "1EJPkoHJ2aJSMp3EeHk5UOeUJWbQ4KuXc": {"img": "recapture-rondonia-1984.webp", "size": [1380, 1470], "name": "1984년 론도니아", "side": true, "was": "drawn/was-p137-BIN0001.webp"},
 "192nqxKkFyAtySE7AQsvwZJrhdpq-_ab3": {"img": "recapture-rondonia-2022.webp", "size": [1380, 1470], "name": "2022년 론도니아", "side": true, "was": "drawn/was-p137-BIN0002.webp"},
-"1k5pjqwoyQr3xynkS4MInYYYzRcWOY2ag": {"img": "recapture-hahoe.webp", "size": [1500, 855], "name": "하늘에서 본 안동 하회마을", "side": true, "was": "drawn/was-p142-image1.webp"}
+"1k5pjqwoyQr3xynkS4MInYYYzRcWOY2ag": {"img": "recapture-hahoe.webp", "size": [1500, 855], "name": "하늘에서 본 안동 하회마을", "side": true, "was": "drawn/was-p142-image1.webp"},
+"1T65fLLVJOpYoaVtXy1AMsUUTlS5HmVaz": {"img": "world-names.webp", "size": [1500, 951], "name": "나라 이름이 적힌 세계 백지도", "side": true, "was": "drawn/was-p162-worldmap.webp", "near": ["drawn/was-p162-worldmap-near.webp", "drawn/world-names-near.webp"], "say": ["지금 지도", "새 지도", "저희가 준비한 지도입니다."]}
 }
