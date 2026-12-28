@@ -85,7 +85,7 @@
 "File:Flag_of_Senegal.svg": {"img": "flag-senegal.png", "size": [2400, 1600], "name": "세네갈 국기"},
 "1u2ghDdOixMrSgrgpEf7eIKB84nKq0VMN": {"img": "flag-countries-senegal.webp", "size": [1500, 1540], "name": "국기를 붙인 지도(세네갈)"},
 "1HcQn5wACnRYie-3uFRn_tgldrCY4ntzX": {"img": "flag-countries-same-senegal.webp", "size": [1500, 2438], "name": "원래 모양 그대로인 지도(세네갈)"},
-"1hKsU_0lK2mhlzWx0aiwiNgzHp_vQTfOn": {"img": "flag-countries-angola.webp", "size": [1500, 1540], "name": "국기를 붙인 지도(앙골라)", "side": true, "was": "drawn/was-p96-map.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."]},
+"1hKsU_0lK2mhlzWx0aiwiNgzHp_vQTfOn": {"img": "flag-countries-angola.webp", "size": [1500, 1540], "name": "국기를 붙인 지도(앙골라)"},
 "1Y_Znac_0hpB8Fpc2Lkjks8t5qKGhrAhk": {"img": "food-value-chain.webp", "size": [1200, 957], "name": "농산물이 식탁에 오르기까지의 과정", "was": "p58/BIN0003.webp"},
 "1e56lGwkoQrRGRosSiXCs5QnHBMDHefGB": {"img": "semi-basement.webp", "size": [1200, 707], "name": "반지하 주택의 모습"},
 "1L5dS3r3bviEv2Sn1suKLD2GSwz5HSpGk": {"img": "recapture-marado.webp", "size": [1500, 1116], "name": "마라도의 위치", "side": true, "was": "drawn/was-p86-BIN0003.webp"},
@@ -94,5 +94,6 @@
 "192nqxKkFyAtySE7AQsvwZJrhdpq-_ab3": {"img": "recapture-rondonia-2022.webp", "size": [1380, 1470], "name": "2022년 론도니아", "side": true, "was": "drawn/was-p137-BIN0002.webp"},
 "1k5pjqwoyQr3xynkS4MInYYYzRcWOY2ag": {"img": "recapture-hahoe.webp", "size": [1500, 855], "name": "하늘에서 본 안동 하회마을", "side": true, "was": "drawn/was-p142-image1.webp"},
 "1pwL-vICbmWzviD72A8XzdyeEJJaGYUQT": {"img": "world-names.webp", "size": [1600, 722], "full": "drawn/world-names-full.webp", "name": "나라 이름이 적힌 세계 백지도", "side": true, "was": "drawn/was-p162-worldmap.webp", "say": ["지금 지도", "새 지도", "저희가 준비한 지도입니다."], "zoom": [["drawn/was-p162-worldmap-zoom.webp", "drawn/was-p162-worldmap-near.webp"], ["drawn/world-names-zoom.webp", "drawn/world-names-near.webp"]], "zoomsay": "글자가 깨진 곳을 확대한 모습입니다."},
-"184-MUs6A__yAByIMEu5instYcy9PtqM8": {"img": "busan-airport.webp", "size": [1200, 1176], "full": "drawn/busan-airport-full.webp", "name": "김해국제공항의 위치 지도", "side": true, "was": "drawn/was-p159-busan.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."]}
+"184-MUs6A__yAByIMEu5instYcy9PtqM8": {"img": "busan-airport.webp", "size": [1200, 1176], "full": "drawn/busan-airport-full.webp", "name": "김해국제공항의 위치 지도", "side": true, "was": "drawn/was-p159-busan.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."]},
+"1jfYNZCcsKwpseA_hmqfMT9AVaR--tLWA": {"img": "flag-map-plain-angola.webp", "size": [1500, 2438], "name": "국기에 나온 여덟 나라의 위치(앙골라)", "side": true, "was": "drawn/was-p96-map.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."]}
 }
