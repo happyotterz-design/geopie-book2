@@ -87,5 +87,10 @@
 "1HcQn5wACnRYie-3uFRn_tgldrCY4ntzX": {"img": "flag-countries-same-senegal.webp", "size": [1500, 2438], "name": "원래 모양 그대로인 지도(세네갈)"},
 "1hKsU_0lK2mhlzWx0aiwiNgzHp_vQTfOn": {"img": "flag-countries-angola.webp", "size": [1500, 1540], "name": "국기를 붙인 지도(앙골라)"},
 "1Y_Znac_0hpB8Fpc2Lkjks8t5qKGhrAhk": {"img": "food-value-chain.webp", "size": [1200, 957], "name": "농산물이 식탁에 오르기까지의 과정", "was": "p58/BIN0003.webp"},
-"1e56lGwkoQrRGRosSiXCs5QnHBMDHefGB": {"img": "semi-basement.webp", "size": [1200, 707], "name": "반지하 주택의 모습"}
+"1e56lGwkoQrRGRosSiXCs5QnHBMDHefGB": {"img": "semi-basement.webp", "size": [1200, 707], "name": "반지하 주택의 모습"},
+"1L5dS3r3bviEv2Sn1suKLD2GSwz5HSpGk": {"img": "recapture-marado.webp", "size": [1500, 1116], "name": "마라도의 위치", "side": true, "was": "drawn/was-p86-BIN0003.webp"},
+"1lbpOEkHROub9gMJ4M7IWdPCjcisHvQWj": {"img": "recapture-us-teams.webp", "size": [1500, 1385], "name": "미국 스포츠 팀의 로고와 위치", "side": true, "was": "drawn/was-p49-BIN0001.webp"},
+"1IvuyWQcFMrDi-i4tusb6qbIf54k4oSs2": {"img": "recapture-rondonia-1984.webp", "size": [1380, 1470], "name": "1984년 론도니아", "side": true, "was": "drawn/was-p137-BIN0001.webp"},
+"1d8jUQ2jrjtb9ZNGqJR7XRjFFhWsAX9qA": {"img": "recapture-rondonia-2022.webp", "size": [1380, 1470], "name": "2022년 론도니아", "side": true, "was": "drawn/was-p137-BIN0002.webp"},
+"1AlktC6ZbhstNC7jc9lHflaiTkVXKHoOi": {"img": "recapture-hahoe.webp", "size": [1500, 855], "name": "하늘에서 본 안동 하회마을", "side": true, "was": "drawn/was-p142-image1.webp"}
 }
