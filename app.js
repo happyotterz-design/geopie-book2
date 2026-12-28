@@ -611,10 +611,13 @@ function shot(url, name) {
   const far = wiki ? `https://commons.wikimedia.org/wiki/Special:FilePath/${wiki}?width=960` : `https://drive.google.com/thumbnail?id=${id}&amp;sz=w1200`;
   const pic = outLink(u || url, u ? `<img src="${u}" width="${d.size[0]}" height="${d.size[1]}" alt="${esc(d.name)} 크게 보기" loading="lazy" data-far="${far}">` : `<img src="${far}" alt="${name} 크게 보기" loading="lazy" data-far="${far}">`);
   /* drawn.json에 "side": true가 있으면 선생님 화면에서도 지금 사진(was)과 새 캡처를 나란히 보여 줍니다. was는 새 원고로 바뀌어도 남도록 img/drawn에 따로 복사한 것을 씁니다. */
-  /* "say"는 [왼쪽 이름표, 오른쪽 이름표, 상자 제목], "near"는 글자를 읽어야 하는 넓은 그림을 휴대폰에서 대신 보일 확대본 [지금, 새것]입니다. near가 있으면 큰 화면에서도 위아래로 크게 놓습니다. */
+  /* "say"는 [왼쪽 이름표, 오른쪽 이름표, 상자 제목]입니다. 글자를 읽어야 하는 넓은 지도에는 "zoom"을 적습니다: [[지금 확대, 휴대폰용 더 확대], [새것 확대, 휴대폰용 더 확대]].
+     그러면 전체 그림 두 장을 위아래로 크게 놓고 그 아래에 확대한 곳을 견주어 보입니다. "full"은 누르면 열리는 큰 그림입니다. */
   if (d?.side && d.was) {
-    const [old, now] = d.say || ['지금 사진', '새 캡처'], near = (k, img) => d.near ? `<picture><source media="(max-width:640px)" srcset="img/${esc(d.near[k])}" width="1000" height="1000">${img}</picture>` : img;
-    return `<span class="cmp side${d.near ? ' big' : ''}"><span><b>${old}</b>${[d.was].flat().map(w => outLink(`img/${w}`, near(0, `<img src="img/${esc(w)}" alt="${old} 크게 보기">`))).join('')}</span><span><b class="to">${now}</b>${pic.replace(/<img [^>]*>/, i => near(1, i))}</span></span>`;
+    const [old, now] = d.say || ['지금 사진', '새 캡처'], part = (t, h, to) => `<span><b${to ? ' class="to"' : ''}>${t}</b>${h}</span>`;
+    const near = (k, t) => outLink(`img/${d.zoom[k][0]}`, `<picture><source media="(max-width:640px)" srcset="img/${esc(d.zoom[k][1])}"><img src="img/${esc(d.zoom[k][0])}" alt="${t}의 확대한 곳 크게 보기" loading="lazy"></picture>`);
+    const both = part(old, [d.was].flat().map(w => outLink(`img/${w}`, `<img src="img/${esc(w)}" alt="${old} 크게 보기">`)).join('')) + part(now, d.full ? pic.replace(u, `img/${esc(d.full)}`) : pic, true);
+    return `<span class="cmp side${d.zoom ? ' big' : ''}">${both}</span>${d.zoom ? `<b>${esc(d.zoomsay)}</b><span class="cmp side big">${part(old, near(0, old))}${part(now, near(1, now), true)}</span>` : ''}`;
   }
   /* 방장이 후보를 고를 때만, 원래 그림(drawn.json의 was: 'p107/BIN0002.webp'. 위키미디어 그림은 'File:이름'으로 적습니다)을 새 그림 바로 위에 붙여 견주게 합니다. */
   const was = location.hash === '#lead-pick' && d?.was ? [d.was].flat() : []; if (!was.length) return pic;
