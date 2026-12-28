@@ -492,7 +492,7 @@ const DO = {
   'E-4': () => '저작권 확인하기',
   'E-5': () => '겹치는 주제 조정하기',
 };
-const todo = x => /^틀린 곳을 바로잡은/.test(x.fix) ? '틀린 곳 바로잡기' : /그림으로 (바꿔 보시면|하나씩 바꾸고)/.test(x.fix.split('\n')[0]) ? '더 좋은 그림으로 바꾸기' : /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
+const todo = x => /^틀린 곳을 바로잡은/.test(x.fix) ? '틀린 곳 바로잡기' : /그림으로 (바꿔 보시면|하나씩 바꾸고)/.test(x.fix.split('\n')[0]) ? '더 좋은 그림으로 바꾸기' : /이 지도로 바꿔 주세요/.test(x.fix.split('\n')[0]) ? '새 지도로 바꾸기' : /만들어 봤는데/.test(x.fix) ? '새로 그린 그림 살펴보고 넣기' : DO[x.code] ? DO[x.code](x) : x.rule + ' 고치기';
 const code = c => c ? `<b class="code" title="${esc(CODES.codes.find(r => r.code === c)?.rule.replace(/\[([^\]]+)\]\(.*?\)/g, '$1'))}">${esc(c)}</b> ` : '';
 const codeLink = c => c ? `<a class="rulelink" href="#rules-${esc(c)}">${code(c).trim()}</a> ` : '';
 const KINDS = [['필수', '꼭 고쳐 주세요', 'm'], ['확인', '맞는지 확인해 주세요', 'c'], ['권장', '고치면 더 좋습니다', 's']];
@@ -952,6 +952,7 @@ const ORD = ['첫', '둘째|두 번째', '셋째|세 번째', '넷째|네 번째
 const COMMON = /^(첫|쪽|사진|그림|지도|그래프|표|이미지|자료|포스터|로고|전체|본문|가운데|박스|문단|부분|설명|표시|영역|질문|답변|답|중|용어|나머지|위치|원고|끝|위|아래|맨|이하|비교|첫번째|두번째|\d+(장|개|번|~\d+번)?|대부분|뒷부분|줄|제목|안)$/;
 function spots(x, root) {
   const w = x.where, $ = q => [...root.querySelectorAll(q)], keys = t => [...new Set(t.replace(/[\[\]<>‘’“”…?,()·]/g, ' ').split(/\s+/).map(k => k.replace(/(의|과|와|에서|이하)$/, m => m === '의' || k.length > 2 ? '' : m)).filter(k => k.length > 1 && !COMMON.test(k)))];
+  if (/새로 올려 주신 원고 파일/.test(w)) return {none: '새로 올려 주신 파일에만 있는 부분이라, 이전 원고가 보이는 이 화면에는 자리가 없습니다.'};
   if (/게시글|첨부파일|파일 이름/.test(w)) return {none: '파일이나 게시글에 대한 피드백이라 원고 안에는 자리가 없습니다.'};
   const paras = $('.pg-body p:not(.folio,.capt,.mid)').filter(p => !p.closest('.box,figure,td') && words(p).trim().length > 5 && !/^\s*(다루(고 있)?는 )?지역\s*:/.test(words(p))), long = paras.filter(p => words(p).trim().length > 25);
   const last = $('.sheet').at(-1), place = $('.where .term,.where .empty')[0], end = [...last.children].filter(e => !e.matches('.folio,.where')).at(-1), body = $('.pg-body')[0], out = [];
