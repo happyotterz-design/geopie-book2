@@ -132,7 +132,7 @@ details.why{border:0;margin:6px 0 0;padding:0;font-size:0.969rem;color:var(--sof
 .pg-body p,.pg-box p{text-align:justify;word-break:normal}.pg-body td p,.pg-box td p,.sheet figcaption p{text-align:inherit;word-break:keep-all}
 .sheet .ask,.sheet .ans{padding-left:.95em}.sheet .ask{position:relative}.sheet .ask::before{content:"•";position:absolute;left:0;font-weight:800;color:var(--brown)}
 @media(max-width:640px){.sheet{padding:20px 14px}.sheet figure:not(.tbl){width:100%!important}.sheet .tbl{width:100%!important}.sheet table{font-size:1rem}.sheet td{padding:7px 8px}.sheet table.many{min-width:520px}.box{padding:12px 12px 4px}}
-.sheet .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:82%;margin:18px auto;align-items:start}.sheet .duo figure{width:100%!important;margin:0}
+.sheet .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:82%;margin:18px auto;align-items:start}.sheet .duo.big{max-width:94%}.sheet .duo figure{width:100%!important;margin:0}
 @media(max-width:640px){.sheet .duo{max-width:none;gap:10px}}
 @media print{.sheet{break-after:page}}
 .hero p.drive{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:none;margin-top:18px}
