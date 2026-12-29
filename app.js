@@ -758,6 +758,8 @@ const SOURCE = /^[\s\-–*※]*[(\[<]?\s*(자료|사진|그림|이미지)?\s*출
 const isCap = (b, prev) => { const t = b?.p ? plainText(b) : ''; return !!t && t.length < 200 && (/^\s*▲/.test(t) || !!prev && (prev.img || prev.tbl || isCap(prev, {img: 1})) && (SOURCE.test(t) || FIG.test(t) && t.length < 120)); };
 function blocks(m, l, ask) {
   let seen = false;
+  /* site.json의 "pairs"에 원고마다 [왼쪽 사진 제목, 오른쪽 사진 제목]의 일부를 적으면, 이어지는 두 사진을 나란히 놓습니다. 새 한글 파일로 바뀌어도 제목이 같으면 그대로 됩니다. */
+  const duo = at => (SITE.pairs?.[m.id] || []).some(q => q.every((t, i) => l[at + i]?.img && plainAll(l[at + i].cap || []).includes(t)));
   return l.map((b, at) => {
     const cap = b.cap ? `<figcaption>${blocks(m, b.cap)}</figcaption>` : '';
     if (b.p) {
@@ -766,7 +768,7 @@ function blocks(m, l, ask) {
       const t = b.p.map(([t, bold, c], i) => { if (k === 'ask' && !i) t = t.replace(DOT, ''); const h = link(t).replace(/\n/g, '<br>'); return bold || c ? `<${bold ? 'strong' : 'span'}${c ? ` style="--c:${c}" class="ink"` : ''}>${h}</${bold ? 'strong' : 'span'}>` : h; }).join('');
       return b.h ? `<h3>${t.replace(/[[\]]/g, '')}</h3>` : `<p${cl ? ` class="${cl}"` : ''}>${b.n && !k ? `<i>${esc(b.n)}</i>` : ''}${t}</p>`;
     }
-    if (b.img) return `<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${(SITE.blur || []).includes(`${m.id}/${b.img}`) ? '<small class="hid">개인정보라 사이트에서만 잠시 가렸습니다.</small>' : ''}${cap}</figure>`;
+    if (b.img) return `${duo(at) ? '<div class="duo">' : ''}<figure style="width:${Math.max(b.w, 12)}%"><img src="img/${m.id}/${b.img}" width="${b.s[0]}" height="${b.s[1]}" loading="lazy" alt="${esc((b.cap || []).map(plainText).join(' ').replace(/^▲\s*/, '') || m.title + ' 원고 사진')}">${(SITE.blur || []).includes(`${m.id}/${b.img}`) ? '<small class="hid">개인정보라 사이트에서만 잠시 가렸습니다.</small>' : ''}${cap}</figure>${duo(at - 1) ? '</div>' : ''}`;
     if (!b.tbl) return '';
     if (b.tbl.length === 1 && b.tbl[0].length === 1) return `<div class="box"${b.tbl[0][0].bg ? ` data-bg style="--bgc:${b.tbl[0][0].bg}"` : ''}>${blocks(m, b.tbl[0][0].b, ask)}</div>${cap}`;
     const cols = Math.max(...b.tbl.map(r => r.reduce((n, c) => n + (c.c || 1), 0)));
