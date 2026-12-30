@@ -33,7 +33,20 @@ def split(blocks):
         if not pages or pages[-1]["k"] != state:
             pages.append({"k": state, "b": []})
         pages[-1]["b"].append(b)
+    def joined(f):
+        """여러 줄로 나뉜 한 칸짜리 틀(머리말 칸 + 내용 칸)은 한 틀로 봅니다."""
+        t = f.get("tbl", [])
+        if len(t) > 1 and all(len(r) == 1 for r in t) and t[0][0]["b"] and mark(t[0][0]["b"][0], False):
+            return {**f, "tbl": [[{**t[-1][0], "b": [b for r in t for b in r[0]["b"]]}]]}
+        return f
+    def spread(bs):
+        """틀 안에 따로 표로 넣은 [색인용 용어 설명], [지도 표기 대상 지역]은 표를 벗깁니다."""
+        for b in bs:
+            i = b["tbl"][0][0]["b"] if one(b) else []
+            if i and mark(i[0], False) == "tail": yield from i
+            else: yield b
     for f in blocks:
+        f = joined(f)
         frame = one(f)
         inner = f["tbl"][0][0]["b"] if frame else [f]
         if frame and inner:
@@ -42,7 +55,7 @@ def split(blocks):
                 put(f); continue  # 틀 자체가 박스
             if not m:
                 state = {"q": "a" if "tbl" in inner[0] else "body", "a": "body", "qa": "body"}.get(state, state)
-        for b in inner + f.get("cap", []) if frame else inner:
+        for b in spread(inner + f.get("cap", []) if frame else inner):
             m = mark(b, not frame)
             if m:
                 state = m
