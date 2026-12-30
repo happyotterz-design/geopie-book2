@@ -247,7 +247,7 @@ async function loadCands() {
   /* 후보에 새 그림이 있을 수 있어 그림 목록도 함께 새로 받습니다. */
   const [res, dr] = await Promise.all([ask({act: 'cands', pw: leadPw}), get('drawn.json').catch(() => null)]); if (dr) DRAWN = dr;
   if (res?.why === 'wrong') setPw('');
-  CANDS = Array.isArray(res?.cands) ? res.cands.map(c => ({...c, skip: c.why.startsWith(SKIP), why: c.why.replace(SKIP, '').trim()})) : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
+  CANDS = Array.isArray(res?.cands) ? res.cands.filter(c => byId[c.id]).map(c => ({...c, skip: c.why.startsWith(SKIP), why: c.why.replace(SKIP, '').trim()})) : WHY[res?.why] || (res ? '저장 프로그램에 후보를 불러오는 기능이 아직 없습니다. 새 버전으로 바꾸면 여기에 나옵니다.' : '불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.');
   if (location.hash === '#lead-pick') { drawPick(); setLead(); }
   if (location.hash === '#lead') { const y = scrollY; view.innerHTML = leadView(); bySentence(); setLead(); scrollTo(0, y); }
 }
