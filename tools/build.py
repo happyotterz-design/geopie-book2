@@ -51,10 +51,10 @@ def manuscripts(xlsx):
     for r in wb["원고 분류"].iter_rows(min_row=2, values_only=True):
         if not r[0]:
             continue
-        ratio = lambda i: difflib.SequenceMatcher(None, norm(titles[i]), norm(r[4])).ratio()
+        ratio = lambda i: difflib.SequenceMatcher(None, norm(titles.get(i, "")), norm(r[4])).ratio()
         pid = max((i for i, who in known.items() if who == r[3] and i not in used), key=ratio)
         if ratio(pid) < .9:
-            print("제목이 바뀜 (확인):", r[3], titles[pid], "->", r[4])
+            print("제목이 바뀜 (확인):", r[3], titles.get(pid, "(책에서 뺀 원고)"), "->", r[4])
         used.add(pid); cur = int(pid[1:])
         old, src, regs = links[cur]
         ups = set()
