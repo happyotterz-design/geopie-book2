@@ -103,7 +103,7 @@
 "17XM2l0FajfZi2HMfXJrylcfkktpUPxsK": {"img": "manhattan3.webp", "size": [1500, 1000], "full": "drawn/manhattan3-full.webp", "name": "맨해튼 지도", "side": true, "was": "drawn/was-p163-manhattan.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."], "zoom": [["drawn/was-p163-manhattan-zoom.webp", "drawn/was-p163-manhattan-near.webp"], ["drawn/manhattan3-zoom.webp", "drawn/manhattan3-near.webp"]], "zoomsay": "글자가 틀리거나 뭉개진 곳을 확대한 모습입니다."},
 "1HryZt7YYHxJsYAaht4E1VqGFcag3WaTU": {"img": "flood-board.webp", "size": [1500, 676], "name": "물막이판이 설치된 지하 주차장 입구", "say": ["지금 사진", "새 사진", "저희가 찾은 무료 공개 사진입니다."]},
 "1bx7-_KmO0XZY0C5k4ArjCwwnkiE0gU6b": {"img": "jsc-shuttle.webp", "size": [1500, 1000], "name": "존슨 우주센터의 우주왕복선 모형", "say": ["지금 사진", "새 사진", "저희가 찾은 무료 공개 사진입니다."]},
-"1QbSYL0Vznho2wAkumbZfA8RkiOA9a6V7": {"img": "cadillac-plant.webp", "size": [1500, 1185], "name": "캐딜락 자동차 공장", "say": ["지금 사진", "새 사진", "저희가 찾은 무료 공개 사진입니다."]},
+"1QbSYL0Vznho2wAkumbZfA8RkiOA9a6V7": {"img": "cadillac-plant.webp", "size": [1500, 1185], "name": "캐딜락 자동차 공장", "say": ["지금 사진", "새 사진", "지금 사진을 더 선명하게 받은 것입니다."]},
 "1bqHyrpGNQr3zR2YCUToIZ2TaEbLQG095": {"img": "roti-stall.webp", "size": [1280, 857], "name": "타이의 로띠 가게", "say": ["지금 사진", "새 사진", "저희가 찾은 무료 공개 사진입니다."]},
 "1Z2FSZdZ0PnhkhvQcJwZzDLAyn1gAKf8T": {"img": "roti-cooks.webp", "size": [1500, 1000], "name": "로띠를 굽는 상인들", "say": ["지금 사진", "새 사진", "저희가 찾은 무료 공개 사진입니다."]}
 }

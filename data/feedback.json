@@ -13195,7 +13195,7 @@
     "rule": "출처 표기",
     "where": "자동차 공장 사진, 존슨 우주센터 사진",
     "now": "공장 사진 “(출처:https://pt.wikipedia.org/wiki/Henry_Ford_Company)”, 우주센터 사진 “(출처: space center houston, 홈페이지 공식 이미지, 2024)”",
-    "fix": "사진 두 장을 아래처럼 고쳐 주세요.\n1. 자동차 공장 사진은 그대로 쓰시고, 제목과 출처만 아래 글로 바꿔 주세요. 같은 사진을 더 선명한 파일로 받아 두었으니 이것으로 바꾸시면 더 좋습니다.\n캐딜락 자동차 공장: https://drive.google.com/file/d/1QbSYL0Vznho2wAkumbZfA8RkiOA9a6V7/view\n▲ 디트로이트의 캐딜락 자동차 공장 (출처: 위키미디어 공용, Detroit Publishing Company, 퍼블릭 도메인)\n2. 존슨 우주센터 사진은 저희가 찾은 무료 공개 사진으로 바꾸고, 제목과 출처도 아래 글로 바꿔 주세요.\n존슨 우주센터의 우주왕복선 모형: https://drive.google.com/file/d/1bx7-_KmO0XZY0C5k4ArjCwwnkiE0gU6b/view\n▲ 휴스턴 존슨 우주센터에 전시된 우주왕복선 모형 (출처: 위키미디어 공용, Alan Wilson, CC BY-SA 2.0)\n두 사진은 구글 드라이브의 선생님 폴더에도 있습니다.",
+    "fix": "사진 두 장의 제목과 출처를 사진 밑의 ▲ 글로 바꿔 주세요.\n캐딜락 자동차 공장: https://drive.google.com/file/d/1QbSYL0Vznho2wAkumbZfA8RkiOA9a6V7/view\n▲ 디트로이트의 캐딜락 자동차 공장 (출처: 위키미디어 공용, Detroit Publishing Company, 퍼블릭 도메인)\n존슨 우주센터의 우주왕복선 모형: https://drive.google.com/file/d/1bx7-_KmO0XZY0C5k4ArjCwwnkiE0gU6b/view\n▲ 휴스턴 존슨 우주센터에 전시된 우주왕복선 모형 (출처: 위키미디어 공용, Alan Wilson, CC BY-SA 2.0)\n\n원고에 넣는 방법\n1. 자동차 공장 사진: 지금 사진을 그대로 쓰시고, 제목과 출처만 위의 ▲ 글로 바꿔 주세요. 위의 파일은 같은 사진을 더 선명하게 받아 둔 것이니, 이것으로 바꾸시면 더 좋습니다.\n2. 존슨 우주센터 사진: 저희가 찾은 위의 무료 공개 사진으로 바꾸고, 제목과 출처도 ▲ 글로 바꿔 주세요.\n두 사진은 구글 드라이브의 선생님 폴더에도 있습니다.",
     "why": "공장 사진은 건물에 “CADILLAC MOTOR CAR COMPANY”(캐딜락 자동차 회사)라고 적혀 있어, 제목도 캐딜락 공장으로 맞추면 정확합니다. 캐딜락은 헨리 포드가 세운 회사가 1902년에 포드가 떠난 뒤 이름을 바꾼 곳이라, 디트로이트의 자동차 이야기와 잘 어울립니다.\n지금 우주센터 사진은 홈페이지에 실린 사진이라 허락 없이 책에 쓰기 어렵습니다. 새 사진은 출처만 적으면 쓸 수 있고, 비행기 위에 실린 우주왕복선이 보여 ‘로키츠’라는 이름과도 잘 이어집니다.",
     "state": "",
     "memo": "",
