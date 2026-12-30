@@ -98,5 +98,6 @@
 "1jfYNZCcsKwpseA_hmqfMT9AVaR--tLWA": {"img": "flag-map-plain-angola.webp", "size": [1500, 2438], "name": "국기에 나온 여덟 나라의 위치(앙골라)", "side": true, "was": "drawn/was-p96-map.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."]},
 "1CvZ7GM4ny3ukRHI3sL05ZHb-XCL-kwN5": {"img": "busan1981-airport.webp", "size": [1500, 1117], "name": "공항 자리를 맞춘 1981년 지도", "side": true, "stack": true, "was": "drawn/was-p159-ebook1981.webp", "say": ["지금 지도(1981년)", "새 지도(1981년)", "공항 자리를 맞춘 지도입니다."]},
 "1TIKABLW3zOBMqffn5BiJU-hh4b6imqnQ": {"img": "busan1963-airport.webp", "size": [1500, 1130], "name": "공항 자리를 맞춘 1963년 지도", "side": true, "stack": true, "was": "drawn/was-p159-ebook1963.webp", "say": ["지금 지도(1963년)", "새 지도(1963년)", "공항 자리를 맞춘 지도입니다."]},
-"1GEP4I03yeo0ekvocNZhUJBVlS8DFCCQT": {"img": "disaster-damage.webp", "size": [1500, 1147], "name": "평균을 뺀 그래프"}
+"1GEP4I03yeo0ekvocNZhUJBVlS8DFCCQT": {"img": "disaster-damage.webp", "size": [1500, 1147], "name": "평균을 뺀 그래프"},
+"17XM2l0FajfZi2HMfXJrylcfkktpUPxsK": {"img": "manhattan3.webp", "size": [1500, 1000], "full": "drawn/manhattan3-full.webp", "name": "맨해튼 지도", "side": true, "was": "drawn/was-p163-manhattan.webp", "say": ["지금 지도", "새 지도", "저희가 새로 그린 지도입니다."], "zoom": [["drawn/was-p163-manhattan-zoom.webp", "drawn/was-p163-manhattan-near.webp"], ["drawn/manhattan3-zoom.webp", "drawn/manhattan3-near.webp"]], "zoomsay": "글자가 틀리거나 뭉개진 곳을 확대한 모습입니다."}
 }
