@@ -19,11 +19,11 @@ one = lambda b: len(b.get("tbl", [])) == 1 and len(b["tbl"][0]) == 1
 
 def mark(b, top):
     t = text(b)
-    if re.match(r"\[\s*(지도 표기 대상|(원고에서 )?다루(는|고 있는)) 지역\s*\]", t):
+    if re.match(r"[\[<]\s*(지도 표기 대상|(원고에서 )?다루(는|고 있는)) 지역\s*[\]>]", t):
         return "tail"  # 제목과 같은 줄에 지역을 이어 쓴 경우
-    if not t or len(t) > 24 or not (t[0] == "[" or top):
+    if not t or len(t) > 24 or not (t[0] == "[" or top or re.match("<(색인|지도 표기)", t)):
         return None
-    t = re.sub(r"[\[\]\s]", "", t)
+    t = re.sub(r"[\[\]<>\s]", "", t)
     return next((k for k, r in MARK if re.fullmatch(r, t)), None)
 
 def split(blocks):

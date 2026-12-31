@@ -110,7 +110,7 @@ def written(m):
     f = ROOT / "data/pages" / (m["id"] + ".json")
     if not f.exists():
         return ""
-    name = r"\s*\[?\s*(?:원고에서\s*)?(?:다루(?:는|고 있는)\s*지역|지도 표기 대상 지역|위치|지역)\s*(?:\]\s*[-:]?|:)\s*"
+    name = r"\s*[\[<]?\s*(?:원고에서\s*)?(?:다루(?:는|고 있는)\s*지역|지도 표기 대상 지역|위치|지역)\s*(?:[\]>]\s*[-:]?|:)\s*"
     text = lambda b: "".join(t[0] for t in b.get("p", []))
     ps, got, on = json.loads(f.read_text(encoding="utf-8")), [], False
     tail = [b for p in ps if p["k"] == "tail" for b in p["b"] if b.get("p")]
@@ -118,7 +118,7 @@ def written(m):
         t = text(b).strip(); k = re.match(name, t)
         if k:
             on = True; t = t[k.end():].strip()
-        elif b.get("h") or t.startswith("["):
+        elif b.get("h") or t.startswith(("[", "<")):
             on = False
         if on and t:
             got.append(re.sub(r"^[•\-]\s*", "", t))
