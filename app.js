@@ -94,7 +94,7 @@ function mapSvg(kr, ps, plain, half) {
 /* 규칙과 공지 글: [글자](#m-p141)이나 [글자](https://…)는 링크, **글자**는 굵게, 줄바꿈은 그대로 */
 const rich = t => t.split(/(\[[^\]]+\]\((?:#[\w-]+|https:\/\/[^\s)]+)\))/).map((s, i) => { if (!(i % 2)) return link(s); const [, a, u] = s.match(/^\[(.+)\]\((.+)\)$/); return `<a href="${esc(u)}"${u[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${esc(a)}</a>`; }).join('').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 /* 그림 번호 규칙의 설명과 예시. 규칙 문장은 codes.json에 있습니다. */
-const CAPTION = '본문에서 한 군데라도 번호로 가리키면 그 원고의 사진, 그림, 표에 모두 번호를 붙입니다. 질문이나 답변에서만 가리키면 첫 쪽 자료에만 붙입니다. [번호를 붙인 원고 보기](#m-p141-fig2)';
+const CAPTION = '[번호를 붙인 원고 보기](#m-p141-fig2)';
 /* 공지 본문: '1.'이나 '-'로 시작하는 줄은 들여쓴 목록, 그 아래 줄은 같은 항목, '▲'나 '>'로 시작하는 줄은 예시 상자, 빈 줄은 문단 나눔 */
 function noticeBody(s) {
   let out = '', list = '', li = false, p = [];
